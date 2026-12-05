@@ -675,21 +675,6 @@
      PROMOTION BAR
 ============================================================ -->
 
-<div class="promo-banner">
-
-<strong>
-    10% OFF IN-CLINIC BLOOD TESTS
-</strong>
-
-<span class="hidden sm:inline">
-    · Use code
-</span>
-
-<span class="promo-code">
-    PRIME10
-</span>
-
-</div>
 
 <!-- ============================================================
      NAVIGATION
@@ -3900,6 +3885,22 @@ Vitamin B12 is essential for healthy red blood cell production, normal nerve fun
 
 </script>
 
+
+<!-- Promo banner removed: keep the fixed navigation at the top and space the page below it -->
+<style>.main-nav{top:0 !important}</style>
+<script>
+(function () {
+    function fitNav() {
+        var nav = document.querySelector('.main-nav');
+        if (nav && getComputedStyle(nav).position === 'fixed') {
+            document.body.style.paddingTop = nav.offsetHeight + 'px';
+        }
+    }
+    fitNav();
+    window.addEventListener('load', fitNav);
+    window.addEventListener('resize', fitNav);
+})();
+</script>
 </body>
 
 </html>
