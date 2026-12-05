@@ -757,6 +757,11 @@ body {
 
 </style>
 
+
+<style id="sale-price-style">
+.old-price{text-decoration:line-through;text-decoration-thickness:2px;color:#94a3b8;font-weight:500;font-size:.7em;margin-right:.35em;white-space:nowrap}
+.new-price{color:#c0262d;font-weight:700;white-space:nowrap}
+</style>
 </head>
 
 
@@ -1100,7 +1105,7 @@ body {
                 <span
                     class="text-4xl font-semibold text-[#102a43]">
 
-                    £65
+                    <s class="old-price">£65</s><span class="new-price">£58.50</span>
 
                 </span>
 
@@ -2060,7 +2065,7 @@ body {
                 <h2
                     class="text-3xl font-semibold text-[#102a43] mb-3">
 
-                    £65
+                    <s class="old-price">£65</s><span class="new-price">£58.50</span>
 
                 </h2>
 
@@ -2622,7 +2627,7 @@ body {
         class="inline-flex items-center justify-center bg-white text-[#102a43] px-8 py-4 rounded-md font-semibold hover:bg-gray-100 transition">
 
 
-        Book for £65
+        Book for £58.50
 
 
         <i

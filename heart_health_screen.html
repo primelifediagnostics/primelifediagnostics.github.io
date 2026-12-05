@@ -661,6 +661,11 @@
 
     </style>
 
+
+<style id="sale-price-style">
+.old-price{text-decoration:line-through;text-decoration-thickness:2px;color:#94a3b8;font-weight:500;font-size:.7em;margin-right:.35em;white-space:nowrap}
+.new-price{color:#c0262d;font-weight:700;white-space:nowrap}
+</style>
 </head>
 
 
@@ -981,7 +986,7 @@
                     <span
                         class="text-4xl font-semibold text-[#102a43]">
 
-                        £99
+                        <s class="old-price">£99</s><span class="new-price">£89</span>
 
                     </span>
 
@@ -2395,7 +2400,7 @@
             <span
                 class="text-4xl font-semibold text-[#102a43]">
 
-                £99
+                <s class="old-price">£99</s><span class="new-price">£89</span>
 
             </span>
 
@@ -2853,7 +2858,7 @@
             href="appointment.html"
             class="inline-flex items-center justify-center bg-white text-[#102a43] px-8 py-4 rounded-md font-semibold hover:bg-gray-100 transition">
 
-            Book for £99
+            Book for £89
 
             <i
                 data-feather="arrow-right"
