@@ -275,7 +275,7 @@
 
             position: sticky;
 
-            top: 118px;
+            top: 80px;
 
             z-index: 40;
 
@@ -942,7 +942,7 @@
 
             .search-wrapper {
 
-                top: 105px;
+                top: 70px;
             }
 
 
@@ -3697,6 +3697,8 @@
         var nav = document.querySelector('.main-nav');
         if (nav && getComputedStyle(nav).position === 'fixed') {
             document.body.style.paddingTop = nav.offsetHeight + 'px';
+            var search = document.querySelector('.search-wrapper');
+            if (search) search.style.top = nav.offsetHeight + 'px';
         }
     }
     fitNav();
