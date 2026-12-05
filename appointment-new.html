@@ -1,0 +1,1593 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Book an Appointment | Prime Life Diagnostics</title>
+
+<meta
+    name="description"
+    content="Book a private blood test appointment with Prime Life Diagnostics in Doncaster. Choose an in-clinic appointment, free health consultation or nationwide home blood collection.">
+
+<meta name="robots" content="noindex, nofollow"><!-- TEST COPY: becomes appointment.html at go-live -->
+
+<link rel="canonical" href="https://primelifediagnostics.co.uk/appointment.html">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Prime Life Diagnostics">
+<meta property="og:title" content="Book an Appointment | Prime Life Diagnostics">
+<meta property="og:description" content="Book a private blood test appointment with Prime Life Diagnostics in Doncaster. Choose an in-clinic appointment, free health consultation or nationwide home blood collection.">
+<meta property="og:url" content="https://primelifediagnostics.co.uk/appointment.html">
+<meta property="og:image" content="https://primelifediagnostics.co.uk/Prime%20Life%20Diagnostics1-01.jpg">
+<meta name="twitter:card" content="summary_large_image">
+
+<!-- Tailwind -->
+<script src="https://cdn.tailwindcss.com"></script>
+
+<!-- AOS -->
+<link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+
+<!-- Feather Icons -->
+<script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+
+<!-- Cookie consent + Google Analytics / Google Ads (loads only after consent) -->
+<script src="/tracking.js"></script>
+
+<style>
+
+    html {
+        scroll-behavior: smooth;
+        width: 100%;
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    body {
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #172033;
+        background: #ffffff;
+        width: 100%;
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    img, video, iframe { max-width: 100%; }
+
+    h1, h2, h3, h4, p, a, span { overflow-wrap: break-word; }
+
+    /* ---------- Promo banner ---------- */
+
+    .promo-banner {
+        position: fixed;
+        top: 0; left: 0; right: 0;
+        z-index: 60;
+        background: #102a43;
+        color: white;
+        text-align: center;
+        padding: 9px 15px;
+        font-size: 13px;
+        letter-spacing: 0.2px;
+    }
+
+    .promo-code {
+        background: white;
+        color: #102a43;
+        padding: 3px 9px;
+        border-radius: 4px;
+        font-weight: 700;
+        margin-left: 5px;
+    }
+
+    /* ---------- Navigation ---------- */
+
+    .main-nav {
+        position: fixed;
+        top: 0; left: 0; right: 0;
+        z-index: 50;
+        background: rgba(255, 255, 255, 0.97);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid rgba(16, 42, 67, 0.08);
+    }
+
+    .nav-inner {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 14px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .nav-links a {
+        color: #4b5563;
+        font-size: 14px;
+        font-weight: 400;
+        transition: color 0.2s ease;
+    }
+
+    .nav-links a:hover { color: #1d4ed8; }
+
+    .nav-links a.nav-book-button,
+    .nav-links a.nav-book-button:hover {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 12px 20px;
+        border-radius: 5px;
+        background: #1769aa;
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 600;
+        transition: all 0.25s ease;
+    }
+
+    .nav-links a.nav-book-button:hover {
+        background: #12568d;
+        transform: translateY(-1px);
+    }
+
+    .mobile-menu-btn { display: none; color: #102a43; }
+
+    .mobile-menu {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 10000;
+        overflow-y: auto;
+        background: #ffffff;
+        font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .mobile-menu.is-open { display: block; }
+
+    .mobile-menu-links {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 32px;
+        min-height: 100%;
+        padding: 88px 24px 32px;
+    }
+
+    .mobile-menu-close {
+        position: absolute;
+        top: 24px;
+        right: 24px;
+        border: 0;
+        background: transparent;
+        color: #102a43;
+        padding: 8px;
+        cursor: pointer;
+    }
+
+    .mobile-menu a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 400;
+        color: #374151;
+        font-size: 20px;
+        text-align: center;
+    }
+
+    .mobile-menu a:hover,
+    .mobile-menu a:focus-visible { color: #1d4ed8; }
+
+    .mobile-menu a.mobile-book-button,
+    .mobile-menu a.mobile-book-button:hover,
+    .mobile-menu a.mobile-book-button:focus-visible {
+        padding: 15px 27px;
+        border-radius: 5px;
+        background: #1769aa;
+        color: #ffffff;
+        font-size: 16px;
+        font-weight: 600;
+    }
+
+    /* ---------- Buttons ---------- */
+
+    .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        background: #1769aa;
+        color: white;
+        padding: 13px 22px;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 700;
+        transition: transform 0.2s ease, background 0.2s ease;
+        box-shadow: 0 8px 20px rgba(23, 105, 170, 0.18);
+    }
+
+    .btn-primary:hover { background: #12568d; transform: translateY(-1px); }
+
+    .btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        background: white;
+        color: #1769aa;
+        border: 1px solid #1769aa;
+        padding: 12px 21px;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 700;
+        transition: all 0.2s ease;
+    }
+
+    .btn-secondary:hover { background: #f4f9fc; transform: translateY(-1px); }
+
+    /* ---------- Type ---------- */
+
+    .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        color: #1769aa;
+    }
+
+    .section-title {
+        color: #102a43;
+        font-size: clamp(28px, 4vw, 42px);
+        line-height: 1.1;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+    }
+
+    .content-copy {
+        color: #617285;
+        line-height: 1.75;
+        font-size: 16px;
+    }
+
+    /* ---------- Hero ---------- */
+
+    .appointment-hero {
+        position: relative;
+        overflow: hidden;
+        background: linear-gradient(135deg, #edf7fd 0%, #ffffff 55%, #eef5fb 100%);
+    }
+
+    .appointment-hero::before {
+        content: "";
+        position: absolute;
+        width: 420px;
+        height: 420px;
+        border-radius: 9999px;
+        background: rgba(23, 105, 170, 0.07);
+        top: -170px;
+        right: -130px;
+    }
+
+    .hero-inner { position: relative; z-index: 2; }
+
+    .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        background: white;
+        border: 1px solid #e1e9f0;
+        border-radius: 9999px;
+        padding: 7px 14px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #102a43;
+    }
+
+    .chip i { width: 15px; height: 15px; color: #1769aa; }
+
+    /* ---------- Step label ---------- */
+
+    .step-label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        color: #102a43;
+        margin-bottom: 14px;
+    }
+
+    .step-num {
+        width: 28px;
+        height: 28px;
+        border-radius: 9999px;
+        background: #1769aa;
+        color: white;
+        font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    /* ---------- Option tabs ---------- */
+
+    .option-tab {
+        position: relative;
+        text-align: left;
+        width: 100%;
+        background: white;
+        border: 2px solid #e1e9f0;
+        border-radius: 18px;
+        padding: 20px 22px;
+        display: flex;
+        gap: 16px;
+        align-items: flex-start;
+        cursor: pointer;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    .option-tab:hover { border-color: #9cc7e6; }
+
+    .option-tab[aria-selected="true"] {
+        border-color: #1769aa;
+        background: #f4f9fc;
+        box-shadow: 0 12px 30px rgba(23, 105, 170, 0.14);
+    }
+
+    .option-tab .tab-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 13px;
+        background: #edf7fd;
+        color: #1769aa;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .option-tab .tab-tick {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        width: 22px;
+        height: 22px;
+        border-radius: 9999px;
+        background: #1769aa;
+        color: white;
+        display: none;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .option-tab[aria-selected="true"] .tab-tick { display: flex; }
+
+    .option-tab:focus-visible,
+    .btn-primary:focus-visible,
+    .btn-secondary:focus-visible {
+        outline: 3px solid #7cc4ef;
+        outline-offset: 2px;
+    }
+
+    /* ---------- Booking panel ---------- */
+
+    .booking-panel {
+        background: white;
+        border: 1px solid #e1e9f0;
+        border-radius: 22px;
+        box-shadow: 0 18px 45px rgba(16, 42, 67, 0.07);
+        overflow: hidden;
+    }
+
+    .panel-info {
+        padding: 22px 26px;
+        background: linear-gradient(135deg, #f4f9fc, #ffffff);
+        border-bottom: 1px solid #e5edf3;
+    }
+
+    .panel-info ul { list-style: none; padding: 0; margin: 0; }
+
+    .panel-info li {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        color: #3d4f63;
+        font-size: 15px;
+        line-height: 1.55;
+        margin-bottom: 8px;
+    }
+
+    .panel-info li:last-child { margin-bottom: 0; }
+
+    .panel-info li i {
+        width: 18px;
+        height: 18px;
+        color: #1769aa;
+        flex-shrink: 0;
+        margin-top: 3px;
+    }
+
+    .frame-wrap { position: relative; min-height: 260px; }
+
+    .frame-lock {
+        padding: 56px 24px;
+        text-align: center;
+        color: #617285;
+        background: #fafcfe;
+    }
+
+    .frame-lock i { width: 30px; height: 30px; color: #9cc7e6; margin-bottom: 10px; }
+
+    .booking-frame {
+        display: block;
+        width: 100%;
+        height: 760px;
+        border: 0;
+    }
+
+    /* ---------- Terms box ---------- */
+
+    .terms-box {
+        background: white;
+        border: 1px solid #e1e9f0;
+        border-radius: 16px;
+        padding: 18px 20px;
+    }
+
+    .terms-box label {
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+        cursor: pointer;
+        color: #3d4f63;
+        line-height: 1.55;
+        font-size: 15px;
+    }
+
+    .terms-box input[type="checkbox"] {
+        width: 22px;
+        height: 22px;
+        margin-top: 2px;
+        flex-shrink: 0;
+        accent-color: #1769aa;
+        cursor: pointer;
+    }
+
+    /* ---------- FAQ ---------- */
+
+    .faq-item {
+        border: 1px solid #e5ebf0;
+        border-radius: 14px;
+        background: white;
+        overflow: hidden;
+    }
+
+    .faq-item summary {
+        list-style: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 18px 22px;
+        font-weight: 700;
+        color: #102a43;
+    }
+
+    .faq-item summary::-webkit-details-marker { display: none; }
+
+    .faq-item summary::after {
+        content: "+";
+        font-size: 22px;
+        line-height: 1;
+        color: #1769aa;
+        flex-shrink: 0;
+    }
+
+    .faq-item[open] summary::after { content: "\2212"; }
+
+    .faq-item .faq-answer {
+        padding: 0 22px 20px;
+        color: #617285;
+        line-height: 1.75;
+    }
+
+    /* ---------- Footer ---------- */
+
+    footer { background: #0c2033; color: #dce7f0; }
+
+    /* ---------- Responsive ---------- */
+
+    @media (max-width: 900px) {
+        .nav-links { display: none; }
+        .mobile-menu-btn { display: block; }
+    }
+
+    @media (max-width: 768px) {
+        .promo-banner { font-size: 12px; padding: 8px; }
+    }
+
+    @media (max-width: 640px) {
+        .nav-inner { padding: 12px 18px; }
+        .booking-frame { height: 820px; }
+        .option-tab { padding: 16px; }
+        .panel-info { padding: 18px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+    }
+
+</style>
+
+</head>
+
+<body>
+
+<!-- ==================================
+     PROMO BANNER
+=================================== -->
+
+
+
+<!-- ==================================
+     NAVIGATION
+=================================== -->
+
+<header id="main-nav" class="main-nav">
+
+    <div class="nav-inner">
+
+        <a href="index.html" class="flex items-center">
+
+            <img
+                src="Prime Life Diagnostics1-01.png"
+                alt="Prime Life Diagnostics"
+                class="h-14 md:h-16 w-auto">
+
+            <span class="text-[#1a237e]">Prime</span>
+            <span class="text-[#2196f3]"> Life</span>
+            <span class="text-[#757575]"> Diagnostics</span>
+
+        </a>
+
+        <nav class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="bloodtestspanels.html">Blood Tests</a>
+            <a href="chooseus.html">Why Us</a>
+            <a href="ourmission.html">About Us</a>
+            <a href="location.html">Find Us</a>
+            <a href="FAQs.html">FAQs</a>
+            <a href="appointment.html" class="btn-primary nav-book-button text-sm px-5 py-3">Book Now</a>
+        </nav>
+
+        <button
+            id="mobile-menu-btn"
+            class="mobile-menu-btn"
+            aria-label="Open menu"
+            aria-controls="mobile-menu"
+            aria-expanded="false">
+            <i data-feather="menu"></i>
+        </button>
+
+    </div>
+
+</header>
+
+
+<!-- Mobile Menu -->
+
+<nav
+    id="mobile-menu"
+    class="mobile-menu"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Mobile navigation"
+    aria-hidden="true">
+
+    <button
+        id="close-mobile-menu"
+        class="mobile-menu-close"
+        type="button"
+        aria-label="Close menu">
+        <i data-feather="x"></i>
+    </button>
+
+    <div class="mobile-menu-links">
+        <a href="index.html">Home</a>
+        <a href="bloodtestspanels.html">Blood Tests</a>
+        <a href="chooseus.html">Why Us</a>
+        <a href="location.html">Find Us</a>
+        <a href="ourmission.html">About Us</a>
+        <a href="FAQs.html">FAQs</a>
+        <a href="appointment.html" class="btn-primary mobile-book-button">Book Appointment</a>
+    </div>
+
+</nav>
+
+
+<!-- ==================================
+     MAIN
+=================================== -->
+
+<main>
+
+    <!-- ==================================
+         HERO + BOOKING (all in one view)
+    =================================== -->
+
+    <section id="booking" class="appointment-hero pt-10 pb-16 md:pt-14 md:pb-20">
+
+        <!-- Anchor kept so old links to #homevisit still work -->
+        <span id="homevisit"></span>
+
+        <div class="hero-inner max-w-5xl mx-auto px-5 sm:px-6">
+
+            <!-- Heading -->
+            <div class="text-center max-w-3xl mx-auto mb-8">
+
+                <p class="eyebrow mb-3">Book an appointment</p>
+
+                <h1 class="section-title mb-4">Book your private blood test</h1>
+
+                <p class="content-copy text-lg mb-5">
+                    Choose your test and a time that suits you – it takes about two minutes and you'll get an email confirmation straight away.
+                </p>
+
+                <div class="flex flex-wrap justify-center gap-2.5">
+                    <span class="chip"><i data-feather="check-circle"></i> No GP referral needed</span>
+                    <span class="chip"><i data-feather="user-check"></i> Doctor reviewed</span>
+                    <span class="chip"><i data-feather="clock"></i> Most results in 48–72 hours</span>
+                </div>
+
+            </div>
+
+
+
+            <!-- ==================================
+                 ONLINE BOOKING (replaces Setmore)
+                 Database: Supabase · Staff view: manager-bookings.html
+            =================================== -->
+            <div id="pldb">
+            <div class="wrap">
+  <section class="card main" aria-live="polite">
+    <div id="demo" class="demo" hidden><b>Demo mode:</b> this preview isn't connected to your database yet, so bookings are only saved in this browser.</div>
+    <ol class="steps" id="steps"></ol>
+    <div id="view"><div class="loading"><div class="spin"></div>Loading available appointments…</div></div>
+  </section>
+
+  <aside class="card side" id="summary" aria-label="Your booking"></aside>
+</div>
+            </div>
+
+
+                <!-- Help under the booking -->
+
+                <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3 text-center">
+
+                    <span class="text-[#617285]">Prefer to book by phone or have a question?</span>
+
+                    <a href="tel:01302203565" class="btn-secondary">
+                        <i data-feather="phone" class="w-4 h-4"></i>
+                        01302 203565
+                    </a>
+
+                    <a href="mailto:info@primelifediagnostics.co.uk" class="btn-secondary">
+                        <i data-feather="mail" class="w-4 h-4"></i>
+                        Email us
+                    </a>
+
+                </div>
+
+                <p class="text-center text-sm text-gray-500 mt-4">
+                    Not sure which test you need?
+                    <a href="bloodtestspanels.html" class="text-[#1769aa] font-semibold underline">Browse our blood tests</a>
+                    and check the preparation information before you book.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- ==================================
+         FAQ
+    =================================== -->
+
+    <section class="py-16 md:py-20 bg-gray-50">
+
+        <div class="max-w-3xl mx-auto px-6">
+
+            <div class="text-center mb-10">
+                <p class="eyebrow mb-3">Before your appointment</p>
+                <h2 class="section-title">Frequently asked questions</h2>
+            </div>
+
+            <div class="space-y-3">
+
+                <details class="faq-item">
+                    <summary>Do I need a GP referral?</summary>
+                    <div class="faq-answer">
+                        No. Our private blood testing service does not require a GP referral. You can select and book directly with Prime Life Diagnostics.
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary>How long does an appointment take?</summary>
+                    <div class="faq-answer">
+                        The blood collection itself is usually quick. Appointments are designed to be efficient and typically take around 10–15 minutes, including preparation and aftercare.
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary>When will I receive my results?</summary>
+                    <div class="faq-answer">
+                        Most results are available within 24–72 hours. Some specialised tests may take longer.
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary>Do I need to fast before my appointment?</summary>
+                    <div class="faq-answer">
+                        It depends on the test you are having. Some tests require fasting while others do not. Please check the preparation information for your chosen test before attending.
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary>Can I have my blood test at home?</summary>
+                    <div class="faq-answer">
+                        Yes. We offer nationwide home blood collection. The current home collection fee is +£59, in addition to the cost of your chosen blood test.
+                    </div>
+                </details>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</main>
+
+
+<!-- ============================================================
+     FOOTER
+============================================================ -->
+
+<footer class="bg-[#0b1c2b] text-white">
+
+    <div class="max-w-7xl mx-auto px-5 py-16">
+
+        <div class="grid md:grid-cols-3 gap-12">
+
+            <!-- Brand -->
+            <div>
+                <img
+                    src="Prime Life Diagnostics1-01.png"
+                    alt="Prime Life Diagnostics"
+                    class="h-16 w-auto mb-6 brightness-0 invert">
+
+                <p class="text-gray-400 leading-relaxed max-w-sm">
+                    Private blood testing and health checks designed to make understanding your health simpler.
+                </p>
+            </div>
+
+            <!-- Quick Links -->
+            <div>
+                <h3 class="font-semibold text-lg mb-5">Quick Links</h3>
+
+                <div class="space-y-3">
+                    <a href="index.html" class="block text-gray-400 hover:text-white transition">Home</a>
+                    <a href="bloodtestspanels.html" class="block text-gray-400 hover:text-white transition">Blood Tests</a>
+                    <a href="ourmission.html" class="block text-gray-400 hover:text-white transition">Our Mission</a>
+                    <a href="chooseus.html" class="block text-gray-400 hover:text-white transition">Why Us</a>
+                    <a href="location.html" class="block text-gray-400 hover:text-white transition">Find Us</a>
+                    <a href="FAQs.html" class="block text-gray-400 hover:text-white transition">FAQs</a>
+                    <a href="appointment.html" class="block text-gray-400 hover:text-white transition">Book Appointment</a>
+                </div>
+            </div>
+
+            <!-- Contact -->
+            <div>
+                <h3 class="font-semibold text-lg mb-5">Contact</h3>
+
+                <div class="space-y-3 text-gray-400">
+                    <p>info@primelifediagnostics.co.uk</p>
+                    <p>01302 203565</p>
+                    <p>
+                        105 Scrooby Road,<br>
+                        Bircotes,<br>
+                        Doncaster,<br>
+                        DN11 8JN
+                    </p>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Social media -->
+
+        <div class="border-t border-white/10 mt-14 pt-8">
+
+            <div class="flex justify-center gap-5 mb-8">
+
+                <a
+                    href="https://www.tiktok.com/@prime.life.diagnostics"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="TikTok"
+                    class="text-gray-400 hover:text-white transition">
+
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6">
+                        <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.68h-3.4v13.76a2.9 2.9 0 1 1-2.9-2.9c.2 0 .39.02.58.06V9.5a6.34 6.34 0 1 0 5.72 6.27V8.69a8.16 8.16 0 0 0 4.77 1.53V6.69z"></path>
+                    </svg>
+                </a>
+
+                <a
+                    href="https://www.instagram.com/prime.life.diagnostics/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Instagram"
+                    class="text-gray-400 hover:text-white transition">
+                    <i data-feather="instagram" class="w-6 h-6"></i>
+                </a>
+
+                <a
+                    href="https://www.facebook.com/profile.php?id=61581186570303&sk=about"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Facebook"
+                    class="text-gray-400 hover:text-white transition">
+                    <i data-feather="facebook" class="w-6 h-6"></i>
+                </a>
+
+            </div>
+
+            <div class="border-t border-white/10 pt-7 text-center">
+
+                <p class="text-sm text-gray-500">
+                    © 2026 Prime Life Diagnostics. All rights reserved.
+                </p>
+
+                <div class="flex justify-center items-center gap-7 mt-7">
+
+                    <a
+                        href="https://www.cqc.org.uk/provider/1-24970013163"
+                        target="_blank"
+                        rel="noopener noreferrer">
+                        <img
+                            src="https://huggingface.co/spaces/ahmadsalha/prime-life-diagnostics-almost-final/resolve/main/images/cqc%20logo.webp"
+                            alt="CQC Regulated"
+                            class="h-14">
+                    </a>
+
+                    <img
+                        src="https://huggingface.co/spaces/ahmadsalha/prime-life-diagnostics-almost-final/resolve/main/images/UKAS-Accreditation-Symbol-purple-on-white-Medical.png"
+                        alt="UKAS Accredited"
+                        class="h-14">
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</footer>
+
+
+<!-- ==================================
+     JAVASCRIPT
+=================================== -->
+
+<script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+
+<script>
+
+    /* AOS (safe if the library fails to load) */
+    if (window.AOS) {
+        AOS.init({ duration: 700, once: true, offset: 70 });
+    }
+
+    /* Feather icons */
+    feather.replace();
+
+
+    /* ==================================
+       MOBILE MENU
+    =================================== */
+
+    (function () {
+
+        var btn = document.getElementById('mobile-menu-btn');
+        var menu = document.getElementById('mobile-menu');
+        var closeBtn = document.getElementById('close-mobile-menu');
+
+        if (!btn || !menu || !closeBtn) return;
+
+        function setOpen(isOpen) {
+            menu.classList.toggle('is-open', isOpen);
+            menu.setAttribute('aria-hidden', String(!isOpen));
+            btn.setAttribute('aria-expanded', String(isOpen));
+            document.body.style.overflow = isOpen ? 'hidden' : '';
+            (isOpen ? closeBtn : btn).focus();
+        }
+
+        btn.addEventListener('click', function () { setOpen(true); });
+        closeBtn.addEventListener('click', function () { setOpen(false); });
+
+        menu.addEventListener('keydown', function (event) {
+
+            if (event.key === 'Escape') { setOpen(false); return; }
+            if (event.key !== 'Tab') return;
+
+            var focusable = menu.querySelectorAll('a[href], button:not([disabled])');
+            var first = focusable[0];
+            var last = focusable[focusable.length - 1];
+
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
+
+        });
+
+        menu.querySelectorAll('a').forEach(function (link) {
+            link.addEventListener('click', function () { setOpen(false); });
+        });
+
+    })();
+
+
+    /* ==================================
+       HEADER SPACING
+    =================================== */
+
+    function updateSpacing() {
+
+        var promo = document.getElementById('promo-banner');
+        var nav = document.getElementById('main-nav');
+
+        if (promo && nav) {
+
+            var promoHeight = promo.offsetHeight;
+
+            nav.style.top = promoHeight + 'px';
+            document.body.style.paddingTop = (promoHeight + nav.offsetHeight) + 'px';
+
+        }
+
+    }
+
+    window.addEventListener('load', updateSpacing);
+    window.addEventListener('resize', updateSpacing);
+
+</script>
+
+
+<!-- Promo banner removed: keep the fixed navigation at the top and space the page below it -->
+<style>.main-nav{top:0 !important}</style>
+<script>
+(function () {
+    function fitNav() {
+        var nav = document.querySelector('.main-nav');
+        if (nav && getComputedStyle(nav).position === 'fixed') {
+            document.body.style.paddingTop = nav.offsetHeight + 'px';
+        }
+    }
+    fitNav();
+    window.addEventListener('load', fitNav);
+    window.addEventListener('resize', fitNav);
+})();
+</script>
+
+<!-- ==================================
+     ONLINE BOOKING SYSTEM
+=================================== -->
+<style>
+#pldb{
+    --navy:#102a43; --ink:#172033; --blue:#1769aa; --blue-d:#12568d; --sky:#edf7fd;
+    --bg:#f4f9fc; --line:#e1e9f0; --muted:#617285; --ok:#11845b; --err:#b42318; --focus:#7cc4ef;
+    --r:14px;
+  }
+#pldb, #pldb *{box-sizing:border-box}
+#pldb a{color:var(--blue)}
+#pldb button,#pldb input,#pldb select,#pldb textarea{font:inherit;color:inherit}
+#pldb :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+#pldb .badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+#pldb .badges span{font-size:13px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);padding:5px 11px;border-radius:999px}
+#pldb .wrap{max-width:1120px;margin:-46px auto 60px;padding:0 20px;display:grid;grid-template-columns:1fr 330px;gap:22px;align-items:start}
+#pldb .card{background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:0 10px 30px -18px rgba(16,42,67,.35)}
+#pldb .main{padding:26px}
+#pldb .demo{background:#fff7e6;border:1px solid #f5d38a;color:#7a4b00;border-radius:10px;padding:10px 14px;font-size:14px;margin-bottom:18px}
+#pldb .steps{display:flex;gap:6px;list-style:none;margin:0 0 24px;padding:0;counter-reset:s}
+#pldb .steps li{flex:1;font-size:12.5px;color:var(--muted);counter-increment:s;position:relative;padding-top:12px}
+#pldb .steps li::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;border-radius:4px;background:var(--line)}
+#pldb .steps li.done::before,#pldb .steps li.on::before{background:var(--blue)}
+#pldb .steps li.on{color:var(--navy);font-weight:600}
+#pldb .steps li span{display:block}
+#pldb h2{font-size:21px;margin:0 0 4px;color:var(--navy);letter-spacing:-.01em}
+#pldb .sub{color:var(--muted);margin:0 0 20px;font-size:15px}
+#pldb .modes{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#pldb .opt{display:block;border:2px solid var(--line);border-radius:12px;padding:18px;cursor:pointer;background:#fff;text-align:left;width:100%;transition:border-color .15s,background .15s}
+#pldb .opt:hover{border-color:#9cc7e6}
+#pldb .opt[aria-pressed="true"]{border-color:var(--blue);background:var(--sky)}
+#pldb .opt b{display:block;font-size:17px;color:var(--navy);margin-bottom:4px}
+#pldb .opt small{display:block;color:var(--muted);font-size:14px}
+#pldb .opt .tag{display:inline-block;margin-top:10px;font-size:12.5px;font-weight:600;color:var(--blue);background:#fff;border:1px solid #cfe3f3;border-radius:999px;padding:2px 10px}
+#pldb .opt svg{width:28px;height:28px;color:var(--blue);margin-bottom:8px}
+#pldb .search{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:10px;margin-bottom:12px;background:#fafcfe}
+#pldb .cat-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+#pldb .cat-chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:13.5px;cursor:pointer}
+#pldb .cat-chip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+#pldb .tests{display:grid;gap:10px}
+#pldb .test{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;background:#fff}
+#pldb .test:hover{border-color:#9cc7e6}
+#pldb .test.sel{border-color:var(--blue);background:var(--sky)}
+#pldb .test input{width:20px;height:20px;margin-top:2px;accent-color:var(--blue);flex:none}
+#pldb .test .t{flex:1}
+#pldb .test .n{font-weight:600;color:var(--navy)}
+#pldb .test .d{font-size:14px;color:var(--muted)}
+#pldb .test .c{font-size:12px;color:var(--blue);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+#pldb .test .p{font-weight:700;white-space:nowrap;color:var(--navy)}
+#pldb .test .p s{color:var(--muted);font-weight:400;font-size:13px;margin-right:4px}
+#pldb .empty{color:var(--muted);padding:12px 0}
+#pldb .cal{border:1px solid var(--line);border-radius:12px;padding:14px;max-width:420px}
+#pldb .cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+#pldb .cal-h b{color:var(--navy)}
+#pldb .nav{border:1px solid var(--line);background:#fff;border-radius:8px;width:36px;height:36px;cursor:pointer;font-size:18px}
+#pldb .nav:disabled{opacity:.35;cursor:default}
+#pldb .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+#pldb .grid .dow{font-size:12px;color:var(--muted);padding:4px 0}
+#pldb .day{aspect-ratio:1;border:0;border-radius:9px;background:var(--sky);color:var(--navy);font-weight:600;cursor:pointer}
+#pldb .day:hover{background:#d6ecfa}
+#pldb .day[disabled]{background:transparent;color:#b8c4cf;font-weight:400;cursor:default;text-decoration:line-through}
+#pldb .day.blank{visibility:hidden}
+#pldb .day[aria-pressed="true"]{background:var(--blue);color:#fff}
+#pldb .when{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:start}
+#pldb .slots h3{margin:0 0 10px;font-size:15px;color:var(--navy)}
+#pldb .slotgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
+#pldb .slot{border:1px solid #cfe3f3;background:#fff;border-radius:9px;padding:9px 0;cursor:pointer;font-weight:600;color:var(--blue)}
+#pldb .slot:hover{border-color:var(--blue)}
+#pldb .slot[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+#pldb .slots .part{font-size:12.5px;color:var(--muted);margin:12px 0 6px;text-transform:uppercase;letter-spacing:.05em}
+#pldb .slots .part:first-of-type{margin-top:0}
+#pldb .windows{display:grid;gap:8px}
+#pldb .fields{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
+#pldb .f{display:flex;flex-direction:column;gap:5px}
+#pldb .f.full{grid-column:1/-1}
+#pldb .f label{font-size:14px;font-weight:600;color:var(--navy)}
+#pldb .f label em{font-weight:400;color:var(--muted);font-style:normal}
+#pldb .f input,#pldb .f select,#pldb .f textarea{padding:11px 12px;border:1px solid #cdd8e2;border-radius:10px;background:#fff;width:100%}
+#pldb .f textarea{min-height:80px;resize:vertical}
+#pldb .f input[aria-invalid="true"],#pldb .f select[aria-invalid="true"]{border-color:var(--err);background:#fff8f7}
+#pldb .f .hint{font-size:13px;color:var(--muted)}
+#pldb .dob{display:grid;grid-template-columns:70px 1fr 90px;gap:8px}
+#pldb .section-t{grid-column:1/-1;margin:10px 0 -4px;font-size:15px;color:var(--navy);border-top:1px solid var(--line);padding-top:16px}
+#pldb .check{display:flex;gap:10px;align-items:flex-start;font-size:14.5px}
+#pldb .check input{width:19px;height:19px;margin-top:2px;accent-color:var(--blue);flex:none}
+#pldb .codebox{display:flex;gap:8px}
+#pldb .codebox input{flex:1;text-transform:uppercase}
+#pldb .msg{font-size:13.5px;margin-top:4px}
+#pldb .msg .ok{color:var(--ok)}
+#pldb .msg .bad{color:var(--err)}
+#pldb .pay{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#pldb .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+#pldb .review{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#pldb .review dl{margin:0;display:grid;grid-template-columns:150px 1fr}
+#pldb .review dt,#pldb .review dd{margin:0;padding:11px 14px;border-bottom:1px solid var(--line);font-size:15px}
+#pldb .review dt{color:var(--muted);background:#fafcfe}
+#pldb .review dl > :nth-last-child(-n+2){border-bottom:0}
+#pldb .edit{background:none;border:0;color:var(--blue);cursor:pointer;font-size:13.5px;padding:0;margin-left:8px;text-decoration:underline}
+#pldb .actions{display:flex;justify-content:space-between;gap:10px;margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
+#pldb .btn{white-space:nowrap;border:0;border-radius:10px;padding:13px 22px;font-weight:700;cursor:pointer;font-size:15.5px}
+#pldb .btn.pri{background:var(--blue);color:#fff;margin-left:auto}
+#pldb .btn.pri:hover{background:var(--blue-d)}
+#pldb .btn.pri:disabled{background:#9cb3c7;cursor:not-allowed}
+#pldb .btn.sec{background:#fff;border:1px solid var(--line);color:var(--navy)}
+#pldb .btn.small{padding:10px 14px;font-size:14px}
+#pldb .err{background:#fef3f2;border:1px solid #fecdca;color:var(--err);border-radius:10px;padding:11px 14px;margin-top:16px;font-size:14.5px}
+#pldb .side{position:sticky;top:18px;padding:20px}
+#pldb .side h3{margin:0 0 12px;font-size:16px;color:var(--navy)}
+#pldb .line{display:flex;justify-content:space-between;gap:10px;font-size:14.5px;padding:5px 0}
+#pldb .line span:first-child{color:#3d4f63}
+#pldb .line.disc span{color:var(--ok)!important}
+#pldb .line.tot{border-top:1px solid var(--line);margin-top:8px;padding-top:12px;font-weight:800;font-size:18px;color:var(--navy)}
+#pldb .line.tot span{color:var(--navy)!important}
+#pldb .meta{font-size:14px;color:#3d4f63;background:#fafcfe;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px}
+#pldb .meta div{display:flex;gap:8px}
+#pldb .meta div+div{margin-top:4px}
+#pldb .nothing{color:var(--muted);font-size:14px}
+#pldb .trust{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);display:grid;gap:6px}
+#pldb .done{text-align:center;padding:30px 10px}
+#pldb .done .tick{width:64px;height:64px;border-radius:50%;background:#e7f6ef;color:var(--ok);display:grid;place-items:center;margin:0 auto 14px;font-size:32px}
+#pldb .done .ref{display:inline-block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:20px;background:var(--sky);border:1px dashed #9cc7e6;border-radius:10px;padding:8px 16px;margin:10px 0 16px;color:var(--navy);font-weight:700}
+#pldb .loading{padding:50px 0;text-align:center;color:var(--muted)}
+#pldb .spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:pldb-sp 1s linear infinite;margin:0 auto 10px}
+@keyframes pldb-sp{to{transform:rotate(360deg)}}
+#pldb .mobilebar{display:none}
+@media (max-width:900px){#pldb .wrap{grid-template-columns:1fr}
+#pldb .side{position:static}
+#pldb .when{grid-template-columns:1fr}
+#pldb .cal{max-width:none}}
+@media (max-width:640px){#pldb .main{padding:18px}
+#pldb .modes,#pldb .fields,#pldb .pay{grid-template-columns:1fr}
+#pldb .steps li span{display:none}
+#pldb .review dl{grid-template-columns:110px 1fr}}
+#pldb{font-family:inherit;color:var(--ink);text-align:left;margin-top:8px}
+#pldb .wrap{margin:0;padding:0;max-width:none;grid-template-columns:1fr 300px}
+#pldb h2{font-size:21px;font-weight:700;line-height:1.3}
+#pldb h3{font-weight:700}
+#pldb .sub{line-height:1.5}
+#pldb button{line-height:1.3}
+#pldb .opt b{font-weight:700}
+#pldb .side,#pldb .main{box-shadow:0 10px 30px -18px rgba(16,42,67,.35)}
+#pldb .cal{min-width:310px}
+#pldb .wrap > *, #pldb .when > *{min-width:0}
+#pldb .grid{grid-template-columns:repeat(7,minmax(0,1fr))}
+#pldb .side{top:110px}
+@media (max-width:900px){#pldb .wrap{grid-template-columns:1fr} #pldb .cal{min-width:0}}
+
+</style>
+<script>
+(function(){
+/* =====================================================================
+   SETTINGS – fill these in to connect to your Supabase project
+   (Supabase → Project Settings → API: the "anon public" or "publishable" key). The anon key is safe to publish:
+   the database only lets the public call the three booking functions.
+   ===================================================================== */
+const CONFIG = {
+  SUPABASE_URL: "https://yhrvnohrslilawzgqehn.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_PWbMFdfCpF4OzZatPeETbA_fm9nY8zJ",
+  THANK_YOU_URL: "/thank-you.html",          // existing page that records the Google Ads / GA4 conversion
+  TERMS_URL: "/terms.html",
+  CLINIC_ADDRESS: "105 Scrooby Road, Bircotes, Doncaster, DN11 8JN",
+  PHONE: "01302 203565"
+};
+const DEMO = !CONFIG.SUPABASE_ANON_KEY || CONFIG.SUPABASE_ANON_KEY.startsWith("PASTE_");
+
+/* ------------------------------------------------------------------ */
+/* Data layer                                                          */
+/* ------------------------------------------------------------------ */
+const londonNow = () => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+};
+
+const DEMO_CONFIG = {
+  settings:{slot_minutes:15,min_notice_hours:2,max_days_ahead:60,home_visit_fee:59,home_visits_enabled:true,home_visit_days_notice:1,discount_code:"PRIME10",discount_percent:10,online_payments_enabled:false},
+  hours:[{weekday:0,is_open:true,open_time:"09:00",close_time:"13:00"},{weekday:1,is_open:false,open_time:"09:00",close_time:"19:00"},{weekday:2,is_open:true,open_time:"09:00",close_time:"19:00"},{weekday:3,is_open:false,open_time:"09:00",close_time:"19:00"},{weekday:4,is_open:true,open_time:"09:00",close_time:"19:00"},{weekday:5,is_open:true,open_time:"09:00",close_time:"19:00"},{weekday:6,is_open:false,open_time:"09:00",close_time:"13:00"}],
+  blocked:["2026-12-25","2026-12-26","2026-12-28","2027-01-01"],
+  services:[
+    ["comprehensive-male","Comprehensive Male Package","Men's Health","50+ markers including male hormones and possible causes of hair loss.",199],
+    ["comprehensive-female","Comprehensive Female Package","Women's Health","50+ markers including a female hormone screen – fertility, thyroid, hair and menopause.",199],
+    ["weight-loss","Weight Loss Package","Metabolic Health","Looks for medical causes of weight gain such as hormone or thyroid problems.",109],
+    ["fatigue-screen","Fatigue Screen","General Health","Thyroid, iron, vitamin B12 and vitamin D – common causes of tiredness.",139],
+    ["male-hormone-gold","Male Hormone Screen Gold","Hormones","Testosterone and other key male hormones.",99],
+    ["male-hormone-silver","Male Hormone Screen Silver","Hormones","Testosterone levels.",65],
+    ["female-hormone-gold","Female Hormone Screen Gold","Women's Health","A range of female hormone tests.",99],
+    ["iron-screen","Iron Screen","Vitamins & Minerals","Blood markers for signs of anaemia.",49],
+    ["vitamins-screen","Vitamins Screen","Vitamins & Minerals","Vitamin D, B12 and folate.",99],
+    ["vitamin-d","Vitamin D","Vitamins & Minerals","Vitamin D level.",65],
+    ["vitamin-b12","Vitamin B12","Vitamins & Minerals","Active B12 – the form your body can use.",65],
+    ["heart-health","Heart Health Screen","Heart Health","Cholesterol, diabetes risk and kidney health.",99],
+    ["cholesterol","Cholesterol (Lipids) Screen","Heart Health","Cholesterol and lipid levels.",65],
+    ["abdominal-health","Abdominal Health Screen","General Health","Liver and kidney function, inflammatory markers and pancreatic enzymes.",119],
+    ["thyroid","Thyroid Function Screen","Hormones","TSH and Free T4.",65],
+    ["ovarian-cancer-marker","Ovarian Cancer Marker","Women's Health","CA-125.",65],
+    ["prostate-cancer-marker","Prostate Cancer Marker","Men's Health","PSA.",65],
+    ["diabetes-screen","Diabetes Screen","Metabolic Health","Blood sugar (HbA1c) for prediabetes and diabetes.",65]
+  ].map(([id,name,category,description,price])=>({id,name,category,description,price,was_price:null}))
+};
+
+const store = {
+  get(){ try{ return JSON.parse(localStorage.getItem("pld_demo_bookings")||"[]"); }catch(e){ return []; } },
+  set(v){ try{ localStorage.setItem("pld_demo_bookings", JSON.stringify(v)); }catch(e){} }
+};
+
+const authHeaders = () => ({ apikey:CONFIG.SUPABASE_ANON_KEY, ...(CONFIG.SUPABASE_ANON_KEY.startsWith("eyJ") ? {Authorization:`Bearer ${CONFIG.SUPABASE_ANON_KEY}`} : {}) });
+async function rpc(name, body){
+  const r = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/rpc/${name}`, {
+    method:"POST",
+    headers:{ "Content-Type":"application/json", ...authHeaders() },
+    body: JSON.stringify(body||{})
+  });
+  const data = await r.json().catch(()=>null);
+  if(!r.ok) throw new Error((data && (data.message||data.hint)) || "Something went wrong – please try again or call us.");
+  return data;
+}
+
+const api = {
+  async config(){
+    if(DEMO){ const c = structuredClone(DEMO_CONFIG); c.today = londonNow(); return c; }
+    return rpc("get_booking_config");
+  },
+  async taken(from,to){
+    if(DEMO){
+      const m = {};
+      store.get().filter(b=>b.mode==="clinic" && b.status!=="cancelled" && b.appt_date>=from && b.appt_date<=to)
+        .forEach(b=>{ const k=b.appt_date+" "+b.appt_time; m[k]=(m[k]||0)+1; });
+      return Object.entries(m).map(([k,n])=>({appt_date:k.slice(0,10),appt_time:k.slice(11),n}));
+    }
+    return rpc("get_taken_slots",{p_from:from,p_to:to});
+  },
+  async book(p){
+    if(DEMO){
+      await new Promise(r=>setTimeout(r,600));
+      const all = store.get();
+      if(p.mode==="clinic" && all.some(b=>b.mode==="clinic"&&b.status!=="cancelled"&&b.appt_date===p.appt_date&&b.appt_time===p.appt_time))
+        throw new Error("Sorry, that time has just been booked – please choose another");
+      const t = totals();
+      const ref = "PLD-" + Math.random().toString(36).slice(2,8).toUpperCase();
+      all.push({...p, id:crypto.randomUUID?crypto.randomUUID():ref, ref, created_at:new Date().toISOString(),
+        status:p.mode==="home"?"requested":"confirmed", services:selected().map(s=>({id:s.id,name:s.name,price:s.price})),
+        subtotal:t.sub, discount:t.disc, home_fee:t.fee, total:t.total, paid:false, staff_notes:""});
+      store.set(all);
+      return {ref, total:t.total, status:p.mode==="home"?"requested":"confirmed", payment_method:"clinic"};
+    }
+    return rpc("create_booking",{p});
+  },
+  async checkout(id){
+    const r = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/create-checkout`,{method:"POST",
+      headers:{"Content-Type":"application/json",...authHeaders()},
+      body:JSON.stringify({booking_id:id})});
+    const d = await r.json().catch(()=>({}));
+    if(!r.ok || !d.url) throw new Error(d.error || "Online payment is unavailable – your booking is saved and you can pay at your appointment.");
+    return d.url;
+  }
+};
+
+/* ------------------------------------------------------------------ */
+/* State                                                               */
+/* ------------------------------------------------------------------ */
+const STEPS = [["mode","Where"],["tests","Tests"],["when","Date & time"],["details","Your details"],["review","Confirm"]];
+const S = { step:0, cfg:null, taken:{}, mode:null, tests:new Set(), cat:"All", q:"", date:null, time:null, win:null,
+  month:null, d:{first_name:"",last_name:"",dob_d:"",dob_m:"",dob_y:"",sex:"",email:"",phone:"",address_line1:"",address_line2:"",town:"",postcode:"",notes:"",code:"",pay:"clinic",consent:false,website:""},
+  busy:false, error:"", result:null };
+
+const $ = s => document.querySelector(s);
+function toBooking(){ const el=document.getElementById("pldb"), nav=document.querySelector(".main-nav");
+  const y=el.getBoundingClientRect().top+scrollY-((nav&&nav.offsetHeight)||0)-12; if(scrollY>y) scrollTo({top:y,behavior:"smooth"}); }
+function track(name,params){ try{ if(typeof window.gtag==="function") window.gtag("event",name,params||{}); }catch(e){} }
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => "£" + (Math.round(n*100)/100).toFixed(2).replace(/\.00$/,"");
+const pad = n => String(n).padStart(2,"0");
+const ymd = d => `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`;
+const parse = s => { const [y,m,d]=s.split("-").map(Number); return new Date(Date.UTC(y,m-1,d)); };
+const addDays = (s,n) => { const d=parse(s); d.setUTCDate(d.getUTCDate()+n); return ymd(d); };
+const toMin = t => { const [h,m]=t.split(":").map(Number); return h*60+m; };
+const fromMin = m => `${pad(Math.floor(m/60))}:${pad(m%60)}`;
+const nice = s => parse(s).toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"UTC"});
+const ampm = t => { const [h,m]=t.split(":").map(Number); return `${((h+11)%12)+1}:${pad(m)}${h<12?"am":"pm"}`; };
+const WINDOWS = {morning:"Morning (8am – 12pm)",afternoon:"Afternoon (12pm – 5pm)",evening:"Evening (5pm – 8pm)"};
+
+const selected = () => S.cfg.services.filter(s=>S.tests.has(s.id));
+function codeValid(){
+  const c = S.cfg.settings.discount_code;
+  return S.mode==="clinic" && c && S.d.code.trim().toUpperCase()===String(c).toUpperCase();
+}
+function totals(){
+  const sub = selected().reduce((a,s)=>a+Number(s.price),0);
+  const disc = codeValid() ? Math.round(sub*Number(S.cfg.settings.discount_percent))/100 : 0;
+  const fee = S.mode==="home" ? Number(S.cfg.settings.home_visit_fee) : 0;
+  return {sub,disc,fee,total:sub-disc+fee};
+}
+
+/* ------------------------------------------------------------------ */
+/* Availability                                                        */
+/* ------------------------------------------------------------------ */
+const today = () => S.cfg.today.slice(0,10);
+const lastDay = () => addDays(today(), S.cfg.settings.max_days_ahead);
+function hoursFor(date){ return S.cfg.hours.find(h=>h.weekday===parse(date).getUTCDay()); }
+function slotsFor(date){
+  const h = hoursFor(date), st = S.cfg.settings;
+  if(!h || !h.is_open || S.cfg.blocked.includes(date) || date<today() || date>lastDay()) return [];
+  const nowMin = toMin(S.cfg.today.slice(11,16));
+  const out=[];
+  for(let m=toMin(h.open_time); m+st.slot_minutes<=toMin(h.close_time); m+=st.slot_minutes){
+    const t=fromMin(m);
+    if(date===today() && m < nowMin + st.min_notice_hours*60) continue;
+    // notice can roll into tomorrow early morning
+    if(date===addDays(today(),1) && (24*60-nowMin)+m < st.min_notice_hours*60) continue;
+    if((S.taken[date+" "+t]||0) >= (st.clinic_capacity||1)) continue;
+    out.push(t);
+  }
+  return out;
+}
+function dayOk(date){
+  if(date<today() || date>lastDay() || S.cfg.blocked.includes(date)) return false;
+  if(S.mode==="home"){
+    const h=hoursFor(date);
+    return date >= addDays(today(), S.cfg.settings.home_visit_days_notice) && !!(h && h.is_open);
+  }
+  return slotsFor(date).length>0;
+}
+async function loadTaken(){
+  const rows = await api.taken(today(), lastDay());
+  S.taken = {}; rows.forEach(r=>S.taken[r.appt_date+" "+String(r.appt_time).slice(0,5)]=r.n);
+}
+
+/* ------------------------------------------------------------------ */
+/* Rendering                                                           */
+/* ------------------------------------------------------------------ */
+function renderSteps(){
+  $("#steps").innerHTML = STEPS.map(([,l],i)=>`<li class="${i<S.step?"done":i===S.step?"on":""}" ${i===S.step?'aria-current="step"':""}>
+    <span>${i+1}. ${l}</span></li>`).join("");
+}
+function renderSummary(){
+  const el=$("#summary");
+  if(!S.cfg){ el.innerHTML=""; return; }
+  const t=totals(), sel=selected();
+  let meta="";
+  if(S.mode) meta += `<div>📍 <span>${S.mode==="clinic"?"In clinic – Bircotes, Doncaster":"Home visit"}</span></div>`;
+  if(S.date) meta += `<div>📅 <span>${nice(S.date)}${S.time?` at ${ampm(S.time)}`:""}${S.win?`<br>${WINDOWS[S.win]}`:""}</span></div>`;
+  el.innerHTML = `<h3>Your booking</h3>
+    ${meta?`<div class="meta">${meta}</div>`:""}
+    ${sel.length? sel.map(s=>`<div class="line"><span>${esc(s.name)}</span><span>${money(s.price)}</span></div>`).join("") : `<p class="nothing">No tests selected yet.</p>`}
+    ${t.fee?`<div class="line"><span>Home visit</span><span>${money(t.fee)}</span></div>`:""}
+    ${t.disc?`<div class="line disc"><span>${esc(S.cfg.settings.discount_code)} (${Number(S.cfg.settings.discount_percent)}% off)</span><span>−${money(t.disc)}</span></div>`:""}
+    <div class="line tot"><span>Total</span><span>${money(t.total)}</span></div>
+    <div class="trust"><div>🩺 Results reviewed by our doctors</div><div>🔒 Your details are kept confidential</div><div>☎️ Questions? <a href="tel:01302203565">${CONFIG.PHONE}</a></div></div>`;
+}
+function actions({back=true,next="Continue",disabled=false}={}){
+  return `${S.error?`<div class="err" role="alert">${esc(S.error)}</div>`:""}
+  <div class="actions">${back&&S.step>0?`<button class="btn sec" data-act="back">← Back</button>`:""}
+  <button class="btn pri" data-act="next" ${disabled||S.busy?"disabled":""}>${S.busy?"Please wait…":next}</button></div>`;
+}
+
+const ICON_CLINIC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M10 21v-5h4v5M12 8v4M10 10h4"/></svg>`;
+const ICON_HOME = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v11h14V10"/><path d="M10 21v-6h4v6"/></svg>`;
+
+const views = {
+  mode(){
+    const st=S.cfg.settings;
+    return `<h2>Where would you like your test?</h2><p class="sub">Same tests, same doctor review – choose what's easiest for you.</p>
+    <div class="modes">
+      <button class="opt" data-mode="clinic" aria-pressed="${S.mode==="clinic"}">${ICON_CLINIC}<b>In clinic</b>
+        <small>${esc(CONFIG.CLINIC_ADDRESS)}. Appointments take 10–15 minutes.</small>
+        ${st.discount_code?`<span class="tag">${Number(st.discount_percent)}% off with code ${esc(st.discount_code)}</span>`:""}</button>
+      ${st.home_visits_enabled?`<button class="opt" data-mode="home" aria-pressed="${S.mode==="home"}">${ICON_HOME}<b>Home visit</b>
+        <small>A qualified healthcare professional comes to you. Available nationwide.</small>
+        <span class="tag">+${money(st.home_visit_fee)} visit fee</span></button>`:""}
+    </div>${actions({next:"Continue",disabled:!S.mode})}`;
+  },
+  tests(){
+    const cats=["All",...new Set(S.cfg.services.map(s=>s.category))];
+    const q=S.q.trim().toLowerCase();
+    const list=S.cfg.services.filter(s=>(S.cat==="All"||s.category===S.cat)&&(!q||(s.name+" "+s.description+" "+s.category).toLowerCase().includes(q)));
+    return `<h2>Choose your test${S.tests.size>1?"s":""}</h2><p class="sub">You can add more than one test – they're all taken from the same blood sample.</p>
+    <input class="search" id="q" type="search" placeholder="Search tests, e.g. testosterone, thyroid, vitamin D" value="${esc(S.q)}" aria-label="Search tests">
+    <div class="chips" role="group" aria-label="Filter by category">${cats.map(c=>`<button class="cat-chip" data-cat="${esc(c)}" aria-pressed="${S.cat===c}">${esc(c)}</button>`).join("")}</div>
+    <div class="tests">${list.length?list.map(s=>`<label class="test ${S.tests.has(s.id)?"sel":""}">
+      <input type="checkbox" data-test="${esc(s.id)}" ${S.tests.has(s.id)?"checked":""}>
+      <span class="t"><span class="c">${esc(s.category)}</span><span class="n" style="display:block">${esc(s.name)}</span><span class="d">${esc(s.description||"")}</span></span>
+      <span class="p">${s.was_price?`<s>${money(s.was_price)}</s>`:""}${money(s.price)}</span></label>`).join("")
+      :`<p class="empty">No tests match “${esc(S.q)}”. Try another word or <a href="tel:01302203565">call us</a>.</p>`}</div>
+    ${actions({next:"Choose date & time",disabled:!S.tests.size})}`;
+  },
+  when(){
+    if(!S.month) S.month = (S.date||today()).slice(0,7);
+    const [y,m]=S.month.split("-").map(Number);
+    const first=new Date(Date.UTC(y,m-1,1)), days=new Date(Date.UTC(y,m,0)).getUTCDate();
+    const offset=(first.getUTCDay()+6)%7; // Monday first
+    const cells=[];
+    for(let i=0;i<offset;i++) cells.push(`<span class="day blank" aria-hidden="true"></span>`);
+    for(let d=1;d<=days;d++){ const ds=`${S.month}-${pad(d)}`, ok=dayOk(ds);
+      cells.push(`<button class="day" data-date="${ds}" ${ok?"":"disabled"} aria-pressed="${S.date===ds}" aria-label="${nice(ds)}${ok?"":" – unavailable"}">${d}</button>`); }
+    const prevOk = S.month > today().slice(0,7), nextOk = S.month < lastDay().slice(0,7);
+    const label = first.toLocaleDateString("en-GB",{month:"long",year:"numeric",timeZone:"UTC"});
+    let right="";
+    if(!S.date) right=`<p class="sub" style="margin-top:6px">← Pick a date to see ${S.mode==="clinic"?"available times":"time options"}.</p>`;
+    else if(S.mode==="clinic"){
+      const sl=slotsFor(S.date), groups=[["Morning",sl.filter(t=>t<"12:00")],["Afternoon",sl.filter(t=>t>="12:00")]].filter(g=>g[1].length);
+      right=`<h3>${nice(S.date)}</h3>${groups.map(([g,ts])=>`<div class="part">${g}</div><div class="slotgrid">${ts.map(t=>`<button class="slot" data-time="${t}" aria-pressed="${S.time===t}">${ampm(t)}</button>`).join("")}</div>`).join("")}`;
+    } else {
+      right=`<h3>${nice(S.date)}</h3><p class="sub" style="margin-bottom:10px">Choose a preferred time of day. We'll call or email to confirm the exact arrival time.</p>
+      <div class="windows">${Object.entries(WINDOWS).map(([k,v])=>`<button class="opt" style="padding:12px 14px" data-win="${k}" aria-pressed="${S.win===k}"><b style="font-size:15px;margin:0">${v}</b></button>`).join("")}</div>`;
+    }
+    return `<h2>${S.mode==="clinic"?"Pick a date and time":"Pick a date for your home visit"}</h2>
+    <p class="sub">${S.mode==="clinic"?"Showing live availability at our Bircotes clinic.":"Home visits need at least "+S.cfg.settings.home_visit_days_notice+" day's notice."}</p>
+    <div class="when"><div class="cal">
+      <div class="cal-h"><button class="nav" data-month="-1" ${prevOk?"":"disabled"} aria-label="Previous month">‹</button><b>${label}</b><button class="nav" data-month="1" ${nextOk?"":"disabled"} aria-label="Next month">›</button></div>
+      <div class="grid">${["Mo","Tu","We","Th","Fr","Sa","Su"].map(d=>`<div class="dow">${d}</div>`).join("")}${cells.join("")}</div>
+    </div><div class="slots">${right}</div></div>
+    ${actions({next:"Continue to your details",disabled:!(S.date&&(S.time||S.win))})}`;
+  },
+  details(){
+    const d=S.d, st=S.cfg.settings, f=(k,label,attrs="",cls="",hint="")=>`<div class="f ${cls}"><label for="${k}">${label}</label><input id="${k}" name="${k}" value="${esc(d[k])}" ${attrs}>${hint?`<span class="hint">${hint}</span>`:""}</div>`;
+    const months=["January","February","March","April","May","June","July","August","September","October","November","December"];
+    return `<h2>Your details</h2><p class="sub">We use these to identify your sample and send your results securely.</p>
+    <form id="form" class="fields" novalidate>
+      ${f("first_name","First name",'autocomplete="given-name" required')}
+      ${f("last_name","Last name",'autocomplete="family-name" required')}
+      <div class="f"><label id="dobl">Date of birth</label><div class="dob" role="group" aria-labelledby="dobl">
+        <input id="dob_d" name="dob_d" inputmode="numeric" maxlength="2" placeholder="DD" value="${esc(d.dob_d)}" aria-label="Day" autocomplete="bday-day">
+        <select id="dob_m" name="dob_m" aria-label="Month" autocomplete="bday-month"><option value="">Month</option>${months.map((n,i)=>`<option value="${pad(i+1)}" ${d.dob_m===pad(i+1)?"selected":""}>${n}</option>`).join("")}</select>
+        <input id="dob_y" name="dob_y" inputmode="numeric" maxlength="4" placeholder="YYYY" value="${esc(d.dob_y)}" aria-label="Year" autocomplete="bday-year"></div>
+        <span class="hint">You must be 18 or over.</span></div>
+      <div class="f"><label for="sex">Sex at birth <em>(for reference ranges)</em></label><select id="sex" name="sex"><option value="">Please choose</option><option value="female" ${d.sex==="female"?"selected":""}>Female</option><option value="male" ${d.sex==="male"?"selected":""}>Male</option></select></div>
+      ${f("email","Email",'type="email" autocomplete="email" required',"","Your confirmation is sent here.")}
+      ${f("phone","Mobile number",'type="tel" autocomplete="tel" required')}
+      ${S.mode==="home"?`<h3 class="section-t">Address for your home visit</h3>
+        ${f("address_line1","Address line 1",'autocomplete="address-line1" required',"full")}
+        ${f("address_line2","Address line 2 <em>(optional)</em>",'autocomplete="address-line2"',"full")}
+        ${f("town","Town or city",'autocomplete="address-level2"')}
+        ${f("postcode","Postcode",'autocomplete="postal-code" required style="text-transform:uppercase"')}`:""}
+      <div class="f full"><label for="notes">Anything we should know? <em>(optional)</em></label><textarea id="notes" name="notes" maxlength="1000" placeholder="e.g. access instructions, if you're nervous with needles, or a question for the clinic">${esc(d.notes)}</textarea></div>
+      ${S.mode==="clinic"&&st.discount_code?`<div class="f full"><label for="code">Discount code <em>(optional)</em></label><div class="codebox"><input id="code" name="code" value="${esc(d.code)}" autocomplete="off"></div>
+        <div class="msg" id="codemsg">${d.code?(codeValid()?`<span class="ok">✓ ${Number(st.discount_percent)}% discount applied</span>`:`<span class="bad">That code isn't valid for this booking</span>`):""}</div></div>`:""}
+      ${st.online_payments_enabled?`<h3 class="section-t">Payment</h3><div class="f full"><div class="pay">
+        <button type="button" class="opt" data-pay="online" aria-pressed="${d.pay==="online"}"><b style="font-size:15px">Pay now by card</b><small>Secure checkout by Stripe</small></button>
+        <button type="button" class="opt" data-pay="clinic" aria-pressed="${d.pay==="clinic"}"><b style="font-size:15px">Pay at appointment</b><small>Card or cash on the day</small></button></div></div>`:""}
+      <div class="f full" style="margin-top:6px"><label class="check"><input type="checkbox" id="consent" name="consent" ${d.consent?"checked":""}>
+        <span>I'm 18 or over and I agree to the <a href="${CONFIG.TERMS_URL}" target="_blank" rel="noopener">terms and conditions</a>. I understand my results will be reviewed by a Prime Life Diagnostics doctor.</span></label></div>
+      <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off" value=""></label></div>
+    </form>${actions({next:"Review booking"})}`;
+  },
+  review(){
+    const d=S.d, t=totals();
+    const row=(k,v,step)=>`<dt>${k}</dt><dd>${v}${step!=null?`<button class="edit" data-goto="${step}">Change</button>`:""}</dd>`;
+    return `<h2>Check and confirm</h2><p class="sub">Please make sure everything is correct.</p>
+    <div class="review"><dl>
+      ${row("Appointment", S.mode==="clinic"?`In clinic – ${esc(CONFIG.CLINIC_ADDRESS)}`:"Home visit", 0)}
+      ${row("Date", `${nice(S.date)}${S.time?" at "+ampm(S.time):"<br>"+WINDOWS[S.win]+" (we'll confirm the exact time)"}`, 2)}
+      ${row("Tests", selected().map(s=>esc(s.name)).join("<br>"), 1)}
+      ${row("Name", esc(d.first_name+" "+d.last_name), 3)}
+      ${row("Date of birth", `${esc(d.dob_d.padStart(2,"0"))}/${esc(d.dob_m)}/${esc(d.dob_y)}`, null)}
+      ${row("Contact", esc(d.email)+"<br>"+esc(d.phone), null)}
+      ${S.mode==="home"?row("Address", [d.address_line1,d.address_line2,d.town,d.postcode.toUpperCase()].filter(Boolean).map(esc).join(", "), null):""}
+      ${row("Payment", d.pay==="online"?"Pay now by card":"Pay at your appointment", null)}
+      ${row("Total", `<b>${money(t.total)}</b>`, null)}
+    </dl></div>
+    ${S.mode==="clinic"?`<p class="sub" style="margin-top:14px">💧 Tip: drink plenty of water beforehand. If you're having hormone, iron or cholesterol tests, a morning appointment is usually best – we'll email any fasting instructions for your tests.</p>`:""}
+    ${actions({next: d.pay==="online"?"Confirm and pay":"Confirm booking"})}`;
+  },
+  done(){
+    const r=S.result;
+    return `<div class="done"><div class="tick">✓</div><h2>${r.status==="requested"?"Home visit requested":"You're booked in"}</h2>
+    <p class="sub" style="margin:0">Your booking reference is</p><div class="ref">${esc(r.ref)}</div>
+    <p>${r.status==="requested"?"We'll be in touch shortly to confirm your arrival time.":`We look forward to seeing you on <b>${nice(S.date)} at ${ampm(S.time)}</b>.`}</p>
+    <p class="sub">A confirmation email is on its way to ${esc(S.d.email)}.<br>Need to change anything? Call <a href="tel:01302203565">${CONFIG.PHONE}</a>.</p>
+    ${DEMO?`<p class="demo" style="display:inline-block">Demo: in the live version the patient is taken to your thank-you page here so Google Ads counts the booking.</p>`:""}</div>`;
+  }
+};
+
+function render(){
+  const key = S.result ? "done" : STEPS[S.step][0];
+  renderSteps(); renderSummary();
+  $("#steps").hidden = !!S.result;
+  $("#view").innerHTML = views[key]();
+}
+
+/* ------------------------------------------------------------------ */
+/* Validation                                                          */
+/* ------------------------------------------------------------------ */
+function readForm(){
+  const form=$("#form"); if(!form) return;
+  new FormData(form).forEach((v,k)=>{ if(k in S.d && k!=="consent") S.d[k]=String(v); });
+  S.d.consent = !!$("#consent")?.checked;
+}
+function validateDetails(){
+  const d=S.d, bad=[];
+  const mark=(id,ok)=>{ const el=document.getElementById(id); if(el) el.setAttribute("aria-invalid", ok?"false":"true"); if(!ok) bad.push(id); };
+  mark("first_name", d.first_name.trim().length>0);
+  mark("last_name", d.last_name.trim().length>0);
+  const dd=+d.dob_d, mm=+d.dob_m, yy=+d.dob_y;
+  const dt=new Date(Date.UTC(yy,mm-1,dd)), dobOk = yy>1900 && dt.getUTCDate()===dd && dt.getUTCMonth()===mm-1;
+  mark("dob_d", dobOk); mark("dob_m", dobOk); mark("dob_y", dobOk);
+  mark("email", /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email.trim()));
+  mark("phone", d.phone.replace(/\D/g,"").length>=10);
+  if(S.mode==="home"){ mark("address_line1", d.address_line1.trim().length>0); mark("postcode", /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i.test(d.postcode.trim())); }
+  if(bad.length){ document.getElementById(bad[0])?.focus(); return "Please check the highlighted fields."; }
+  const age18 = new Date(Date.UTC(yy+18,mm-1,dd)) <= parse(today());
+  if(!age18){ mark("dob_y",false); return "Sorry, our service is for adults aged 18 and over."; }
+  if(!d.consent) return "Please tick the box to confirm you're 18+ and accept the terms.";
+  return "";
+}
+
+/* ------------------------------------------------------------------ */
+/* Events                                                              */
+/* ------------------------------------------------------------------ */
+document.addEventListener("click", async e=>{
+  const b=e.target.closest("button, [data-test]"); if(!b || !b.closest("#pldb")) return;
+  const ds=b.dataset;
+  if(ds.mode){ track("booking_option_selected",{booking_option:ds.mode}); if(S.mode!==ds.mode){ S.mode=ds.mode; S.date=S.time=S.win=null; S.month=null; } S.error=""; render(); return; }
+  if(ds.cat){ S.cat=ds.cat; render(); return; }
+  if(ds.month){ const [y,m]=S.month.split("-").map(Number); const d=new Date(Date.UTC(y,m-1+Number(ds.month),1)); S.month=ymd(d).slice(0,7); render(); return; }
+  if(ds.date){ S.date=ds.date; S.time=null; S.win=null; S.error=""; render(); if(innerWidth<900) document.querySelector(".slots")?.scrollIntoView({behavior:"smooth",block:"start"}); return; }
+  if(ds.time){ S.time=ds.time; S.error=""; render(); return; }
+  if(ds.win){ S.win=ds.win; S.error=""; render(); return; }
+  if(ds.pay){ readForm(); S.d.pay=ds.pay; render(); return; }
+  if(ds.goto){ S.step=Number(ds.goto); S.error=""; render(); toBooking(); return; }
+  if(ds.act==="back"){ if(S.step===3) readForm(); S.step--; S.error=""; render(); toBooking(); return; }
+  if(ds.act==="next"){ e.preventDefault(); await next(); }
+});
+document.addEventListener("change", e=>{
+  if(!e.target.closest("#pldb")) return;
+  if(e.target.dataset.test){ const id=e.target.dataset.test; e.target.checked?S.tests.add(id):S.tests.delete(id); S.error=""; render(); }
+});
+document.addEventListener("input", e=>{
+  if(!e.target.closest("#pldb")) return;
+  if(e.target.id==="q"){ S.q=e.target.value; const pos=e.target.selectionStart; render(); const q=$("#q"); q.focus(); q.setSelectionRange(pos,pos); }
+  if(e.target.id==="code"){ S.d.code=e.target.value; const st=S.cfg.settings;
+    $("#codemsg").innerHTML = S.d.code ? (codeValid()?`<span class="ok">✓ ${Number(st.discount_percent)}% discount applied</span>`:`<span class="bad">That code isn't valid for this booking</span>`) : ""; renderSummary(); }
+  if(e.target.closest("#form")){ if(e.target.getAttribute("aria-invalid")==="true") e.target.setAttribute("aria-invalid","false");
+    if(!document.querySelector('#form [aria-invalid="true"]')){ document.querySelector("#view .err")?.remove(); S.error=""; } }
+});
+document.addEventListener("submit", e=>{ if(!e.target.closest("#pldb")) return; e.preventDefault(); next(); });
+
+async function next(){
+  S.error="";
+  if(S.step===2 && S.mode==="clinic" && !slotsFor(S.date).includes(S.time)){ S.error="That time is no longer available – please choose another."; render(); return; }
+  if(S.step===3){ readForm(); const err=validateDetails(); if(err){ S.error=err; const box=$("#view .err");
+      $("#view .actions").insertAdjacentHTML("beforebegin", box?"":`<div class="err" role="alert">${esc(err)}</div>`); if(box) box.textContent=err; return; } }
+  if(S.step<4){
+    S.step++; render(); toBooking();
+    if(S.step===2){ try{ await loadTaken(); render(); }catch(e){} }
+    return;
+  }
+  // submit
+  S.busy=true; render();
+  const d=S.d;
+  const payload={ mode:S.mode, appt_date:S.date, appt_time:S.time, home_window:S.win, service_ids:[...S.tests],
+    first_name:d.first_name.trim(), last_name:d.last_name.trim(), dob:`${d.dob_y}-${d.dob_m}-${d.dob_d.padStart(2,"0")}`, sex:d.sex,
+    email:d.email.trim(), phone:d.phone.trim(), address_line1:d.address_line1, address_line2:d.address_line2, town:d.town, postcode:d.postcode,
+    notes:d.notes, discount_code:S.mode==="clinic"?d.code:"", payment_method:d.pay, consent_terms:d.consent, website:d.website };
+  try{
+    const r = await api.book(payload);
+    try{ window.gtag && gtag("event","booking_submitted",{value:r.total,currency:"GBP",mode:S.mode}); }catch(_){}
+    if(!DEMO && r.payment_method==="online"){
+      try{ location.href = await api.checkout(r.id); return; }
+      catch(err){ alert(err.message); }
+    }
+    if(!DEMO){ location.href = `${CONFIG.THANK_YOU_URL}?ref=${encodeURIComponent(r.ref)}&value=${r.total}`; return; }
+    S.result=r; S.busy=false; render(); toBooking();
+  }catch(err){
+    S.busy=false; S.error=err.message;
+    if(/booked|available|too soon/i.test(err.message)){ S.step=2; S.time=null; try{ await loadTaken(); }catch(_){} }
+    render();
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Start                                                               */
+/* ------------------------------------------------------------------ */
+(async function init(){
+  $("#demo").hidden = !DEMO;
+  try{
+    S.cfg = await api.config();
+    S.cfg.services.forEach(s=>{ s.price=Number(s.price); s.was_price=s.was_price?Number(s.was_price):null; });
+    S.cfg.settings.clinic_capacity = S.cfg.settings.clinic_capacity || 1;
+    // Deep links from test pages: appointment.html?test=iron-screen&mode=home
+    const qs=new URLSearchParams(location.search);
+    (qs.get("test")||"").split(",").filter(id=>S.cfg.services.some(s=>s.id===id)).forEach(id=>S.tests.add(id));
+    const m=qs.get("mode") || (location.hash==="#homevisit" ? "home" : null); if(m==="clinic"||(m==="home"&&S.cfg.settings.home_visits_enabled)){ S.mode=m; S.step = S.tests.size?2:1; if(S.step===2) await loadTaken(); }
+    else if(S.tests.size){ /* test chosen, still ask where */ }
+    render();
+  }catch(err){
+    $("#view").innerHTML=`<div class="err">Sorry, online booking isn't loading right now. Please call <a href="tel:01302203565">${CONFIG.PHONE}</a> or <a href="https://wa.me/447356212742">message us on WhatsApp</a>.</div>`;
+  }
+})();
+
+})();
+</script>
+
+</body>
+
+</html>
