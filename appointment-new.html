@@ -1171,29 +1171,29 @@ const londonNow = () => {
 };
 
 const DEMO_CONFIG = {
-  settings:{slot_minutes:15,min_notice_hours:2,max_days_ahead:60,home_visit_fee:59,home_visits_enabled:true,home_visit_days_notice:1,discount_code:"PRIME10",discount_percent:10,online_payments_enabled:false},
+  settings:{slot_minutes:30,min_notice_hours:2,max_days_ahead:60,home_visit_fee:59,home_visits_enabled:true,home_visit_days_notice:1,online_payments_enabled:false},
   hours:[{weekday:0,is_open:true,open_time:"09:00",close_time:"13:00"},{weekday:1,is_open:false,open_time:"09:00",close_time:"19:00"},{weekday:2,is_open:true,open_time:"09:00",close_time:"19:00"},{weekday:3,is_open:false,open_time:"09:00",close_time:"19:00"},{weekday:4,is_open:true,open_time:"09:00",close_time:"19:00"},{weekday:5,is_open:true,open_time:"09:00",close_time:"19:00"},{weekday:6,is_open:false,open_time:"09:00",close_time:"13:00"}],
   blocked:["2026-12-25","2026-12-26","2026-12-28","2027-01-01"],
   services:[
-    ["comprehensive-male","Comprehensive Male Package","Men's Health","50+ markers including male hormones and possible causes of hair loss.",199],
-    ["comprehensive-female","Comprehensive Female Package","Women's Health","50+ markers including a female hormone screen – fertility, thyroid, hair and menopause.",199],
-    ["weight-loss","Weight Loss Package","Metabolic Health","Looks for medical causes of weight gain such as hormone or thyroid problems.",109],
-    ["fatigue-screen","Fatigue Screen","General Health","Thyroid, iron, vitamin B12 and vitamin D – common causes of tiredness.",139],
-    ["male-hormone-gold","Male Hormone Screen Gold","Hormones","Testosterone and other key male hormones.",99],
-    ["male-hormone-silver","Male Hormone Screen Silver","Hormones","Testosterone levels.",65],
-    ["female-hormone-gold","Female Hormone Screen Gold","Women's Health","A range of female hormone tests.",99],
-    ["iron-screen","Iron Screen","Vitamins & Minerals","Blood markers for signs of anaemia.",49],
-    ["vitamins-screen","Vitamins Screen","Vitamins & Minerals","Vitamin D, B12 and folate.",99],
-    ["vitamin-d","Vitamin D","Vitamins & Minerals","Vitamin D level.",65],
-    ["vitamin-b12","Vitamin B12","Vitamins & Minerals","Active B12 – the form your body can use.",65],
-    ["heart-health","Heart Health Screen","Heart Health","Cholesterol, diabetes risk and kidney health.",99],
-    ["cholesterol","Cholesterol (Lipids) Screen","Heart Health","Cholesterol and lipid levels.",65],
-    ["abdominal-health","Abdominal Health Screen","General Health","Liver and kidney function, inflammatory markers and pancreatic enzymes.",119],
-    ["thyroid","Thyroid Function Screen","Hormones","TSH and Free T4.",65],
-    ["ovarian-cancer-marker","Ovarian Cancer Marker","Women's Health","CA-125.",65],
-    ["prostate-cancer-marker","Prostate Cancer Marker","Men's Health","PSA.",65],
-    ["diabetes-screen","Diabetes Screen","Metabolic Health","Blood sugar (HbA1c) for prediabetes and diabetes.",65]
-  ].map(([id,name,category,description,price])=>({id,name,category,description,price,was_price:null}))
+    ["comprehensive-male","Comprehensive Male Package","Men's Health","50+ markers including male hormones and possible causes of hair loss.",179,199],
+    ["comprehensive-female","Comprehensive Female Package","Women's Health","50+ markers including a female hormone screen – fertility, thyroid, hair and menopause.",179,199],
+    ["weight-loss","Weight Loss Package","Metabolic Health","Looks for medical causes of weight gain such as hormone or thyroid problems.",98,109],
+    ["fatigue-screen","Fatigue Screen","General Health","Thyroid, iron, vitamin B12 and vitamin D – common causes of tiredness.",125,139],
+    ["male-hormone-gold","Male Hormone Screen Gold","Hormones","Testosterone and other key male hormones.",89,99],
+    ["male-hormone-silver","Male Hormone Screen Silver","Hormones","Testosterone levels.",58.5,65],
+    ["female-hormone-gold","Female Hormone Screen Gold","Women's Health","A range of female hormone tests.",89,99],
+    ["iron-screen","Iron Screen","Vitamins & Minerals","Blood markers for signs of anaemia.",44,49],
+    ["vitamins-screen","Vitamins Screen","Vitamins & Minerals","Vitamin D, B12 and folate.",89,99],
+    ["vitamin-d","Vitamin D","Vitamins & Minerals","Vitamin D level.",58.5,65],
+    ["vitamin-b12","Vitamin B12","Vitamins & Minerals","Active B12 – the form your body can use.",58.5,65],
+    ["heart-health","Heart Health Screen","Heart Health","Cholesterol, diabetes risk and kidney health.",89,99],
+    ["cholesterol","Cholesterol (Lipids) Screen","Heart Health","Cholesterol and lipid levels.",58.5,65],
+    ["abdominal-health","Abdominal Health Screen","General Health","Liver and kidney function, inflammatory markers and pancreatic enzymes.",107,119],
+    ["thyroid","Thyroid Function Screen","Hormones","TSH and Free T4.",58.5,65],
+    ["ovarian-cancer-marker","Ovarian Cancer Marker","Women's Health","CA-125.",58.5,65],
+    ["prostate-cancer-marker","Prostate Cancer Marker","Men's Health","PSA.",58.5,65],
+    ["diabetes-screen","Diabetes Screen","Metabolic Health","Blood sugar (HbA1c) for prediabetes and diabetes.",58.5,65]
+  ].map(([id,name,category,description,price,was_price])=>({id,name,category,description,price,was_price}))
 };
 
 const store = {
@@ -1217,6 +1217,10 @@ const api = {
   async config(){
     if(DEMO){ const c = structuredClone(DEMO_CONFIG); c.today = londonNow(); return c; }
     return rpc("get_booking_config");
+  },
+  async promo(code, mode){
+    if(DEMO){ const P={}; const p=P[code.toUpperCase()]; return p&&(p.applies_to==="both"||p.applies_to===mode)?{valid:true,code:code.toUpperCase(),percent:p.percent}:{valid:false}; }
+    return rpc("check_promo",{p_code:code,p_mode:mode});
   },
   async taken(from,to){
     if(DEMO){
@@ -1258,8 +1262,8 @@ const api = {
 /* ------------------------------------------------------------------ */
 const STEPS = [["mode","Where"],["tests","Tests"],["when","Date & time"],["details","Your details"],["review","Confirm"]];
 const S = { step:0, cfg:null, taken:{}, mode:null, tests:new Set(), cat:"All", q:"", date:null, time:null, win:null,
-  month:null, d:{first_name:"",last_name:"",dob_d:"",dob_m:"",dob_y:"",sex:"",email:"",phone:"",address_line1:"",address_line2:"",town:"",postcode:"",notes:"",code:"",pay:"clinic",consent:false,website:""},
-  busy:false, error:"", result:null };
+  month:null, d:{first_name:"",last_name:"",dob_d:"",dob_m:"",dob_y:"",sex:"",email:"",phone:"",address_line1:"",address_line2:"",town:"",postcode:"",notes:"",code:"",referral_code:"",pay:"clinic",consent:false,website:""},
+  busy:false, error:"", result:null, promo:null };
 
 const $ = s => document.querySelector(s);
 function toBooking(){ const el=document.getElementById("pldb"), nav=document.querySelector(".main-nav");
@@ -1279,12 +1283,11 @@ const WINDOWS = {morning:"Morning (8am – 12pm)",afternoon:"Afternoon (12pm –
 
 const selected = () => S.cfg.services.filter(s=>S.tests.has(s.id));
 function codeValid(){
-  const c = S.cfg.settings.discount_code;
-  return S.mode==="clinic" && c && S.d.code.trim().toUpperCase()===String(c).toUpperCase();
+  return !!S.promo;
 }
 function totals(){
   const sub = selected().reduce((a,s)=>a+Number(s.price),0);
-  const disc = codeValid() ? Math.round(sub*Number(S.cfg.settings.discount_percent))/100 : 0;
+  const disc = S.promo ? Math.round(sub*Number(S.promo.percent))/100 : 0;
   const fee = S.mode==="home" ? Number(S.cfg.settings.home_visit_fee) : 0;
   return {sub,disc,fee,total:sub-disc+fee};
 }
@@ -1341,7 +1344,7 @@ function renderSummary(){
     ${meta?`<div class="meta">${meta}</div>`:""}
     ${sel.length? sel.map(s=>`<div class="line"><span>${esc(s.name)}</span><span>${money(s.price)}</span></div>`).join("") : `<p class="nothing">No tests selected yet.</p>`}
     ${t.fee?`<div class="line"><span>Home visit</span><span>${money(t.fee)}</span></div>`:""}
-    ${t.disc?`<div class="line disc"><span>${esc(S.cfg.settings.discount_code)} (${Number(S.cfg.settings.discount_percent)}% off)</span><span>−${money(t.disc)}</span></div>`:""}
+    ${t.disc?`<div class="line disc"><span>Promo ${esc(S.promo.code)} (${Number(S.promo.percent)}% off)</span><span>−${money(t.disc)}</span></div>`:""}
     <div class="line tot"><span>Total</span><span>${money(t.total)}</span></div>
     <div class="trust"><div>🩺 Results reviewed by our doctors</div><div>🔒 Your details are kept confidential</div><div>☎️ Questions? <a href="tel:01302203565">${CONFIG.PHONE}</a></div></div>`;
 }
@@ -1361,7 +1364,7 @@ const views = {
     <div class="modes">
       <button class="opt" data-mode="clinic" aria-pressed="${S.mode==="clinic"}">${ICON_CLINIC}<b>In clinic</b>
         <small>${esc(CONFIG.CLINIC_ADDRESS)}. Appointments take 10–15 minutes.</small>
-        ${st.discount_code?`<span class="tag">${Number(st.discount_percent)}% off with code ${esc(st.discount_code)}</span>`:""}</button>
+</button>
       ${st.home_visits_enabled?`<button class="opt" data-mode="home" aria-pressed="${S.mode==="home"}">${ICON_HOME}<b>Home visit</b>
         <small>A qualified healthcare professional comes to you. Available nationwide.</small>
         <span class="tag">+${money(st.home_visit_fee)} visit fee</span></button>`:""}
@@ -1424,14 +1427,16 @@ const views = {
       <div class="f"><label for="sex">Sex at birth <em>(for reference ranges)</em></label><select id="sex" name="sex"><option value="">Please choose</option><option value="female" ${d.sex==="female"?"selected":""}>Female</option><option value="male" ${d.sex==="male"?"selected":""}>Male</option></select></div>
       ${f("email","Email",'type="email" autocomplete="email" required',"","Your confirmation is sent here.")}
       ${f("phone","Mobile number",'type="tel" autocomplete="tel" required')}
-      ${S.mode==="home"?`<h3 class="section-t">Address for your home visit</h3>
+      <h3 class="section-t">${S.mode==="home"?"Address for your home visit":"Your address"}</h3>
         ${f("address_line1","Address line 1",'autocomplete="address-line1" required',"full")}
         ${f("address_line2","Address line 2 <em>(optional)</em>",'autocomplete="address-line2"',"full")}
-        ${f("town","Town or city",'autocomplete="address-level2"')}
-        ${f("postcode","Postcode",'autocomplete="postal-code" required style="text-transform:uppercase"')}`:""}
+        ${f("town","Town or city",'autocomplete="address-level2" required')}
+        ${f("postcode","Postcode",'autocomplete="postal-code" required style="text-transform:uppercase"')}
+      <h3 class="section-t">Codes <em style="font-weight:400;color:var(--muted);font-size:14px">(optional)</em></h3>
+      <div class="f"><label for="code">Promo code</label><div class="codebox"><input id="code" name="code" value="${esc(d.code)}" autocomplete="off" maxlength="30"><button type="button" class="btn sec small" data-act="promo">Apply</button></div>
+        <div class="msg" id="codemsg">${S.promo?`<span class="ok">✓ ${esc(S.promo.code)}: ${Number(S.promo.percent)}% off your tests</span>`:""}</div></div>
+      ${f("referral_code","Referral code",'autocomplete="off" maxlength="40" style="text-transform:uppercase"',"","If a service or professional referred you to us, enter the code they gave you.")}
       <div class="f full"><label for="notes">Anything we should know? <em>(optional)</em></label><textarea id="notes" name="notes" maxlength="1000" placeholder="e.g. access instructions, if you're nervous with needles, or a question for the clinic">${esc(d.notes)}</textarea></div>
-      ${S.mode==="clinic"&&st.discount_code?`<div class="f full"><label for="code">Discount code <em>(optional)</em></label><div class="codebox"><input id="code" name="code" value="${esc(d.code)}" autocomplete="off"></div>
-        <div class="msg" id="codemsg">${d.code?(codeValid()?`<span class="ok">✓ ${Number(st.discount_percent)}% discount applied</span>`:`<span class="bad">That code isn't valid for this booking</span>`):""}</div></div>`:""}
       ${st.online_payments_enabled?`<h3 class="section-t">Payment</h3><div class="f full"><div class="pay">
         <button type="button" class="opt" data-pay="online" aria-pressed="${d.pay==="online"}"><b style="font-size:15px">Pay now by card</b><small>Secure checkout by Stripe</small></button>
         <button type="button" class="opt" data-pay="clinic" aria-pressed="${d.pay==="clinic"}"><b style="font-size:15px">Pay at appointment</b><small>Card or cash on the day</small></button></div></div>`:""}
@@ -1451,7 +1456,9 @@ const views = {
       ${row("Name", esc(d.first_name+" "+d.last_name), 3)}
       ${row("Date of birth", `${esc(d.dob_d.padStart(2,"0"))}/${esc(d.dob_m)}/${esc(d.dob_y)}`, null)}
       ${row("Contact", esc(d.email)+"<br>"+esc(d.phone), null)}
-      ${S.mode==="home"?row("Address", [d.address_line1,d.address_line2,d.town,d.postcode.toUpperCase()].filter(Boolean).map(esc).join(", "), null):""}
+      ${row("Address", [d.address_line1,d.address_line2,d.town,d.postcode.toUpperCase()].filter(Boolean).map(esc).join(", "), null)}
+      ${d.referral_code.trim()?row("Referral code", esc(d.referral_code.trim().toUpperCase()), null):""}
+      ${S.promo?row("Promo code", `${esc(S.promo.code)} – ${Number(S.promo.percent)}% off your tests`, null):""}
       ${row("Payment", d.pay==="online"?"Pay now by card":"Pay at your appointment", null)}
       ${row("Total", `<b>${money(t.total)}</b>`, null)}
     </dl></div>
@@ -1493,7 +1500,8 @@ function validateDetails(){
   mark("dob_d", dobOk); mark("dob_m", dobOk); mark("dob_y", dobOk);
   mark("email", /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email.trim()));
   mark("phone", d.phone.replace(/\D/g,"").length>=10);
-  if(S.mode==="home"){ mark("address_line1", d.address_line1.trim().length>0); mark("postcode", /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i.test(d.postcode.trim())); }
+  mark("address_line1", d.address_line1.trim().length>0); mark("town", d.town.trim().length>0);
+  mark("postcode", /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i.test(d.postcode.trim()));
   if(bad.length){ document.getElementById(bad[0])?.focus(); return "Please check the highlighted fields."; }
   const age18 = new Date(Date.UTC(yy+18,mm-1,dd)) <= parse(today());
   if(!age18){ mark("dob_y",false); return "Sorry, our service is for adults aged 18 and over."; }
@@ -1507,13 +1515,21 @@ function validateDetails(){
 document.addEventListener("click", async e=>{
   const b=e.target.closest("button, [data-test]"); if(!b || !b.closest("#pldb")) return;
   const ds=b.dataset;
-  if(ds.mode){ track("booking_option_selected",{booking_option:ds.mode}); if(S.mode!==ds.mode){ S.mode=ds.mode; S.date=S.time=S.win=null; S.month=null; } S.error=""; render(); return; }
+  if(ds.mode){ track("booking_option_selected",{booking_option:ds.mode}); if(S.mode!==ds.mode){ S.mode=ds.mode; S.date=S.time=S.win=null; S.month=null; S.promo=null; } S.error=""; render(); return; }
   if(ds.cat){ S.cat=ds.cat; render(); return; }
   if(ds.month){ const [y,m]=S.month.split("-").map(Number); const d=new Date(Date.UTC(y,m-1+Number(ds.month),1)); S.month=ymd(d).slice(0,7); render(); return; }
   if(ds.date){ S.date=ds.date; S.time=null; S.win=null; S.error=""; render(); if(innerWidth<900) document.querySelector(".slots")?.scrollIntoView({behavior:"smooth",block:"start"}); return; }
   if(ds.time){ S.time=ds.time; S.error=""; render(); return; }
   if(ds.win){ S.win=ds.win; S.error=""; render(); return; }
   if(ds.pay){ readForm(); S.d.pay=ds.pay; render(); return; }
+  if(ds.act==="promo"){ readForm(); const code=S.d.code.trim(); const msg=$("#codemsg");
+    if(!code){ S.promo=null; msg.innerHTML=""; renderSummary(); return; }
+    b.disabled=true; msg.innerHTML="Checking…";
+    try{ const r=await api.promo(code,S.mode);
+      if(r&&r.valid){ S.promo={code:r.code,percent:Number(r.percent)}; msg.innerHTML=`<span class="ok">✓ ${esc(r.code)}: ${Number(r.percent)}% off your tests</span>`; }
+      else { S.promo=null; msg.innerHTML=`<span class="bad">That promo code isn't valid${S.mode==="home"?" for home visits":""}.</span>`; } }
+    catch(err){ S.promo=null; msg.innerHTML=`<span class="bad">Couldn't check the code – please try again.</span>`; }
+    b.disabled=false; renderSummary(); return; }
   if(ds.goto){ S.step=Number(ds.goto); S.error=""; render(); toBooking(); return; }
   if(ds.act==="back"){ if(S.step===3) readForm(); S.step--; S.error=""; render(); toBooking(); return; }
   if(ds.act==="next"){ e.preventDefault(); await next(); }
@@ -1525,11 +1541,11 @@ document.addEventListener("change", e=>{
 document.addEventListener("input", e=>{
   if(!e.target.closest("#pldb")) return;
   if(e.target.id==="q"){ S.q=e.target.value; const pos=e.target.selectionStart; render(); const q=$("#q"); q.focus(); q.setSelectionRange(pos,pos); }
-  if(e.target.id==="code"){ S.d.code=e.target.value; const st=S.cfg.settings;
-    $("#codemsg").innerHTML = S.d.code ? (codeValid()?`<span class="ok">✓ ${Number(st.discount_percent)}% discount applied</span>`:`<span class="bad">That code isn't valid for this booking</span>`) : ""; renderSummary(); }
+  if(e.target.id==="code"){ S.d.code=e.target.value; if(S.promo){ S.promo=null; $("#codemsg").innerHTML=""; renderSummary(); } }
   if(e.target.closest("#form")){ if(e.target.getAttribute("aria-invalid")==="true") e.target.setAttribute("aria-invalid","false");
     if(!document.querySelector('#form [aria-invalid="true"]')){ document.querySelector("#view .err")?.remove(); S.error=""; } }
 });
+document.addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target.id==="code"){ e.preventDefault(); document.querySelector('[data-act="promo"]')?.click(); } });
 document.addEventListener("submit", e=>{ if(!e.target.closest("#pldb")) return; e.preventDefault(); next(); });
 
 async function next(){
@@ -1548,7 +1564,7 @@ async function next(){
   const payload={ mode:S.mode, appt_date:S.date, appt_time:S.time, home_window:S.win, service_ids:[...S.tests],
     first_name:d.first_name.trim(), last_name:d.last_name.trim(), dob:`${d.dob_y}-${d.dob_m}-${d.dob_d.padStart(2,"0")}`, sex:d.sex,
     email:d.email.trim(), phone:d.phone.trim(), address_line1:d.address_line1, address_line2:d.address_line2, town:d.town, postcode:d.postcode,
-    notes:d.notes, discount_code:S.mode==="clinic"?d.code:"", payment_method:d.pay, consent_terms:d.consent, website:d.website };
+    notes:d.notes, discount_code:S.promo?S.promo.code:"", referral_code:d.referral_code.trim(), payment_method:d.pay, consent_terms:d.consent, website:d.website };
   try{
     const r = await api.book(payload);
     try{ window.gtag && gtag("event","booking_submitted",{value:r.total,currency:"GBP",mode:S.mode}); }catch(_){}
@@ -1574,7 +1590,7 @@ async function next(){
     S.cfg = await api.config();
     S.cfg.services.forEach(s=>{ s.price=Number(s.price); s.was_price=s.was_price?Number(s.was_price):null; });
     S.cfg.settings.clinic_capacity = S.cfg.settings.clinic_capacity || 1;
-    // Deep links from test pages: appointment.html?test=iron-screen&mode=home
+    // Deep links from test pages: book.html?test=iron-screen&mode=home
     const qs=new URLSearchParams(location.search);
     (qs.get("test")||"").split(",").filter(id=>S.cfg.services.some(s=>s.id===id)).forEach(id=>S.tests.add(id));
     const m=qs.get("mode") || (location.hash==="#homevisit" ? "home" : null); if(m==="clinic"||(m==="home"&&S.cfg.settings.home_visits_enabled)){ S.mode=m; S.step = S.tests.size?2:1; if(S.step===2) await loadTaken(); }
