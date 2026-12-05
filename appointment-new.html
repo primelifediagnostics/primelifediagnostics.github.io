@@ -1171,7 +1171,7 @@ const londonNow = () => {
 };
 
 const DEMO_CONFIG = {
-  settings:{slot_minutes:30,min_notice_hours:2,max_days_ahead:60,home_visit_fee:59,home_visits_enabled:true,home_visit_days_notice:1,online_payments_enabled:false},
+  settings:{slot_minutes:30,min_notice_hours:2,max_days_ahead:60,home_visit_fee:59,home_visits_enabled:true,home_visit_days_notice:1,online_payments_enabled:true},
   hours:[{weekday:0,is_open:true,open_time:"09:00",close_time:"13:00"},{weekday:1,is_open:false,open_time:"09:00",close_time:"19:00"},{weekday:2,is_open:true,open_time:"09:00",close_time:"19:00"},{weekday:3,is_open:false,open_time:"09:00",close_time:"19:00"},{weekday:4,is_open:true,open_time:"09:00",close_time:"19:00"},{weekday:5,is_open:true,open_time:"09:00",close_time:"19:00"},{weekday:6,is_open:false,open_time:"09:00",close_time:"13:00"}],
   blocked:["2026-12-25","2026-12-26","2026-12-28","2027-01-01"],
   services:[
@@ -1239,21 +1239,35 @@ const api = {
         throw new Error("Sorry, that time has just been booked – please choose another");
       const t = totals();
       const ref = "PLD-" + Math.random().toString(36).slice(2,8).toUpperCase();
-      all.push({...p, id:crypto.randomUUID?crypto.randomUUID():ref, ref, created_at:new Date().toISOString(),
-        status:p.mode==="home"?"requested":"confirmed", services:selected().map(s=>({id:s.id,name:s.name,price:s.price})),
+      const id=crypto.randomUUID?crypto.randomUUID():ref, pm=p.mode==="home"?"online":p.payment_method, st=p.mode==="home"?"awaiting_payment":"confirmed";
+      all.push({...p, appt_date:p.mode==="home"?null:p.appt_date, appt_time:p.mode==="home"?null:p.appt_time, id, ref, created_at:new Date().toISOString(),
+        status:st, payment_method:pm, services:selected().map(s=>({id:s.id,name:s.name,price:s.price})),
         subtotal:t.sub, discount:t.disc, home_fee:t.fee, total:t.total, paid:false, staff_notes:""});
       store.set(all);
-      return {ref, total:t.total, status:p.mode==="home"?"requested":"confirmed", payment_method:"clinic"};
+      return {id, ref, total:t.total, status:st, payment_method:pm};
     }
     return rpc("create_booking",{p});
   },
-  async checkout(id){
-    const r = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/create-checkout`,{method:"POST",
-      headers:{"Content-Type":"application/json",...authHeaders()},
-      body:JSON.stringify({booking_id:id})});
+  async square(body){
+    const r = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/square`,{method:"POST",
+      headers:{"Content-Type":"application/json",...authHeaders()}, body:JSON.stringify(body)});
     const d = await r.json().catch(()=>({}));
-    if(!r.ok || !d.url) throw new Error(d.error || "Online payment is unavailable – your booking is saved and you can pay at your appointment.");
+    if(!r.ok) throw new Error(d.error || "Card payment is unavailable right now.");
+    return d;
+  },
+  // Square-hosted card checkout; returns the URL to send the patient to
+  async checkout(id){
+    if(DEMO){ // demo: pretend the card payment succeeded
+      const all=store.get(), b=all.find(x=>x.id===id); b.paid=true; if(b.status==="awaiting_payment") b.status="requested"; store.set(all);
+      return `${location.pathname}?payment=done&booking=${encodeURIComponent(id)}`;
+    }
+    const d = await api.square({action:"checkout", booking_id:id, return_path:location.pathname});
+    if(!d.url) throw new Error("Card payment is unavailable right now.");
     return d.url;
+  },
+  async confirm(id){
+    if(DEMO){ const b=store.get().find(x=>x.id===id); return b?{paid:!!b.paid,status:b.status,mode:b.mode,ref:b.ref,total:b.total,appt_date:b.appt_date,appt_time:b.appt_time,payment_method:b.payment_method}:{paid:false}; }
+    return api.square({action:"confirm", booking_id:id});
   }
 };
 
@@ -1262,8 +1276,8 @@ const api = {
 /* ------------------------------------------------------------------ */
 const STEPS = [["mode","Where"],["tests","Tests"],["when","Date & time"],["details","Your details"],["review","Confirm"]];
 const S = { step:0, cfg:null, taken:{}, mode:null, tests:new Set(), cat:"All", q:"", date:null, time:null, win:null,
-  month:null, d:{first_name:"",last_name:"",dob_d:"",dob_m:"",dob_y:"",sex:"",email:"",phone:"",address_line1:"",address_line2:"",town:"",postcode:"",notes:"",code:"",referral_code:"",pay:"clinic",consent:false,website:""},
-  busy:false, error:"", result:null, promo:null };
+  month:null, d:{first_name:"",last_name:"",dob_d:"",dob_m:"",dob_y:"",sex:"",email:"",phone:"",address_line1:"",address_line2:"",town:"",postcode:"",notes:"",code:"",referral_code:"",pay:"online",consent:false,website:""},
+  busy:false, error:"", result:null, promo:null, pending:null, payProblem:null };
 
 const $ = s => document.querySelector(s);
 function toBooking(){ const el=document.getElementById("pldb"), nav=document.querySelector(".main-nav");
@@ -1282,6 +1296,7 @@ const ampm = t => { const [h,m]=t.split(":").map(Number); return `${((h+11)%12)+
 const WINDOWS = {morning:"Morning (8am – 12pm)",afternoon:"Afternoon (12pm – 5pm)",evening:"Evening (5pm – 8pm)"};
 
 const selected = () => S.cfg.services.filter(s=>S.tests.has(s.id));
+function payOnline(){ return S.mode==="home" || (S.cfg.settings.online_payments_enabled && S.d.pay==="online"); }
 function codeValid(){
   return !!S.promo;
 }
@@ -1330,20 +1345,23 @@ async function loadTaken(){
 /* Rendering                                                           */
 /* ------------------------------------------------------------------ */
 function renderSteps(){
-  $("#steps").innerHTML = STEPS.map(([,l],i)=>`<li class="${i<S.step?"done":i===S.step?"on":""}" ${i===S.step?'aria-current="step"':""}>
-    <span>${i+1}. ${l}</span></li>`).join("");
+  let n=0;
+  $("#steps").innerHTML = STEPS.map(([k,l],i)=>{ if(k==="when"&&S.mode==="home") return ""; n++;
+    if(k==="review"&&(S.mode==="home"||S.d.pay==="online")) l="Confirm & pay";
+    return `<li class="${i<S.step?"done":i===S.step?"on":""}" ${i===S.step?'aria-current="step"':""}><span>${n}. ${l}</span></li>`; }).join("");
 }
 function renderSummary(){
   const el=$("#summary");
   if(!S.cfg){ el.innerHTML=""; return; }
   const t=totals(), sel=selected();
   let meta="";
-  if(S.mode) meta += `<div>📍 <span>${S.mode==="clinic"?"In clinic – Bircotes, Doncaster":"Home visit"}</span></div>`;
+  if(S.mode) meta += `<div>📍 <span>${S.mode==="clinic"?"In clinic – Bircotes, Doncaster":"Home collection"}</span></div>`;
+  if(S.mode==="home") meta += `<div>📞 <span>A nurse will call you to arrange the date and time</span></div>`;
   if(S.date) meta += `<div>📅 <span>${nice(S.date)}${S.time?` at ${ampm(S.time)}`:""}${S.win?`<br>${WINDOWS[S.win]}`:""}</span></div>`;
   el.innerHTML = `<h3>Your booking</h3>
     ${meta?`<div class="meta">${meta}</div>`:""}
     ${sel.length? sel.map(s=>`<div class="line"><span>${esc(s.name)}</span><span>${money(s.price)}</span></div>`).join("") : `<p class="nothing">No tests selected yet.</p>`}
-    ${t.fee?`<div class="line"><span>Home visit</span><span>${money(t.fee)}</span></div>`:""}
+    ${t.fee?`<div class="line"><span>Home collection</span><span>${money(t.fee)}</span></div>`:""}
     ${t.disc?`<div class="line disc"><span>Promo ${esc(S.promo.code)} (${Number(S.promo.percent)}% off)</span><span>−${money(t.disc)}</span></div>`:""}
     <div class="line tot"><span>Total</span><span>${money(t.total)}</span></div>
     <div class="trust"><div>🩺 Results reviewed by our doctors</div><div>🔒 Your details are kept confidential</div><div>☎️ Questions? <a href="tel:01302203565">${CONFIG.PHONE}</a></div></div>`;
@@ -1363,11 +1381,11 @@ const views = {
     return `<h2>Where would you like your test?</h2><p class="sub">Same tests, same doctor review – choose what's easiest for you.</p>
     <div class="modes">
       <button class="opt" data-mode="clinic" aria-pressed="${S.mode==="clinic"}">${ICON_CLINIC}<b>In clinic</b>
-        <small>${esc(CONFIG.CLINIC_ADDRESS)}. Appointments take 10–15 minutes.</small>
-</button>
-      ${st.home_visits_enabled?`<button class="opt" data-mode="home" aria-pressed="${S.mode==="home"}">${ICON_HOME}<b>Home visit</b>
-        <small>A qualified healthcare professional comes to you. Available nationwide.</small>
-        <span class="tag">+${money(st.home_visit_fee)} visit fee</span></button>`:""}
+        <small>${esc(CONFIG.CLINIC_ADDRESS)}. Choose your date and time now.</small>
+        ${st.online_payments_enabled?`<span class="tag">Pay online or at the clinic</span>`:""}</button>
+      ${st.home_visits_enabled&&st.online_payments_enabled?`<button class="opt" data-mode="home" aria-pressed="${S.mode==="home"}">${ICON_HOME}<b>Home collection</b>
+        <small>Available nationwide. After you book, a nurse will contact you to arrange a date and time that suits you.</small>
+        <span class="tag">+${money(st.home_visit_fee)} home collection fee · pay online</span></button>`:""}
     </div>${actions({next:"Continue",disabled:!S.mode})}`;
   },
   tests(){
@@ -1382,7 +1400,7 @@ const views = {
       <span class="t"><span class="c">${esc(s.category)}</span><span class="n" style="display:block">${esc(s.name)}</span><span class="d">${esc(s.description||"")}</span></span>
       <span class="p">${s.was_price?`<s>${money(s.was_price)}</s>`:""}${money(s.price)}</span></label>`).join("")
       :`<p class="empty">No tests match “${esc(S.q)}”. Try another word or <a href="tel:01302203565">call us</a>.</p>`}</div>
-    ${actions({next:"Choose date & time",disabled:!S.tests.size})}`;
+    ${actions({next:S.mode==="home"?"Continue to your details":"Choose date & time",disabled:!S.tests.size})}`;
   },
   when(){
     if(!S.month) S.month = (S.date||today()).slice(0,7);
@@ -1437,9 +1455,12 @@ const views = {
         <div class="msg" id="codemsg">${S.promo?`<span class="ok">✓ ${esc(S.promo.code)}: ${Number(S.promo.percent)}% off your tests</span>`:""}</div></div>
       ${f("referral_code","Referral code",'autocomplete="off" maxlength="40" style="text-transform:uppercase"',"","If a service or professional referred you to us, enter the code they gave you.")}
       <div class="f full"><label for="notes">Anything we should know? <em>(optional)</em></label><textarea id="notes" name="notes" maxlength="1000" placeholder="e.g. access instructions, if you're nervous with needles, or a question for the clinic">${esc(d.notes)}</textarea></div>
-      ${st.online_payments_enabled?`<h3 class="section-t">Payment</h3><div class="f full"><div class="pay">
-        <button type="button" class="opt" data-pay="online" aria-pressed="${d.pay==="online"}"><b style="font-size:15px">Pay now by card</b><small>Secure checkout by Stripe</small></button>
-        <button type="button" class="opt" data-pay="clinic" aria-pressed="${d.pay==="clinic"}"><b style="font-size:15px">Pay at appointment</b><small>Card or cash on the day</small></button></div></div>`:""}
+      <h3 class="section-t">Payment</h3>
+      ${S.mode==="home"?`<div class="f full"><div class="opt" aria-pressed="true" style="cursor:default"><b style="font-size:15px">Pay online by card</b><small>Home collection bookings are paid in full when you book, by secure card payment with Square. A nurse will then contact you to arrange your blood draw.</small></div></div>`
+      :st.online_payments_enabled?`<div class="f full"><div class="pay">
+        <button type="button" class="opt" data-pay="online" aria-pressed="${d.pay==="online"}"><b style="font-size:15px">Pay online now</b><small>Secure card payment with Square</small></button>
+        <button type="button" class="opt" data-pay="clinic" aria-pressed="${d.pay==="clinic"}"><b style="font-size:15px">Pay at the clinic</b><small>Pay on the day of your appointment</small></button></div></div>`
+      :`<p class="sub full" style="grid-column:1/-1;margin:0">You'll pay at your appointment.</p>`}
       <div class="f full" style="margin-top:6px"><label class="check"><input type="checkbox" id="consent" name="consent" ${d.consent?"checked":""}>
         <span>I'm 18 or over and I agree to the <a href="${CONFIG.TERMS_URL}" target="_blank" rel="noopener">terms and conditions</a>. I understand my results will be reviewed by a Prime Life Diagnostics doctor.</span></label></div>
       <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off" value=""></label></div>
@@ -1450,8 +1471,8 @@ const views = {
     const row=(k,v,step)=>`<dt>${k}</dt><dd>${v}${step!=null?`<button class="edit" data-goto="${step}">Change</button>`:""}</dd>`;
     return `<h2>Check and confirm</h2><p class="sub">Please make sure everything is correct.</p>
     <div class="review"><dl>
-      ${row("Appointment", S.mode==="clinic"?`In clinic – ${esc(CONFIG.CLINIC_ADDRESS)}`:"Home visit", 0)}
-      ${row("Date", `${nice(S.date)}${S.time?" at "+ampm(S.time):"<br>"+WINDOWS[S.win]+" (we'll confirm the exact time)"}`, 2)}
+      ${row("Appointment", S.mode==="clinic"?`In clinic – ${esc(CONFIG.CLINIC_ADDRESS)}`:"Home collection blood draw", 0)}
+      ${S.mode==="clinic"?row("Date", `${nice(S.date)} at ${ampm(S.time)}`, 2):row("Date &amp; time", "A nurse will contact you to arrange this", null)}
       ${row("Tests", selected().map(s=>esc(s.name)).join("<br>"), 1)}
       ${row("Name", esc(d.first_name+" "+d.last_name), 3)}
       ${row("Date of birth", `${esc(d.dob_d.padStart(2,"0"))}/${esc(d.dob_m)}/${esc(d.dob_y)}`, null)}
@@ -1459,26 +1480,39 @@ const views = {
       ${row("Address", [d.address_line1,d.address_line2,d.town,d.postcode.toUpperCase()].filter(Boolean).map(esc).join(", "), null)}
       ${d.referral_code.trim()?row("Referral code", esc(d.referral_code.trim().toUpperCase()), null):""}
       ${S.promo?row("Promo code", `${esc(S.promo.code)} – ${Number(S.promo.percent)}% off your tests`, null):""}
-      ${row("Payment", d.pay==="online"?"Pay now by card":"Pay at your appointment", null)}
+      ${row("Payment", payOnline()?"Online by card (Square) – you'll pay on the next page":"Pay at the clinic", null)}
       ${row("Total", `<b>${money(t.total)}</b>`, null)}
     </dl></div>
+    ${S.mode==="home"?`<p class="sub" style="margin-top:14px">📞 After payment, a nurse from our home collection service will contact you by phone to agree a date and time for your blood draw at the address above.</p>`:""}
     ${S.mode==="clinic"?`<p class="sub" style="margin-top:14px">💧 Tip: drink plenty of water beforehand. If you're having hormone, iron or cholesterol tests, a morning appointment is usually best – we'll email any fasting instructions for your tests.</p>`:""}
-    ${actions({next: d.pay==="online"?"Confirm and pay":"Confirm booking"})}`;
+    ${actions({next: payOnline()?`Confirm and pay ${money(t.total)}`:"Confirm booking"})}`;
+  },
+  paying(){
+    return `<div class="loading"><div class="spin"></div>${S.payProblem?esc(S.payProblem):"Confirming your payment with Square…"}</div>`;
+  },
+  payfail(){
+    const p=S.pending||{};
+    return `<div class="done"><h2>${p.status==="awaiting_payment"?"Your booking isn't complete yet":"Payment not received yet"}</h2>
+    <p>${p.status==="awaiting_payment"?"Home collection bookings need to be paid online to be completed.":"Your appointment is still booked – you can pay online now or pay at the clinic on the day."}</p>
+    ${S.payProblem?`<p class="err" style="display:inline-block">${esc(S.payProblem)}</p>`:""}
+    <p><button class="btn pri" data-act="retry-pay" style="margin:0 auto">Pay ${p.total!=null?money(p.total):""} by card</button></p>
+    <p class="sub">If you've already paid, it can take a minute to show – <button class="edit" data-act="recheck" style="margin:0">check again</button>. Problems? Call <a href="tel:01302203565">${CONFIG.PHONE}</a>.</p></div>`;
   },
   done(){
     const r=S.result;
-    return `<div class="done"><div class="tick">✓</div><h2>${r.status==="requested"?"Home visit requested":"You're booked in"}</h2>
+    const d=r.appt_date||S.date, t=(r.appt_time||S.time||"").slice(0,5);
+    return `<div class="done"><div class="tick">✓</div><h2>${r.mode==="home"||r.status==="requested"?"Home collection booked":"You're booked in"}</h2>
     <p class="sub" style="margin:0">Your booking reference is</p><div class="ref">${esc(r.ref)}</div>
-    <p>${r.status==="requested"?"We'll be in touch shortly to confirm your arrival time.":`We look forward to seeing you on <b>${nice(S.date)} at ${ampm(S.time)}</b>.`}</p>
-    <p class="sub">A confirmation email is on its way to ${esc(S.d.email)}.<br>Need to change anything? Call <a href="tel:01302203565">${CONFIG.PHONE}</a>.</p>
+    <p>${r.mode==="home"||r.status==="requested"?"Thank you – your payment has been received. A nurse will contact you shortly to arrange a date and time for your blood draw.":`We look forward to seeing you on <b>${d?nice(d):""}${t?" at "+ampm(t):""}</b>.${r.paid?" Your payment has been received.":""}`}</p>
+    <p class="sub">A confirmation email is on its way${S.d.email?" to "+esc(S.d.email):""}.<br>Need to change anything? Call <a href="tel:01302203565">${CONFIG.PHONE}</a>.</p>
     ${DEMO?`<p class="demo" style="display:inline-block">Demo: in the live version the patient is taken to your thank-you page here so Google Ads counts the booking.</p>`:""}</div>`;
   }
 };
 
 function render(){
-  const key = S.result ? "done" : STEPS[S.step][0];
+  const key = S.view || (S.result ? "done" : STEPS[S.step][0]);
   renderSteps(); renderSummary();
-  $("#steps").hidden = !!S.result;
+  $("#steps").hidden = !!(S.result||S.view);
   $("#view").innerHTML = views[key]();
 }
 
@@ -1530,8 +1564,10 @@ document.addEventListener("click", async e=>{
       else { S.promo=null; msg.innerHTML=`<span class="bad">That promo code isn't valid${S.mode==="home"?" for home visits":""}.</span>`; } }
     catch(err){ S.promo=null; msg.innerHTML=`<span class="bad">Couldn't check the code – please try again.</span>`; }
     b.disabled=false; renderSummary(); return; }
+  if(ds.act==="retry-pay"){ e.preventDefault(); await startPayment(S.pending); return; }
+  if(ds.act==="recheck"){ e.preventDefault(); await checkPayment(S.pending.id); return; }
   if(ds.goto){ S.step=Number(ds.goto); S.error=""; render(); toBooking(); return; }
-  if(ds.act==="back"){ if(S.step===3) readForm(); S.step--; S.error=""; render(); toBooking(); return; }
+  if(ds.act==="back"){ if(S.step===3) readForm(); S.step--; if(S.step===2&&S.mode==="home") S.step--; S.error=""; render(); toBooking(); return; }
   if(ds.act==="next"){ e.preventDefault(); await next(); }
 });
 document.addEventListener("change", e=>{
@@ -1554,32 +1590,53 @@ async function next(){
   if(S.step===3){ readForm(); const err=validateDetails(); if(err){ S.error=err; const box=$("#view .err");
       $("#view .actions").insertAdjacentHTML("beforebegin", box?"":`<div class="err" role="alert">${esc(err)}</div>`); if(box) box.textContent=err; return; } }
   if(S.step<4){
-    S.step++; render(); toBooking();
+    S.step++; if(S.step===2&&S.mode==="home") S.step++; render(); toBooking();
     if(S.step===2){ try{ await loadTaken(); render(); }catch(e){} }
     return;
   }
   // submit
   S.busy=true; render();
   const d=S.d;
-  const payload={ mode:S.mode, appt_date:S.date, appt_time:S.time, home_window:S.win, service_ids:[...S.tests],
+  const payload={ mode:S.mode, appt_date:S.mode==="clinic"?S.date:null, appt_time:S.mode==="clinic"?S.time:null, service_ids:[...S.tests],
     first_name:d.first_name.trim(), last_name:d.last_name.trim(), dob:`${d.dob_y}-${d.dob_m}-${d.dob_d.padStart(2,"0")}`, sex:d.sex,
     email:d.email.trim(), phone:d.phone.trim(), address_line1:d.address_line1, address_line2:d.address_line2, town:d.town, postcode:d.postcode,
-    notes:d.notes, discount_code:S.promo?S.promo.code:"", referral_code:d.referral_code.trim(), payment_method:d.pay, consent_terms:d.consent, website:d.website };
+    notes:d.notes, discount_code:S.promo?S.promo.code:"", referral_code:d.referral_code.trim(), payment_method:payOnline()?"online":"clinic", consent_terms:d.consent, website:d.website };
   try{
     const r = await api.book(payload);
     try{ window.gtag && gtag("event","booking_submitted",{value:r.total,currency:"GBP",mode:S.mode}); }catch(_){}
-    if(!DEMO && r.payment_method==="online"){
-      try{ location.href = await api.checkout(r.id); return; }
-      catch(err){ alert(err.message); }
-    }
+    if(r.payment_method==="online"){ S.pending={...r, mode:S.mode}; S.busy=false; await startPayment(S.pending); return; }
     if(!DEMO){ location.href = `${CONFIG.THANK_YOU_URL}?ref=${encodeURIComponent(r.ref)}&value=${r.total}`; return; }
-    S.result=r; S.busy=false; render(); toBooking();
+    S.result={...r, mode:S.mode}; S.busy=false; render(); toBooking();
   }catch(err){
     S.busy=false; S.error=err.message;
     if(/booked|available|too soon/i.test(err.message)){ S.step=2; S.time=null; try{ await loadTaken(); }catch(_){} }
     render();
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Card payment (Square)                                               */
+/* ------------------------------------------------------------------ */
+async function startPayment(p){
+  S.view="paying"; S.payProblem="Taking you to secure card payment…"; render(); toBooking();
+  try{ const url = await api.checkout(p.id); location.href = url; }
+  catch(err){ S.view="payfail"; S.payProblem=err.message+(p.status==="awaiting_payment"?"":" Your appointment is still booked."); render(); }
+}
+async function checkPayment(id){
+  S.view="paying"; S.payProblem=null; render();
+  for(let i=0;i<6;i++){
+    let r=null; try{ r=await api.confirm(id); }catch(e){}
+    if(r && r.paid){
+      S.view=null; S.result={...r, paid:true};
+      if(!DEMO){ location.href = `${CONFIG.THANK_YOU_URL}?ref=${encodeURIComponent(r.ref)}&value=${r.total}&paid=1${r.mode==="home"?"&type=home":""}`; return; }
+      render(); return;
+    }
+    if(r) S.pending={...(S.pending||{}), ...r, id};
+    await new Promise(res=>setTimeout(res,2000));
+  }
+  S.view="payfail"; S.payProblem=null; render();
+}
+async function returnFromPayment(id){ S.pending={id}; await checkPayment(id); }
 
 /* ------------------------------------------------------------------ */
 /* Start                                                               */
@@ -1592,8 +1649,9 @@ async function next(){
     S.cfg.settings.clinic_capacity = S.cfg.settings.clinic_capacity || 1;
     // Deep links from test pages: book.html?test=iron-screen&mode=home
     const qs=new URLSearchParams(location.search);
+    if(qs.get("payment")==="done" && qs.get("booking")){ await returnFromPayment(qs.get("booking")); return; }
     (qs.get("test")||"").split(",").filter(id=>S.cfg.services.some(s=>s.id===id)).forEach(id=>S.tests.add(id));
-    const m=qs.get("mode") || (location.hash==="#homevisit" ? "home" : null); if(m==="clinic"||(m==="home"&&S.cfg.settings.home_visits_enabled)){ S.mode=m; S.step = S.tests.size?2:1; if(S.step===2) await loadTaken(); }
+    const m=qs.get("mode") || (location.hash==="#homevisit" ? "home" : null); if(m==="clinic"||(m==="home"&&S.cfg.settings.home_visits_enabled)){ S.mode=m; S.step = S.tests.size?(m==="home"?3:2):1; if(S.step===2) await loadTaken(); }
     else if(S.tests.size){ /* test chosen, still ask where */ }
     render();
   }catch(err){
