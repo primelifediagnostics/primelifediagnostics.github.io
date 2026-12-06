@@ -90,7 +90,89 @@
   .login input{padding:11px 12px;border:1px solid #cdd8e2;border-radius:10px;font-weight:400}
   .login .btn{width:100%;padding:12px}
   .err{color:var(--err);font-size:14px;margin-top:10px}
-  @media (max-width:860px){ .stats{grid-template-columns:1fr 1fr} .hide-m{display:none} input.s{min-width:0;flex:1 1 100%;order:-1} .form{grid-template-columns:1fr} .bar .in{flex-wrap:wrap} }
+  .promo-form{grid-template-columns:1fr 120px 1fr 1fr 1fr}
+  .closed-form{grid-template-columns:200px 1fr auto;align-items:end}
+  .hdr-btns{display:flex;gap:8px}
+  @media (max-width:860px){ .stats{grid-template-columns:1fr 1fr} .hide-m{display:none} input.s{min-width:0;flex:1 1 100%;order:-1} .form{grid-template-columns:1fr} }
+
+  /* ---------- phones ---------- */
+  @media (max-width:700px){
+    body{font-size:15px}
+    main{padding:14px 12px 50px}
+    h1{font-size:20px;margin-bottom:12px}
+    /* compact header: name + buttons on one row, tabs scroll sideways underneath */
+    .bar .in{display:grid;grid-template-columns:1fr auto;gap:8px 10px;padding:10px 12px}
+    .bar .brand small{display:none}
+    .bar .brand b{font-size:15px}
+    .hdr-btns{gap:6px;grid-row:1;grid-column:2;align-self:center}
+    .bar .brand{grid-row:1;grid-column:1;align-self:center}
+    .bar .out{padding:6px 10px;font-size:13.5px}
+    .bar .out .lbl{display:none}
+    .bar nav{grid-column:1/-1;margin:0 -12px;padding:0 12px 2px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+    .bar nav::-webkit-scrollbar{display:none}
+    .bar nav button{white-space:nowrap;flex:none;padding:8px 11px}
+    .stats{gap:8px} .stat{padding:10px 12px} .stat b{font-size:22px}
+    .tools{gap:8px} .seg{width:100%;display:flex} .seg button{flex:1;padding:7px 4px}
+    select.s{flex:1}
+    .card{padding:14px}
+    .panel{background:transparent;border:0}
+    /* bookings list as cards */
+    table.bk thead{display:none}
+    table.bk tr.day td{display:block;background:transparent;padding:14px 2px 6px;border:0;font-size:14px}
+    table.bk tr.b{display:grid;grid-template-columns:62px 1fr auto;grid-template-areas:"time who status" "time type pay";gap:4px 10px;
+      background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
+    table.bk tr.b td{border:0;padding:0;display:block}
+    table.bk tr.b td:nth-child(1){grid-area:time}
+    table.bk tr.b td:nth-child(2){grid-area:who;min-width:0;overflow-wrap:anywhere}
+    table.bk tr.b td:nth-child(4){grid-area:type;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+    table.bk tr.b td:nth-child(4) .muted{display:inline}
+    table.bk tr.b td:nth-child(5){grid-area:status;text-align:right}
+    table.bk tr.b td:nth-child(6){grid-area:pay;display:block!important;text-align:right;font-size:13px;color:var(--muted);align-self:end}
+    table.bk tr.b td:nth-child(6) div{margin-top:2px}
+    table.bk tr.b td.hide-m:not(:nth-child(6)), table.tests-t td.hide-m{display:none!important}
+    table.bk tbody, table.bk{display:block}
+    /* drawer */
+    dl.kv{grid-template-columns:105px 1fr}
+    .drawer{padding:18px 14px}
+    /* tests & prices as cards */
+    table.tests-t thead{display:none}
+    table.tests-t, table.tests-t tbody{display:block}
+    table.tests-t tr{display:grid;grid-template-columns:1fr 1fr 60px auto;grid-template-areas:"code code code code" "name name name name" "price order live save";
+      gap:8px 10px;align-items:end;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
+    table.tests-t td{border:0;padding:0;display:block}
+    table.tests-t td:nth-child(1){grid-area:code;font-size:12.5px}
+    table.tests-t td:nth-child(2){grid-area:name}
+    table.tests-t td:nth-child(4){grid-area:price}
+    table.tests-t td:nth-child(6){grid-area:order}
+    table.tests-t td:nth-child(7){grid-area:live}
+    table.tests-t td:nth-child(8){grid-area:save}
+    table.tests-t td[data-label]::before{content:attr(data-label);display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+    table.tests-t input{font-size:16px}
+    /* opening hours: day + open on one line, times underneath */
+    table.hours-t, table.hours-t tbody{display:block}
+    table.hours-t tr{display:grid;grid-template-columns:1fr auto;gap:6px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+    table.hours-t td{border:0;padding:0;width:auto!important}
+    table.hours-t td:nth-child(3){grid-column:1/-1;display:flex;align-items:center;gap:8px}
+    table.hours-t input[type=time]{flex:1;min-width:0;font-size:16px}
+    /* promo codes */
+    .promo-form{grid-template-columns:1fr 1fr}
+    .promo-form label:first-child, .promo-form label.full{grid-column:1/-1}
+    table.promo-t thead{display:none}
+    table.promo-t, table.promo-t tbody{display:block}
+    table.promo-t tr{display:grid;grid-template-columns:1fr auto;gap:4px 10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
+    table.promo-t td{border:0;padding:0}
+    table.promo-t td:last-child{grid-column:1/-1;text-align:left!important;display:flex;gap:8px;margin-top:6px}
+    /* closed dates */
+    .closed-form{grid-template-columns:1fr}
+    table.closed-t, table.closed-t tbody{display:block}
+    table.closed-t thead{display:none}
+    table.closed-t tr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
+    table.closed-t td{border:0;padding:0}
+    table.closed-t td:nth-child(3){grid-row:1/3;grid-column:2}
+    /* inputs: 16px stops iPhone zooming in */
+    .form input,.form select,.form textarea,input.s,select.s{font-size:16px}
+    .toast{left:12px;right:12px;transform:none;text-align:center}
+  }
   @media print{ .bar,.tools,.stats,.demo{display:none} body{background:#fff} }
 </style>
 </head>
@@ -238,11 +320,11 @@ const api={
 const S={promos:[],tab:"bookings",range:"upcoming",status:"active",q:"",list:[],open:null,services:[],settings:null,hours:[],blocked:[]};
 
 function shell(inner){
-  return `<header class="bar"><div class="in"><div><b>Prime Life Diagnostics</b><br><small>Bookings manager</small></div>
+  return `<header class="bar"><div class="in"><div class="brand"><b>Prime Life Diagnostics</b><br><small>Bookings manager</small></div>
   <nav>${[["bookings","Bookings"],["tests","Tests & prices"],["settings","Hours & settings"],["promos","Promo codes"],["closed","Closed dates"]].map(([k,l])=>`<button data-tab="${k}" ${S.tab===k?'aria-current="page"':""}>${l}</button>`).join("")}
   <button onclick="window.open(CONFIG.BOOKING_PAGE,'_blank')">+ New booking ↗</button></nav>
-  <button class="out" data-act="alerts" title="Booking alerts on this device">🔔 ${alertState()==="on"?"Alerts on":"Booking alerts"}</button>
-  <button class="out" data-act="logout">Sign out</button></div></header>
+  <div class="hdr-btns"><button class="out" data-act="alerts" title="Booking alerts on this device">🔔<span class="lbl"> ${alertState()==="on"?"Alerts on":"Booking alerts"}</span></button>
+  <button class="out" data-act="logout">Sign out</button></div></div></header>
   <main>${DEMO?`<div class="demo"><b>Demo mode:</b> showing sample data stored in this browser. Connect Supabase (see setup guide) to manage real bookings.</div>`:""}${inner}</main>`;
 }
 
@@ -289,19 +371,19 @@ const views={
       <input class="s" id="q" type="search" placeholder="Search name, email, phone, ref…" value="${esc(S.q)}">
       <span class="right"></span><button class="btn sec sm" data-act="refresh">↻ Refresh</button><button class="btn sec sm" data-act="csv">Export CSV</button><button class="btn sec sm" onclick="print()">Print</button>
     </div>
-    <div class="panel">${rows.length?`<table><thead><tr><th>Time</th><th>Patient</th><th class="hide-m">Tests</th><th>Type</th><th>Status</th><th class="hide-m">Total</th><th class="hide-m">Phone</th></tr></thead><tbody>${body.join("")}</tbody></table>`:`<div class="empty">No bookings match these filters.</div>`}</div>
+    <div class="panel">${rows.length?`<table class="bk"><thead><tr><th>Time</th><th>Patient</th><th class="hide-m">Tests</th><th>Type</th><th>Status</th><th class="hide-m">Total</th><th class="hide-m">Phone</th></tr></thead><tbody>${body.join("")}</tbody></table>`:`<div class="empty">No bookings match these filters.</div>`}</div>
     ${S.open?drawer(S.list.find(b=>b.id===S.open)):""}`;
   },
   tests(){
     return `<h1>Tests & prices</h1><p class="muted" style="margin-top:-8px">Changes show on the booking page straight away. Untick “Live” to hide a test without deleting it. The code is used in links, e.g. <code>appointment.html?test=iron-screen&amp;mode=clinic</code>.</p>
-    <div class="panel"><table class="grid-edit"><thead><tr><th style="width:170px">Code</th><th>Name</th><th class="hide-m" style="width:170px">Category</th><th style="width:100px">Price £</th><th class="hide-m" style="width:100px">Was £</th><th style="width:70px">Order</th><th style="width:60px">Live</th><th style="width:80px"></th></tr></thead>
+    <div class="panel"><table class="grid-edit tests-t"><thead><tr><th style="width:170px">Code</th><th>Name</th><th class="hide-m" style="width:170px">Category</th><th style="width:100px">Price £</th><th class="hide-m" style="width:100px">Was £</th><th style="width:70px">Order</th><th style="width:60px">Live</th><th style="width:80px"></th></tr></thead>
     <tbody>${S.services.map((s,i)=>`<tr data-row="${i}"><td class="muted">${esc(s.id)}</td>
       <td><input data-f="name" value="${esc(s.name)}"><input data-f="description" value="${esc(s.description||"")}" placeholder="Short description" style="margin-top:5px;font-size:13px"></td>
       <td class="hide-m"><input data-f="category" value="${esc(s.category)}"></td>
-      <td><input data-f="price" type="number" step="0.01" min="0" value="${s.price}"></td>
+      <td data-label="Price £"><input data-f="price" type="number" step="0.01" min="0" value="${s.price}" inputmode="decimal"></td>
       <td class="hide-m"><input data-f="was_price" type="number" step="0.01" min="0" value="${s.was_price??""}"></td>
-      <td><input data-f="sort_order" type="number" value="${s.sort_order}"></td>
-      <td><input data-f="active" type="checkbox" ${s.active?"checked":""} style="width:20px;height:20px"></td>
+      <td data-label="Order"><input data-f="sort_order" type="number" value="${s.sort_order}" inputmode="numeric"></td>
+      <td data-label="Live"><input data-f="active" type="checkbox" ${s.active?"checked":""} style="width:20px;height:20px"></td>
       <td><button class="btn sm" data-save-svc="${i}">Save</button></td></tr>`).join("")}</tbody></table></div>
     <div class="card" style="margin-top:16px"><h3>Add a new test</h3><form class="form" id="newsvc" onsubmit="return false">
       <label>Code (lowercase, no spaces)<input name="id" placeholder="e.g. full-blood-count" pattern="[a-z0-9-]+"></label>
@@ -317,7 +399,7 @@ const views={
     const order=[1,2,3,4,5,6,0];
     return `<h1>Opening hours & settings</h1>
     <div class="card"><h3>Clinic opening hours</h3><p class="muted" style="margin-top:-6px">Appointment times are created from these hours. The last slot starts one slot-length before closing.</p>
-    <table class="hours"><tbody>${order.map(w=>{const h=S.hours.find(x=>x.weekday===w)||{weekday:w,is_open:false,open_time:"09:00",close_time:"17:00"};return `<tr data-w="${w}">
+    <table class="hours hours-t"><tbody>${order.map(w=>{const h=S.hours.find(x=>x.weekday===w)||{weekday:w,is_open:false,open_time:"09:00",close_time:"17:00"};return `<tr data-w="${w}">
       <td style="width:130px"><b>${D[w]}</b></td><td style="width:110px"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-h="is_open" ${h.is_open?"checked":""}> Open</label></td>
       <td><input type="time" data-h="open_time" value="${h.open_time}" step="300"> to <input type="time" data-h="close_time" value="${h.close_time}" step="300"></td></tr>`}).join("")}</tbody></table></div>
     <div class="card"><h3>Appointments</h3><div class="form" id="setf">
@@ -338,7 +420,7 @@ const views={
     const state=p=>!p.active?"Off":(p.valid_until&&p.valid_until<t)?"Expired":(p.valid_from&&p.valid_from>t)?"Not started":"Live";
     const AP={both:"Clinic & home",clinic:"Clinic only",home:"Home visits only"};
     return `<h1>Promo codes</h1><p class="muted" style="margin-top:-8px">Patients can enter a promo code when booking. The discount comes off the test prices (not the home visit fee). Switch a code off instead of deleting it to keep a record.</p>
-    <div class="card"><h3>Add a promo code</h3><form class="form" id="newpromo" onsubmit="return false" style="grid-template-columns:1fr 120px 1fr 1fr 1fr">
+    <div class="card"><h3>Add a promo code</h3><form class="form promo-form" id="newpromo" onsubmit="return false">
       <label>Code<input name="code" placeholder="e.g. SPRING15" maxlength="30" style="text-transform:uppercase"></label>
       <label>% off<input name="percent_off" type="number" min="1" max="100" step="0.5"></label>
       <label>Applies to<select name="applies_to"><option value="both">Clinic & home</option><option value="clinic">Clinic only</option><option value="home">Home visits only</option></select></label>
@@ -346,7 +428,7 @@ const views={
       <label>Ends <em style="font-weight:400">(optional)</em><input name="valid_until" type="date"></label>
       <label class="full">Note (staff only)<input name="note" placeholder="e.g. Facebook January campaign"></label></form>
       <div class="row-actions"><button class="btn" data-act="add-promo">Add promo code</button></div></div>
-    <div class="panel">${S.promos.length?`<table><thead><tr><th>Code</th><th>Discount</th><th>Applies to</th><th class="hide-m">Dates</th><th>Status</th><th class="hide-m">Note</th><th></th></tr></thead><tbody>${S.promos.map(p=>`<tr>
+    <div class="panel">${S.promos.length?`<table class="promo-t"><thead><tr><th>Code</th><th>Discount</th><th>Applies to</th><th class="hide-m">Dates</th><th>Status</th><th class="hide-m">Note</th><th></th></tr></thead><tbody>${S.promos.map(p=>`<tr>
       <td><b>${esc(p.code)}</b></td><td>${Number(p.percent_off)}% off</td><td>${AP[p.applies_to]}</td>
       <td class="hide-m muted">${p.valid_from?p.valid_from.split("-").reverse().join("/"):"Now"} – ${p.valid_until?p.valid_until.split("-").reverse().join("/"):"no end"}</td>
       <td><span class="pill p-${state(p)==="Live"?"confirmed":"cancelled"}">${state(p)}</span></td><td class="hide-m muted">${esc(p.note||"")}</td>
@@ -354,9 +436,9 @@ const views={
   },
   closed(){
     return `<h1>Closed dates</h1><p class="muted" style="margin-top:-8px">Patients can't book on these days (clinic or home visits). Add bank holidays and leave here.</p>
-    <div class="card"><div class="form" style="grid-template-columns:200px 1fr auto;align-items:end">
+    <div class="card"><div class="form closed-form">
       <label>Date<input type="date" id="bd" min="${londonToday()}"></label><label>Reason (staff only)<input id="br" placeholder="e.g. Bank holiday"></label><button class="btn" data-act="add-blocked">Add closed date</button></div></div>
-    <div class="panel">${S.blocked.length?`<table><thead><tr><th>Date</th><th>Reason</th><th></th></tr></thead><tbody>${S.blocked.map(b=>`<tr><td><b>${niceDate(b.day)}</b></td><td>${esc(b.reason||"")}</td><td style="text-align:right"><button class="btn danger sm" data-del-blocked="${b.day}">Remove</button></td></tr>`).join("")}</tbody></table>`:`<div class="empty">No closed dates.</div>`}</div>`;
+    <div class="panel">${S.blocked.length?`<table class="closed-t"><thead><tr><th>Date</th><th>Reason</th><th></th></tr></thead><tbody>${S.blocked.map(b=>`<tr><td><b>${niceDate(b.day)}</b></td><td>${esc(b.reason||"")}</td><td style="text-align:right"><button class="btn danger sm" data-del-blocked="${b.day}">Remove</button></td></tr>`).join("")}</tbody></table>`:`<div class="empty">No closed dates.</div>`}</div>`;
   }
 };
 
