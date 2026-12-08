@@ -40,7 +40,7 @@ async function audit(action,o={}){try{if(sb)await sb.from("audit_log").insert({a
 /* =====================================================================
    SIGN-IN SCREENS
    ===================================================================== */
-function showScreen(id){["scrSignin","scrSignup","scrForgot","scrReset","scrMfa","scrMsg"].forEach(s=>$(s).classList.toggle("hidden",s!==id))}
+function showScreen(id){["scrSignin","scrSignup","scrForgot","scrReset","scrSetup","scrMfa","scrMsg"].forEach(s=>$(s).classList.toggle("hidden",s!==id))}
 function showLogin(){$("app").classList.add("hidden");$("login").classList.remove("hidden");const li=$("loginInstall");if(li)li.innerHTML=installBanner()}
 function resetZoom(){  // undo any zoom iPhone applied while typing
   try{ if(document.activeElement&&document.activeElement.blur) document.activeElement.blur();
@@ -84,6 +84,48 @@ async function doReset(e){
   e.preventDefault();
   const pw=$("rsPw").value; if(pw.length<10) return toast("Please choose a password of at least 10 characters.");
   await guard(async()=>{must(await sb.auth.updateUser({password:pw}),"Couldn't update password");toast("Password updated.");await afterSignIn()},"Updating…");
+}
+
+/* ---------- "Set up your results portal" link from the booking email (?setup=<token>) ---------- */
+let setupToken=null;
+async function setupCall(body){
+  const r=await fetch(`${CFG.supabaseUrl}/functions/v1/portal-setup`,{method:"POST",headers:{"Content-Type":"application/json",apikey:CFG.supabaseKey},body:JSON.stringify(body)});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok&&!d.state) throw new Error(d.error||"Something went wrong – please try again.");
+  return d;
+}
+function setupHasAccount(email){
+  setTab("in"); if(email) $("inEmail").value=email;
+  loginMsg("You already have a portal account",`An account already exists for <b>${esc(email||"your email")}</b>. Please sign in – if you've forgotten your password, use <b>Forgotten your password?</b> on the sign-in screen.`);
+}
+async function startSetup(token){
+  setupToken=token; showLogin();
+  try{
+    busy(true,"Checking your link…");
+    const d=await setupCall({action:"check",token});
+    if(d.state==="ready"){
+      try{await sb.auth.signOut()}catch(e){}
+      $("suEmail").value=d.email; $("setupTitle").textContent=d.first_name?`Hi ${d.first_name}, set up your results portal`:"Set up your results portal";
+      showScreen("scrSetup"); setTimeout(()=>$("suPw").focus(),50);
+    } else if(d.state==="has_account") setupHasAccount(d.email);
+    else { setTab("up"); loginMsg("This link has expired or been used",`No problem – you can still create your account. Choose <b>Create account</b> and use the same email address you booked with.<br><br>Any questions, call us on <b>${CLINIC_PHONE}</b>.`); }
+  }catch(e){loginMsg("Something went wrong",esc(e.message))}
+  finally{busy(false)}
+}
+async function doSetup(e){
+  e.preventDefault();
+  const pw=$("suPw").value, pw2=$("suPw2").value, email=$("suEmail").value;
+  if(pw.length<10) return toast("Please choose a password of at least 10 characters.");
+  if(pw!==pw2) return toast("The two passwords don't match.");
+  await guard(async()=>{
+    const d=await setupCall({action:"create",token:setupToken,password:pw});
+    if(d.state==="has_account") return setupHasAccount(d.email||email);
+    if(!d.ok) throw new Error(d.error||"Couldn't create your account");
+    must(await sb.auth.signInWithPassword({email:d.email||email,password:pw}),"Sign-in failed");
+    $("suPw").value="";$("suPw2").value="";setupToken=null;
+    toast("Your portal account is ready.");
+    await afterSignIn();
+  },"Creating your account…");
 }
 
 /* ---------- two-factor (required for staff) ---------- */
@@ -226,6 +268,8 @@ function modal(html){$("modalRoot").innerHTML=`<div class="modal-bg" onclick="if
 async function boot(){
   if(!sb){showLogin();return loginMsg("Portal not configured yet","Add the Supabase Project URL and publishable key to <b>config.js</b>.",false)}
   sb.auth.onAuthStateChange((ev)=>{ if(ev==="PASSWORD_RECOVERY"){showLogin();showScreen("scrReset")} });
+  const setup=new URLSearchParams(location.search).get("setup");
+  if(setup){ history.replaceState(null,"",location.pathname); return startSetup(setup.trim()); }
   const {data}=await sb.auth.getSession();
   if(/type=recovery/.test(location.hash)) return; // handled by the event above
   if(data.session){ if(NB && !(await nativeUnlockGate())){ await logout(); return } await guard(afterSignIn,"Loading…") } else { showLogin(); setTab("in") }

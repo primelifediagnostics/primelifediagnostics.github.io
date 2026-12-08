@@ -386,6 +386,18 @@ body{touch-action:manipulation}
         </form>
       </div>
 
+      <div id="scrSetup" class="hidden">
+        <h2 id="setupTitle">Set up your results portal</h2>
+        <p class="sub">Choose a password and you're done – your results will appear here once a doctor has reviewed them</p>
+        <form onsubmit="doSetup(event)">
+          <div class="field"><label>Email address</label><input class="inp" id="suEmail" type="email" autocomplete="username" readonly style="background:#f4f7fa"></div>
+          <div class="field"><label>Choose a password (at least 10 characters)</label><input class="inp" id="suPw" type="password" autocomplete="new-password" minlength="10" required></div>
+          <div class="field"><label>Confirm password</label><input class="inp" id="suPw2" type="password" autocomplete="new-password" minlength="10" required></div>
+          <button class="btn block" type="submit">Create my portal account</button>
+        </form>
+        <p style="text-align:center;margin:16px 0 0"><button class="linkbtn" onclick="setTab('in')">Already set up? Sign in</button></p>
+      </div>
+
       <div id="scrMfa" class="hidden">
         <h2 id="mfaTitle">Enter your security code</h2>
         <p class="sub" id="mfaBody"></p>
