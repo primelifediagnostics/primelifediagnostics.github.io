@@ -318,6 +318,7 @@
       var S = { b: null, cfg: null, taken: {}, month: null, date: null, time: null, busy: false, error: '' };
 
       function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+      function money(n) { return '£' + Number(n).toFixed(2).replace(/\.00$/, ''); }
       function pad(n) { return String(n).padStart(2, '0'); }
       function parse(s) { var p = s.split('-').map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2])); }
       function ymd(d) { return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
@@ -452,9 +453,13 @@
               '<p>Please call us on <a class="underline" href="tel:01302203565">01302 203565</a> or <a class="underline" href="appointment.html">make a new booking</a>.</p>');
           }
           if (b.mode === 'home') {
-            return message('Home collection times are arranged by the nurse', 'The nurse agrees the visit time with you by phone.',
-              '<p>To change it, just let the nurse know when they call, or ring us on <a class="underline" href="tel:01302203565">01302 203565</a>.</p>' +
-              '<p class="mt-4 text-sm text-slate-500">Need to cancel instead? <a class="underline" href="cancel.html' + qs + '">Cancel my booking</a></p>');
+            return message('To change your home visit, please contact us', 'Home collection times are arranged with you directly.',
+              '<p>Let the nurse know when they call, or contact us with your booking reference <b>' + esc(b.ref) + '</b>:</p>' +
+              '<ul class="mt-4 space-y-2">' +
+                '<li>📞 Call <a class="underline font-semibold" href="tel:01302203565">01302 203565</a></li>' +
+                '<li>✉️ Email <a class="underline font-semibold" href="mailto:info@primelifediagnostics.co.uk">info@primelifediagnostics.co.uk</a></li>' +
+                '<li>💬 WhatsApp <a class="underline font-semibold" href="https://wa.me/447356212742" target="_blank" rel="noopener">07356 212742</a></li></ul>' +
+              '<div class="warn mt-5">Please give at least 24 hours\' notice before your agreed visit. If you cancel within 24 hours of the agreed visit, the ' + money(Number(b.home_fee) || 59) + ' home visit fee is non-refundable. See our <a class="underline" href="booking-cancellation-policy.html">cancellation policy</a>.</div>');
           }
           if (!b.can_reschedule) {
             return message('Please call us to change this booking', b.reschedule_limit_reached ? 'This booking has already been changed online a few times.' : 'Booking ' + b.ref + ' can\'t be changed online.',

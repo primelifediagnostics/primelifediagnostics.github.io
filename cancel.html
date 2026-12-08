@@ -394,11 +394,15 @@
             return message('This appointment has passed', 'It\'s too late to cancel booking ' + b.ref + ' online.',
               '<p>If you have any questions, please call us on <a class="underline" href="tel:01302203565">01302 203565</a> or reply to your booking email.</p>' + rebook);
           }
-          if (b.state === 'home_too_late') {
-            return message('This home visit can\'t be cancelled online', 'Home visits can\'t be cancelled within 24 hours of the visit.',
+          if (b.state === 'home_contact') {
+            return message('To cancel your home visit, please contact us', 'Home collection bookings are cancelled by phone, email or WhatsApp.',
               '<h2>Booking details</h2>' + summary(b) +
-              '<p class="mt-5">Please call us on <a class="underline" href="tel:01302203565">01302 203565</a> as soon as possible. ' +
-              'As your visit is less than 24 hours away, the home visit fee and test costs may not be refundable – see our <a class="underline" href="booking-cancellation-policy.html">cancellation policy</a>.</p>');
+              '<p class="mt-5">Please get in touch with your booking reference <b>' + esc(b.ref) + '</b>:</p>' +
+              '<ul class="mt-4 space-y-2">' +
+                '<li>📞 Call <a class="underline font-semibold" href="tel:01302203565">01302 203565</a></li>' +
+                '<li>✉️ Email <a class="underline font-semibold" href="mailto:info@primelifediagnostics.co.uk">info@primelifediagnostics.co.uk</a></li>' +
+                '<li>💬 WhatsApp <a class="underline font-semibold" href="https://wa.me/447356212742" target="_blank" rel="noopener">07356 212742</a></li></ul>' +
+              '<div class="warn mt-5">Please give at least 24 hours\' notice before your agreed visit. If you cancel within 24 hours of the agreed visit, the ' + money(Number(b.home_fee) || 59) + ' home visit fee is non-refundable. See our <a class="underline" href="booking-cancellation-policy.html">cancellation policy</a>.</div>');
           }
           if (b.state !== 'ok') {
             return message('Please call us to cancel', 'Booking ' + b.ref + ' can\'t be cancelled online.',
