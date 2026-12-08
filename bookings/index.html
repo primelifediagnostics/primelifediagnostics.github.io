@@ -462,6 +462,7 @@ function drawer(b){
       <dt>Email</dt><dd><a href="mailto:${esc(b.email)}">${esc(b.email)}</a></dd>
       <dt>Phone</dt><dd><a href="tel:${esc(String(b.phone).replace(/\s/g,""))}">${esc(b.phone)}</a></dd>
       ${b.patient_notes?`<dt>Patient note</dt><dd>${esc(b.patient_notes)}</dd>`:""}
+      ${b.status==="cancelled"&&b.cancelled_at?`<dt>Cancelled</dt><dd>${b.cancelled_by==="patient"?"<b>By the patient</b> (email link)":"By staff"} · ${new Date(b.cancelled_at).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})}${b.cancel_reason?`<br>Reason: ${esc(b.cancel_reason)}`:""}</dd>`:""}
     </dl>
     <form class="form" id="bk" onsubmit="return false">
       <label>Status<select name="status">${STATUSES.map(s=>`<option value="${s}" ${b.status===s?"selected":""}>${SL[s]}</option>`).join("")}</select></label>
