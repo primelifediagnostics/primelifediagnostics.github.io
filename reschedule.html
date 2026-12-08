@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#102a43">
+  <title>Change Appointment | Prime Life Diagnostics</title>
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" type="image/png" href="/favicon-32x32.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+  <style>
+    :root {
+      --navy: #102a43;
+      --blue: #1769aa;
+      --light-blue: #eef6fc;
+      --text: #334155;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background: #f7f9fc;
+      line-height: 1.7;
+    }
+    /* Promo bar + navigation: copied from index.html so the top of the page matches */
+    .promo-banner {
+      position: fixed; top: 0; left: 0; width: 100%; z-index: 9999;
+      background: #102a43; color: white; text-align: center;
+      padding: 9px 15px; font-size: 13px; letter-spacing: .2px;
+    }
+    .promo-code {
+      background: white; color: #102a43; padding: 3px 9px;
+      border-radius: 4px; font-weight: 700; margin-left: 5px;
+    }
+    .main-nav {
+      position: fixed; top: 38px; left: 0; width: 100%; z-index: 9998;
+      background: rgba(255,255,255,.97); backdrop-filter: blur(10px);
+      border-bottom: 1px solid #edf1f5;
+    }
+    .btn-primary {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: #1769aa; color: white; padding: 15px 27px;
+      border-radius: 5px; font-weight: 600; transition: all .25s ease;
+    }
+    .btn-primary:hover { background: #12568d; transform: translateY(-1px); }
+    @media (max-width: 768px) {
+      .promo-banner { font-size: 12px; padding: 8px 8px; }
+      .main-nav { top: 35px; }
+    }
+    .hero { background: linear-gradient(135deg, #102a43 0%, #1769aa 100%); color: white; }
+    .eyebrow { color: #dbeafe; font-size: .82rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    .tick {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 56px; height: 56px; border-radius: 50%;
+      background: rgba(255,255,255,.15); border: 2px solid rgba(255,255,255,.7);
+      font-size: 28px; line-height: 1; margin-bottom: 16px;
+    }
+    .card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: clamp(20px, 4vw, 32px);
+      box-shadow: 0 5px 20px rgba(15, 40, 65, .035);
+    }
+    .card h2 { color: var(--navy); font-size: 1.25rem; font-weight: 750; line-height: 1.35; margin: 0 0 12px; }
+    .card ol { margin: 10px 0 0; padding-left: 1.25rem; list-style: decimal; }
+    .card li { margin: 8px 0; padding-left: 2px; }
+    .notice { background: var(--light-blue); border-left: 4px solid var(--blue); border-radius: 8px; padding: 16px 18px; }
+    .primary-button {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: white; color: var(--navy); font-weight: 700;
+      padding: 12px 18px; border-radius: 9px; text-decoration: none;
+      transition: transform .15s ease, background .15s ease;
+    }
+    .primary-button:hover { background: #eff6ff; transform: translateY(-1px); }
+    .secondary-button {
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 1px solid rgba(255,255,255,.65); color: white; font-weight: 700;
+      padding: 11px 18px; border-radius: 9px; text-decoration: none;
+    }
+    .secondary-button:hover { background: rgba(255,255,255,.1); }
+    :focus-visible { outline: 3px solid #60a5fa; outline-offset: 3px; }
+    @media (max-width: 640px) {
+      .card { border-radius: 12px; }
+    }
+    .kv { display: grid; grid-template-columns: 110px 1fr; gap: 8px 14px; margin: 0; }
+    .kv dt { color: var(--muted); font-size: .9rem; }
+    .kv dd { margin: 0; color: #172033; }
+    .warn { background: #fff4e5; border: 1px solid #f5d38a; border-radius: 8px; padding: 12px 14px; font-size: .95rem; }
+    .info { background: var(--light-blue); border-left: 4px solid var(--blue); border-radius: 8px; padding: 12px 14px; font-size: .95rem; }
+    .btn-danger { display: inline-flex; align-items: center; justify-content: center; background: #b42318; color: #fff; padding: 13px 22px; border-radius: 6px; font-weight: 700; }
+    .btn-danger:hover { background: #912018; }
+    .btn-danger:disabled { opacity: .6; cursor: wait; }
+    .btn-outline { display: inline-flex; align-items: center; justify-content: center; border: 1px solid #cbd5e1; color: var(--navy); background: #fff; padding: 12px 22px; border-radius: 6px; font-weight: 700; }
+    .btn-outline:hover { background: #f1f5f9; }
+    @media (max-width: 480px) { .kv { grid-template-columns: 1fr; gap: 2px; } .kv dd { margin-bottom: 8px; } }
+    .current { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .newtime { background: var(--light-blue); border: 1px solid #bcdcf3; border-radius: 10px; padding: 12px 14px; }
+    .btn-primary:disabled { opacity: .5; cursor: default; transform: none; }
+    .when { display: grid; grid-template-columns: minmax(260px, 360px) 1fr; gap: 22px; align-items: start; margin-top: 10px; }
+    .cal { border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .cal-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; color: var(--navy); }
+    .nav { border: 1px solid var(--border); background: #fff; border-radius: 8px; width: 36px; height: 36px; font-size: 18px; }
+    .nav:disabled { opacity: .35; }
+    .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+    .grid .dow { font-size: 12px; color: var(--muted); padding: 4px 0; }
+    .day { aspect-ratio: 1; border: 0; border-radius: 9px; background: var(--light-blue); color: var(--navy); font-weight: 600; cursor: pointer; }
+    .day:hover { background: #d6ecfa; }
+    .day[disabled] { background: transparent; color: #b8c4cf; font-weight: 400; cursor: default; text-decoration: line-through; }
+    .day.blank { visibility: hidden; }
+    .day[aria-pressed="true"] { background: var(--blue); color: #fff; }
+    .slotgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
+    .slot { border: 1px solid #cfe3f3; background: #fff; border-radius: 9px; padding: 9px 0; font-weight: 600; color: var(--blue); cursor: pointer; }
+    .slot:hover { border-color: var(--blue); }
+    .slot[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .part { font-size: 12.5px; color: var(--muted); margin: 12px 0 6px; text-transform: uppercase; letter-spacing: .05em; }
+    .part:first-of-type { margin-top: 0; }
+    @media (max-width: 760px) { .when { grid-template-columns: 1fr; } }
+  </style>
+  <!-- Cookie consent + Google Analytics / Google Ads (loads only after consent) -->
+  <script src="/tracking.js"></script>
+</head>
+<body>
+  <!-- PROMOTIONAL BAR (same as index.html) -->
+
+  <!-- NAVIGATION (same as index.html) -->
+  <nav class="main-nav">
+    <div class="max-w-7xl mx-auto px-5">
+      <div class="flex items-center justify-between h-20">
+
+        <!-- Logo -->
+        <a href="index.html" class="flex items-center">
+          <img
+            src="Prime Life Diagnostics1-01.png"
+            alt="Prime Life Diagnostics"
+            class="h-14 md:h-16 w-auto"
+          >
+          <span class="text-[#1a237e]">Prime</span>
+          <span class="text-[#2196f3]"> Life</span>
+          <span class="text-[#757575]"> Diagnostics</span>
+        </a>
+
+        <!-- Desktop navigation -->
+        <div class="hidden lg:flex items-center gap-7">
+          <a href="bloodtestspanels.html" class="text-sm text-gray-600 hover:text-blue-700">Blood Tests</a>
+          <a href="index.html#how-it-works" class="text-sm text-gray-600 hover:text-blue-700">How It Works</a>
+          <a href="chooseus.html" class="text-sm text-gray-600 hover:text-blue-700">Why Us</a>
+          <a href="ourmission.html" class="text-sm text-gray-600 hover:text-blue-700">About</a>
+          <a href="location.html" class="text-sm text-gray-600 hover:text-blue-700">Find Us</a>
+          <a href="FAQs.html" class="text-sm text-gray-600 hover:text-blue-700">FAQs</a>
+          <a href="appointment.html" class="btn-primary text-sm px-5 py-3">Book Now</a>
+        </div>
+
+        <!-- Mobile button -->
+        <button id="menu-btn" class="lg:hidden text-gray-700" aria-label="Open menu">
+          <i data-feather="menu"></i>
+        </button>
+
+      </div>
+    </div>
+  </nav>
+
+  <!-- MOBILE MENU (same as index.html) -->
+  <div id="mobile-menu" class="hidden fixed inset-0 z-[10000] bg-white">
+    <button id="close-menu" class="absolute top-6 right-6 text-gray-700" aria-label="Close menu">
+      <i data-feather="x"></i>
+    </button>
+    <div class="flex flex-col items-center justify-center h-full gap-8">
+      <a href="bloodtestspanels.html" class="text-xl text-gray-700">Blood Tests</a>
+      <a href="index.html#how-it-works" class="text-xl text-gray-700">How It Works</a>
+      <a href="chooseus.html" class="text-xl text-gray-700">Why Us</a>
+      <a href="ourmission.html" class="text-xl text-gray-700">About</a>
+      <a href="location.html" class="text-xl text-gray-700">Find Us</a>
+      <a href="FAQs.html" class="text-xl text-gray-700">FAQs</a>
+      <a href="appointment.html" class="btn-primary">Book Appointment</a>
+    </div>
+  </div>
+
+  <main>
+    <section class="hero">
+      <div class="mx-auto max-w-6xl px-5 py-12 sm:py-14">
+        <p class="eyebrow mb-3">Manage your booking</p>
+        <h1 id="c-title" class="max-w-3xl text-3xl font-extrabold leading-tight sm:text-5xl">Change your appointment</h1>
+        <p id="c-lead" class="mt-5 max-w-2xl text-base leading-7 text-blue-50 sm:text-lg">Loading your booking…</p>
+      </div>
+    </section>
+
+    <section class="mx-auto max-w-4xl px-5 py-8 sm:py-12">
+      <div id="c-card" class="card">
+        <p class="text-slate-500">Loading…</p>
+      </div>
+
+      <div class="notice mt-6">
+        <p class="font-bold text-slate-900">Can't find a time that suits?</p>
+        <p class="mt-1 text-sm">
+          Call us on <a class="font-semibold underline" style="color:var(--blue)" href="tel:01302203565">01302 203565</a> and we'll do our best to fit you in.
+          See also our <a class="font-semibold underline" style="color:var(--blue)" href="booking-cancellation-policy.html">Booking &amp; Cancellation Policy</a>.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER (same as index.html) -->
+  <footer class="bg-[#0b1c2b] text-white">
+    <div class="max-w-7xl mx-auto px-5 py-16">
+      <div class="grid md:grid-cols-3 gap-12">
+
+        <!-- Brand -->
+        <div>
+          <img
+            src="Prime Life Diagnostics1-01.png"
+            alt="Prime Life Diagnostics"
+            class="h-16 w-auto mb-6 brightness-0 invert">
+          <p class="text-gray-400 leading-relaxed max-w-sm">
+            Private blood testing and health checks designed
+            to make understanding your health simpler.
+          </p>
+        </div>
+
+        <!-- Links -->
+        <div>
+          <h3 class="font-semibold text-lg mb-5">Quick Links</h3>
+          <div class="space-y-3">
+            <a href="bloodtestspanels.html" class="block text-gray-400 hover:text-white">Blood Tests</a>
+            <a href="chooseus.html" class="block text-gray-400 hover:text-white">Why Us</a>
+            <a href="ourmission.html" class="block text-gray-400 hover:text-white">Our Mission</a>
+            <a href="FAQs.html" class="block text-gray-400 hover:text-white">FAQs</a>
+            <a href="appointment.html" class="block text-gray-400 hover:text-white">Book Appointment</a>
+          </div>
+        </div>
+
+        <!-- Contact -->
+        <div>
+          <h3 class="font-semibold text-lg mb-5">Contact</h3>
+          <div class="space-y-3 text-gray-400">
+            <p>info@primelifediagnostics.co.uk</p>
+            <p>01302 203565</p>
+            <p>
+              105 Scrooby Road,<br>
+              Bircotes, Doncaster,<br>
+              DN11 8JN
+            </p>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Footer bottom -->
+      <div class="border-t border-white/10 mt-14 pt-8">
+
+        <!-- Social icons -->
+        <div class="flex justify-center gap-5 mb-8">
+
+          <a href="https://www.tiktok.com/@prime.life.diagnostics" target="_blank" rel="noopener noreferrer"
+             aria-label="TikTok" class="text-gray-400 hover:text-white">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6">
+              <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.68h-3.4v13.76a2.9 2.9 0 1 1-2.9-2.9c.2 0 .39.02.58.06V9.5a6.34 6.34 0 1 0 5.72 6.27V8.69a8.16 8.16 0 0 0 4.77 1.53V6.69z"></path>
+            </svg>
+          </a>
+
+          <a href="https://www.instagram.com/prime.life.diagnostics/" target="_blank" rel="noopener noreferrer"
+             aria-label="Instagram" class="text-gray-400 hover:text-white">
+            <i data-feather="instagram"></i>
+          </a>
+
+          <a href="https://www.facebook.com/profile.php?id=61581186570303&sk=about" target="_blank" rel="noopener noreferrer"
+             aria-label="Facebook" class="text-gray-400 hover:text-white">
+            <i data-feather="facebook"></i>
+          </a>
+
+        </div>
+
+        <!-- Copyright -->
+        <div class="text-center">
+          <p class="text-sm text-gray-500">
+            &copy; <span id="current-year">2026</span> Prime Life Diagnostics.
+            All rights reserved.
+          </p>
+
+          <!-- CQC / UKAS -->
+          <div class="flex justify-center items-center gap-7 mt-7">
+            <a href="https://www.cqc.org.uk/provider/1-24970013163" target="_blank" rel="noopener noreferrer">
+              <img
+                src="https://huggingface.co/spaces/ahmadsalha/prime-life-diagnostics-almost-final/resolve/main/images/cqc%20logo.webp"
+                alt="CQC Regulated"
+                class="h-14">
+            </a>
+            <img
+              src="https://huggingface.co/spaces/ahmadsalha/prime-life-diagnostics-almost-final/resolve/main/images/UKAS-Accreditation-Symbol-purple-on-white-Medical.png"
+              alt="UKAS Accredited"
+              class="h-14">
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /* Patient self-rescheduling. The link in the booking email looks like
+       reschedule.html?ref=PLD-XXXXXX&t=<private token>. The database checks the
+       link, the opening hours, notice period and that the new slot is still free. */
+    (function () {
+      var SUPABASE_URL = "https://yhrvnohrslilawzgqehn.supabase.co";
+      var SUPABASE_KEY = "sb_publishable_PWbMFdfCpF4OzZatPeETbA_fm9nY8zJ";
+      var card = document.getElementById('c-card');
+      var title = document.getElementById('c-title');
+      var lead = document.getElementById('c-lead');
+      var params = new URLSearchParams(window.location.search);
+      var ref = (params.get('ref') || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 20);
+      var token = (params.get('t') || '').replace(/[^a-f0-9]/g, '').slice(0, 64);
+      var qs = '?ref=' + encodeURIComponent(ref) + '&t=' + encodeURIComponent(token);
+      var S = { b: null, cfg: null, taken: {}, month: null, date: null, time: null, busy: false, error: '' };
+
+      function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+      function pad(n) { return String(n).padStart(2, '0'); }
+      function parse(s) { var p = s.split('-').map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2])); }
+      function ymd(d) { return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
+      function addDays(s, n) { var d = parse(s); d.setUTCDate(d.getUTCDate() + n); return ymd(d); }
+      function toMin(t) { var p = t.split(':').map(Number); return p[0] * 60 + p[1]; }
+      function fromMin(m) { return pad(Math.floor(m / 60)) + ':' + pad(m % 60); }
+      function nice(s) { return parse(s).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); }
+      function ampm(t) { var p = t.split(':').map(Number); return ((p[0] + 11) % 12 + 1) + ':' + pad(p[1]) + (p[0] < 12 ? 'am' : 'pm'); }
+      function whenText(d, t) { return nice(d) + ' at ' + ampm(t); }
+
+      async function rpc(name, body) {
+        var r = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + name, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY }, body: JSON.stringify(body || {})
+        });
+        var data = await r.json().catch(function () { return null; });
+        if (!r.ok) throw new Error((data && (data.message || data.hint)) || 'Something went wrong – please call us on 01302 203565');
+        return data;
+      }
+      function message(h, text, extra) { title.textContent = h; lead.textContent = text; card.innerHTML = extra || ''; }
+
+      /* ---- availability (same rules as the booking page) ---- */
+      function today() { return S.cfg.today.slice(0, 10); }
+      function lastDay() { return addDays(today(), S.cfg.settings.max_days_ahead); }
+      function hoursFor(date) { return S.cfg.hours.find(function (h) { return h.weekday === parse(date).getUTCDay(); }); }
+      function slotsFor(date) {
+        var h = hoursFor(date), st = S.cfg.settings;
+        if (!h || !h.is_open || S.cfg.blocked.indexOf(date) >= 0 || date < today() || date > lastDay()) return [];
+        var nowMin = toMin(S.cfg.today.slice(11, 16)), out = [];
+        for (var m = toMin(h.open_time); m + st.slot_minutes <= toMin(h.close_time); m += st.slot_minutes) {
+          var t = fromMin(m);
+          if (date === today() && m < nowMin + st.min_notice_hours * 60) continue;
+          if (date === addDays(today(), 1) && (24 * 60 - nowMin) + m < st.min_notice_hours * 60) continue;
+          if (date === S.b.appt_date && t === S.b.appt_time) continue;                 // their current slot
+          if ((S.taken[date + ' ' + t] || 0) >= (st.clinic_capacity || 1)) continue;
+          out.push(t);
+        }
+        return out;
+      }
+      async function loadTaken() {
+        var rows = await rpc('get_taken_slots', { p_from: today(), p_to: lastDay() });
+        S.taken = {};
+        (rows || []).forEach(function (r) { S.taken[r.appt_date + ' ' + String(r.appt_time).slice(0, 5)] = r.n; });
+      }
+
+      function render() {
+        var b = S.b, parts = S.month.split('-').map(Number), y = parts[0], m = parts[1];
+        var first = new Date(Date.UTC(y, m - 1, 1)), days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+        var offset = (first.getUTCDay() + 6) % 7, cells = [];
+        for (var i = 0; i < offset; i++) cells.push('<span class="day blank" aria-hidden="true"></span>');
+        for (var d = 1; d <= days; d++) {
+          var ds = S.month + '-' + pad(d), ok = slotsFor(ds).length > 0;
+          cells.push('<button type="button" class="day" data-date="' + ds + '" ' + (ok ? '' : 'disabled') + ' aria-pressed="' + (S.date === ds) + '" aria-label="' + nice(ds) + (ok ? '' : ' – unavailable') + '">' + d + '</button>');
+        }
+        var prevOk = S.month > today().slice(0, 7), nextOk = S.month < lastDay().slice(0, 7);
+        var label = first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+        var right;
+        if (!S.date) right = '<p class="text-slate-500 mt-1">← Pick a date to see the free times.</p>';
+        else {
+          var sl = slotsFor(S.date);
+          var groups = [['Morning', sl.filter(function (t) { return t < '12:00'; })], ['Afternoon', sl.filter(function (t) { return t >= '12:00'; })]].filter(function (g) { return g[1].length; });
+          right = '<h3 class="font-bold text-slate-800 mb-2">' + nice(S.date) + '</h3>' + groups.map(function (g) {
+            return '<div class="part">' + g[0] + '</div><div class="slotgrid">' + g[1].map(function (t) {
+              return '<button type="button" class="slot" data-time="' + t + '" aria-pressed="' + (S.time === t) + '">' + ampm(t) + '</button>';
+            }).join('') + '</div>';
+          }).join('');
+        }
+        var late = b.late ? '<div class="warn mt-4">Your current appointment is less than 24 hours away – you can still move it, but please choose carefully.</div>' : '';
+        card.innerHTML =
+          '<div class="current"><span class="text-slate-500">Current appointment</span><br><b>' + esc(whenText(b.appt_date, b.appt_time)) + '</b> · ref ' + esc(b.ref) + '</div>' + late +
+          '<h2 class="mt-6">Choose a new date and time</h2>' +
+          '<div class="when"><div class="cal"><div class="cal-h">' +
+          '<button type="button" class="nav" data-month="-1" ' + (prevOk ? '' : 'disabled') + ' aria-label="Previous month">‹</button><b>' + label + '</b>' +
+          '<button type="button" class="nav" data-month="1" ' + (nextOk ? '' : 'disabled') + ' aria-label="Next month">›</button></div>' +
+          '<div class="grid">' + ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(function (x) { return '<div class="dow">' + x + '</div>'; }).join('') + cells.join('') + '</div></div>' +
+          '<div class="slots">' + right + '</div></div>' +
+          (S.date && S.time ? '<div class="newtime mt-6"><span class="text-slate-500">New appointment</span><br><b>' + esc(whenText(S.date, S.time)) + '</b></div>' : '') +
+          '<p class="mt-3 text-sm font-semibold" style="color:#b42318" role="alert">' + esc(S.error) + '</p>' +
+          '<div class="mt-4 flex flex-col gap-3 sm:flex-row">' +
+          '<button type="button" id="c-btn" class="btn-primary" ' + (S.date && S.time && !S.busy ? '' : 'disabled') + '>' + (S.busy ? 'Saving…' : 'Confirm new time') + '</button>' +
+          '<a class="btn-outline" href="index.html">Keep my current time</a></div>' +
+          '<p class="mt-5 text-sm text-slate-500">Need to cancel instead? <a class="underline" href="cancel.html' + qs + '">Cancel my appointment</a></p>';
+      }
+
+      card.addEventListener('click', async function (e) {
+        var el = e.target.closest('button'); if (!el || el.disabled) return;
+        if (el.dataset.month) {
+          var p = S.month.split('-').map(Number), d = new Date(Date.UTC(p[0], p[1] - 1 + Number(el.dataset.month), 1));
+          S.month = d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1); render(); return;
+        }
+        if (el.dataset.date) {
+          S.date = el.dataset.date; S.time = null; S.error = ''; render();
+          if (window.innerWidth < 760) { var s = card.querySelector('.slots'); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+          return;
+        }
+        if (el.dataset.time) { S.time = el.dataset.time; S.error = ''; render(); return; }
+        if (el.id === 'c-btn') {
+          S.busy = true; S.error = ''; render();
+          try {
+            await rpc('reschedule_booking_by_patient', { p_ref: ref, p_token: token, p_date: S.date, p_time: S.time });
+            var newWhen = whenText(S.date, S.time), oldWhen = whenText(S.b.appt_date, S.b.appt_time);
+            message('Your appointment has been changed', 'We\'ve emailed you a confirmation with a new calendar invite.',
+              '<div class="newtime"><span class="text-slate-500">New appointment</span><br><b>' + esc(newWhen) + '</b> · ref ' + esc(S.b.ref) + '</div>' +
+              '<p class="mt-4 text-slate-600">Previously ' + esc(oldWhen) + ' – that time has been released.</p>' +
+              '<p class="mt-4">Prime Life Diagnostics, 105 Scrooby Road, Bircotes, Doncaster, DN11 8JN</p>' +
+              '<div class="mt-5 flex flex-col gap-3 sm:flex-row"><a class="btn-primary" href="index.html">Back to Home</a><a class="btn-outline" href="location.html">How to find us</a></div>');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          } catch (err) {
+            S.busy = false; S.error = err.message;
+            if (/just been booked/i.test(err.message)) { try { await loadTaken(); S.time = null; } catch (x) {} }
+            render();
+          }
+        }
+      });
+
+      async function start() {
+        if (!ref || token.length !== 48) {
+          return message('This link isn\'t complete', 'Please use the "Change appointment" button in your booking email, or call us.',
+            '<p>If you copied the link, make sure you copied all of it. You can also call us on <a class="underline" href="tel:01302203565">01302 203565</a>.</p>');
+        }
+        try {
+          var b = await rpc('get_booking_for_cancel', { p_ref: ref, p_token: token });
+          if (!b || !b.found) {
+            return message('We couldn\'t find that booking', 'The link may be incomplete or out of date.',
+              '<p>Please use the button in your most recent booking email, or call us on <a class="underline" href="tel:01302203565">01302 203565</a>.</p>');
+          }
+          if (b.state === 'already_cancelled') {
+            return message('This appointment was cancelled', 'Booking ' + b.ref + ' is cancelled, so it can\'t be moved.',
+              '<p>You\'re welcome to make a new booking.</p><div class="mt-5"><a class="btn-primary" href="appointment.html">Book a new appointment</a></div>');
+          }
+          if (b.state === 'past') {
+            return message('This appointment has passed', 'It\'s too late to change booking ' + b.ref + ' online.',
+              '<p>Please call us on <a class="underline" href="tel:01302203565">01302 203565</a> or <a class="underline" href="appointment.html">make a new booking</a>.</p>');
+          }
+          if (b.mode === 'home') {
+            return message('Home collection times are arranged by the nurse', 'The nurse agrees the visit time with you by phone.',
+              '<p>To change it, just let the nurse know when they call, or ring us on <a class="underline" href="tel:01302203565">01302 203565</a>.</p>' +
+              '<p class="mt-4 text-sm text-slate-500">Need to cancel instead? <a class="underline" href="cancel.html' + qs + '">Cancel my booking</a></p>');
+          }
+          if (!b.can_reschedule) {
+            return message('Please call us to change this booking', b.reschedule_limit_reached ? 'This booking has already been changed online a few times.' : 'Booking ' + b.ref + ' can\'t be changed online.',
+              '<p>Call us on <a class="underline" href="tel:01302203565">01302 203565</a> and we\'ll help.</p>');
+          }
+          S.b = b;
+          S.cfg = await rpc('get_booking_config');
+          await loadTaken();
+          S.month = today().slice(0, 7);
+          title.textContent = 'Change your appointment';
+          lead.textContent = 'Hi ' + b.first_name + ', pick a new date and time below – only free times are shown.';
+          render();
+        } catch (err) {
+          message('Something went wrong', 'We couldn\'t load your booking just now.',
+            '<p>' + esc(err.message) + '</p><p class="mt-3">Please try again in a moment, or call us on <a class="underline" href="tel:01302203565">01302 203565</a>.</p>');
+        }
+      }
+      start();
+    })();
+
+    /* Icons and mobile menu (same behaviour as index.html) */
+    if (window.feather) { feather.replace(); }
+    var menuBtn = document.getElementById('menu-btn');
+    var closeMenu = document.getElementById('close-menu');
+    var mobileMenu = document.getElementById('mobile-menu');
+    menuBtn.addEventListener('click', function () { mobileMenu.classList.remove('hidden'); });
+    closeMenu.addEventListener('click', function () { mobileMenu.classList.add('hidden'); });
+    document.querySelectorAll('#mobile-menu a').forEach(function (link) {
+      link.addEventListener('click', function () { mobileMenu.classList.add('hidden'); });
+    });
+    document.getElementById('current-year').textContent = new Date().getFullYear();
+  </script>
+
+<!-- Promo banner removed: keep the fixed navigation at the top and space the page below it -->
+<style>.main-nav{top:0 !important}</style>
+<script>
+(function () {
+    function fitNav() {
+        var nav = document.querySelector('.main-nav');
+        if (nav && getComputedStyle(nav).position === 'fixed') {
+            document.body.style.paddingTop = nav.offsetHeight + 'px';
+        }
+    }
+    fitNav();
+    window.addEventListener('load', fitNav);
+    window.addEventListener('resize', fitNav);
+})();
+</script>
+</body>
+</html>

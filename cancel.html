@@ -176,7 +176,7 @@
       <div class="notice mt-6">
         <p class="font-bold text-slate-900">Want to change the time instead?</p>
         <p class="mt-1 text-sm">
-          Call us on <a class="font-semibold underline" style="color:var(--blue)" href="tel:01302203565">01302 203565</a> and we'll move it for you,
+          Use the <b>Change appointment</b> button in your booking email, or call us on <a class="font-semibold underline" style="color:var(--blue)" href="tel:01302203565">01302 203565</a> and we'll move it for you,
           or see our <a class="font-semibold underline" style="color:var(--blue)" href="booking-cancellation-policy.html">Booking &amp; Cancellation Policy</a>.
         </p>
       </div>
@@ -339,7 +339,8 @@
           warn = '<div class="info mt-5">You paid online. Once you cancel, we\'ll be in touch about your refund in line with our ' +
                  '<a class="underline" href="booking-cancellation-policy.html">cancellation policy</a>.</div>';
         }
-        card.innerHTML = '<h2>Your booking</h2>' + summary(b) + warn +
+        var change = b.can_reschedule ? '<div class="info mt-5"><b>Would a different time work?</b> You can <a class="underline font-semibold" href="reschedule.html?ref=' + encodeURIComponent(ref) + '&t=' + encodeURIComponent(token) + '">move your appointment</a> to another free slot instead of cancelling.</div>' : '';
+        card.innerHTML = '<h2>Your booking</h2>' + summary(b) + change + warn +
           '<form id="c-form" class="mt-6">' +
           '<label for="c-reason" class="block font-semibold text-slate-800">Reason for cancelling <span class="font-normal text-slate-500">(optional)</span></label>' +
           '<textarea id="c-reason" maxlength="500" rows="3" class="mt-2 w-full rounded-lg border border-slate-300 p-3" placeholder="e.g. I can\'t make that time"></textarea>' +
