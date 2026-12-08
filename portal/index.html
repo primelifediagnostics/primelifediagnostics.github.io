@@ -230,6 +230,8 @@ td input.num{width:80px}
 
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(30px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-weight:600;font-size:14px;opacity:0;transition:.25s;z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.2)}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast{pointer-events:none;max-width:calc(100vw - 32px)}   /* a faded-out message must never block taps underneath it */
+@media (max-width:700px){.toast{bottom:calc(84px + env(safe-area-inset-bottom))}}   /* show messages above the bottom tab bar */
 .modal-bg{position:fixed;inset:0;background:rgba(30,36,64,.45);backdrop-filter:blur(3px);display:grid;place-items:center;z-index:40;padding:20px}
 .modal{background:#fff;border-radius:22px;padding:28px;width:100%;max-width:460px;box-shadow:0 30px 80px rgba(0,0,0,.2)}
 .modal h3{font-size:19px}
