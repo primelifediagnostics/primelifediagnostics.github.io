@@ -1,0 +1,7 @@
+{
+  "name": "primelifediagnostics-site",
+  "private": true,
+  "scripts": {
+    "build:css": "npx tailwindcss@3.4.17 -i src/tailwind.css -o assets/tailwind.css --minify"
+  }
+}
