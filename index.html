@@ -442,6 +442,14 @@ nav {
 .new-price{color:#1769aa;font-weight:700;white-space:nowrap}
 </style>
   <link rel="stylesheet" href="/assets/tailwind.css">
+  <style>
+    /* Keep the desktop menu on one line on smaller laptop screens */
+    .desktop-links a { white-space: nowrap; }
+    @media (min-width: 1024px) and (max-width: 1279px) {
+      .desktop-links { gap: 1rem; }
+      .desktop-links .nav-how-it-works { display: none; }
+    }
+  </style>
 </head>
 
 
@@ -485,7 +493,7 @@ nav {
 
             <!-- Desktop navigation -->
 
-            <div class="hidden lg:flex items-center gap-7">
+            <div class="desktop-links hidden lg:flex items-center gap-7">
 
                 <a href="bloodtestspanels.html"
                    class="text-sm text-gray-600 hover:text-blue-700">
@@ -493,7 +501,7 @@ nav {
                 </a>
 
                 <a href="#how-it-works"
-                   class="text-sm text-gray-600 hover:text-blue-700">
+                   class="nav-how-it-works text-sm text-gray-600 hover:text-blue-700">
                     How It Works
                 </a>
 
@@ -2061,7 +2069,12 @@ nav {
                         Blood Tests
                     </a>
 
-                    <a href="panels.html"
+                    <a href="private-blood-tests-doncaster.html"
+                       class="block text-gray-400 hover:text-white">
+                        Doncaster Clinic
+                    </a>
+
+                    <a href="bloodtestspanels.html"
                        class="block text-gray-400 hover:text-white">
                         Health Checks
                     </a>
