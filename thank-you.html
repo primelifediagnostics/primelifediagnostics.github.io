@@ -318,9 +318,13 @@
       //   in-clinic account -> https://primelifediagnostics.co.uk/thank-you.html?type=clinic
       //   home account      -> https://primelifediagnostics.co.uk/thank-you.html?type=home
       var type = 'clinic';
+      var ref = '';
+      var value = 0;
       try {
-        var q = new URLSearchParams(window.location.search).get('type');
-        if (q === 'home') { type = 'home'; }
+        var params = new URLSearchParams(window.location.search);
+        if (params.get('type') === 'home') { type = 'home'; }
+        ref = (params.get('ref') || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 20);
+        value = parseFloat(params.get('value')) || 0;
       } catch (e) { /* default to clinic */ }
 
       if (type === 'home') {
@@ -328,19 +332,24 @@
         document.getElementById('steps-home').hidden = false;
       }
 
-      // Record the booking once per browser session, so refreshing this page does not double count.
+      // Record each booking once, so refreshing this page does not double count
+      // (keyed on the booking reference, so a second real booking still counts).
       // Only runs if the visitor has accepted cookies (pldWhenTracking waits for that).
       function fire() {
-        var key = 'pld_booking_complete_sent';
+        var key = 'pld_booking_complete_sent_' + (ref || 'noref');
         try {
-          if (window.sessionStorage.getItem(key)) { return; }
-          window.sessionStorage.setItem(key, '1');
+          if (window.localStorage.getItem(key)) { return; }
+          window.localStorage.setItem(key, '1');
         } catch (e) { /* if storage is blocked, fire anyway */ }
         if (typeof window.pldTrack === 'function') {
-          window.pldTrack('booking_complete', {
+          var data = {
             booking_type: type,
-            page_path: window.location.pathname
-          });
+            page_path: window.location.pathname,
+            currency: 'GBP',
+            value: value
+          };
+          if (ref) { data.transaction_id = ref; data.booking_ref = ref; }
+          window.pldTrack('booking_complete', data);
         }
       }
 
