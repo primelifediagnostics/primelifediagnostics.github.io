@@ -829,9 +829,21 @@ function confirmBox(msg){return new Promise(res=>{window._cb=v=>{closeModal();re
 function inviteText(p){const url=SITE_URL;return `Hello ${p.name.split(" ")[0]}, your Prime Life Diagnostics results will be available in our secure patient portal.\n\n1. Go to ${url}\n2. Choose "Create account"\n3. Use this email address: ${p.email}\n4. Click the link in the confirmation email, then sign in.\n\nAny questions, call us on ${CLINIC_PHONE}.`}
 function inviteModal(pid){const p=db.patients.find(x=>x.id===pid);
   if(!p.email) return toast("Add an email address for this patient first (Edit details).");
-  modal(`<h3>Invite ${esc(p.name)} to the portal</h3><p class="small muted">Send this by text, WhatsApp or email. The patient must sign up with <b>${esc(p.email)}</b> so their account links to this record automatically.</p>
-   <textarea class="inp" id="invTxt" rows="9" readonly>${esc(inviteText(p))}</textarea>
-   <div class="row" style="margin-top:12px"><button class="btn ghost" onclick="closeModal()">Close</button><button class="btn right" onclick="navigator.clipboard.writeText($('invTxt').value).then(()=>toast('Copied.'),()=>toast('Select the text and copy it.'))">Copy message</button></div>`)}
+  modal(`<h3>Invite ${esc(p.name)} to the portal</h3>
+   <p>We'll email <b>${esc(p.email)}</b> a personal <b>Set up your results portal</b> link. They just choose a password and they're in – their account links to this record automatically.</p>
+   <p class="small muted">The link works once and lasts 90 days. Sending again replaces any earlier link.</p>
+   <div class="row" style="margin-top:12px"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn right" onclick="sendInvite('${p.id}')">Email set-up link</button></div>
+   <details style="margin-top:14px"><summary class="small muted" style="cursor:pointer">Or copy a message to send by text or WhatsApp</summary>
+   <textarea class="inp" id="invTxt" rows="8" readonly style="margin-top:8px">${esc(inviteText(p))}</textarea>
+   <div class="row" style="margin-top:8px"><button class="btn ghost right" onclick="navigator.clipboard.writeText($('invTxt').value).then(()=>toast('Copied.'),()=>toast('Select the text and copy it.'))">Copy message</button></div></details>`)}
+async function sendInvite(pid){
+  await guard(async()=>{
+    const {data:{session}}=await sb.auth.getSession(); if(!session) throw new Error("Please sign in again.");
+    const r=await fetch(`${CFG.supabaseUrl}/functions/v1/portal-setup`,{method:"POST",headers:{"Content-Type":"application/json",apikey:CFG.supabaseKey,Authorization:"Bearer "+session.access_token},body:JSON.stringify({action:"invite",patient_id:pid})});
+    const d=await r.json().catch(()=>({})); if(!r.ok||!d.ok) throw new Error(d.error||"Couldn't send the invitation");
+    closeModal(); toast("Set-up link emailed to "+d.email);
+  },"Sending…");
+}
 function patientForm(p={}){return `
   <div class="field"><label>Full name</label><input class="inp" id="npName" value="${esc(p.name||"")}" placeholder="e.g. Emma Wilson"></div>
   <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px"><div class="field"><label>Date of birth</label><input class="inp" id="npDob" value="${esc(p.dob&&p.dob!=="–"?p.dob:"")}" placeholder="DD/MM/YYYY"></div>
