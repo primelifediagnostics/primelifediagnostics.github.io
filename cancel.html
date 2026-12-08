@@ -330,8 +330,13 @@
       function showForm(b) {
         title.textContent = 'Cancel your appointment';
         lead.textContent = 'Hi ' + b.first_name + ', please check the details below before cancelling.';
-        var warn = '';
-        if (b.late) {
+        var warn = '', homeFee = Number(b.home_fee) || 0;
+        if (b.mode === 'home' && homeFee) {
+          warn = '<div class="warn mt-5"><b>Please note: the ' + money(homeFee) + ' home visit fee is non-refundable.</b> ' +
+                 'If you cancel, the home visit fee will still be charged' + (b.paid ? '. We\'ll be in touch about refunding the rest of your payment (' + money(Math.max(0, b.total - homeFee)) + ')' : '') +
+                 ', in line with our <a class="underline" href="booking-cancellation-policy.html">cancellation policy</a>.' +
+                 '<label class="mt-3 flex gap-2 items-start font-semibold"><input type="checkbox" id="c-ack" class="mt-1"> I understand the ' + money(homeFee) + ' home visit fee is non-refundable.</label></div>';
+        } else if (b.late) {
           warn = '<div class="warn mt-5"><b>Your appointment is less than 24 hours away.</b> You can still cancel, but our ' +
                  '<a class="underline" href="booking-cancellation-policy.html">cancellation policy</a> applies to late cancellations' +
                  (b.paid ? ' and the refund will be looked at case by case.' : '.') + '</div>';
@@ -351,6 +356,8 @@
         document.getElementById('c-form').addEventListener('submit', async function (e) {
           e.preventDefault();
           var btn = document.getElementById('c-btn');
+          var ack = document.getElementById('c-ack');
+          if (ack && !ack.checked) { document.getElementById('c-err').textContent = 'Please tick the box to confirm you understand the home visit fee is non-refundable.'; return; }
           btn.disabled = true; btn.textContent = 'Cancelling…';
           document.getElementById('c-err').textContent = '';
           try {
@@ -358,7 +365,7 @@
             message('Your appointment has been cancelled',
               'Thanks for letting us know. We\'ve emailed you a confirmation.',
               '<h2>Cancelled</h2>' + summary(b) +
-              (b.paid ? '<div class="info mt-5">As you paid online, we\'ll be in touch about your refund.</div>' : '') +
+              (b.paid ? '<div class="info mt-5">' + (b.mode === 'home' && homeFee ? 'The ' + money(homeFee) + ' home visit fee is non-refundable. We\'ll be in touch about refunding the remaining ' + money(Math.max(0, b.total - homeFee)) + '.' : 'As you paid online, we\'ll be in touch about your refund.') + '</div>' : '') +
               '<p class="mt-5">Want to come in another time? You can book a new appointment at any time.</p>' + rebook);
             window.scrollTo({ top: 0, behavior: 'smooth' });
           } catch (err) {
@@ -386,6 +393,12 @@
           if (b.state === 'past') {
             return message('This appointment has passed', 'It\'s too late to cancel booking ' + b.ref + ' online.',
               '<p>If you have any questions, please call us on <a class="underline" href="tel:01302203565">01302 203565</a> or reply to your booking email.</p>' + rebook);
+          }
+          if (b.state === 'home_too_late') {
+            return message('This home visit can\'t be cancelled online', 'Home visits can\'t be cancelled within 24 hours of the visit.',
+              '<h2>Booking details</h2>' + summary(b) +
+              '<p class="mt-5">Please call us on <a class="underline" href="tel:01302203565">01302 203565</a> as soon as possible. ' +
+              'As your visit is less than 24 hours away, the home visit fee and test costs may not be refundable – see our <a class="underline" href="booking-cancellation-policy.html">cancellation policy</a>.</p>');
           }
           if (b.state !== 'ok') {
             return message('Please call us to cancel', 'Booking ' + b.ref + ' can\'t be cancelled online.',
