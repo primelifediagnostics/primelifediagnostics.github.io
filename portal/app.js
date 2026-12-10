@@ -837,7 +837,7 @@ function cPatient(V){
   V.innerHTML=`<button class="back" onclick="go('patients')">← Patients</button>
   <div class="top"><div><h1>${esc(p.name)}</h1><p class="sub">${p.no} · DOB ${p.dob}${p.sex?" · "+(p.sex==="F"?"Female":"Male"):""} · ${esc(p.email||"no email")} · ${esc(p.phone||"no mobile")}</p>
      <div style="margin-top:8px">${p.user_id?'<span class="chip green">Portal account active</span>':'<span class="chip amber">Not signed up to the portal yet</span>'}</div></div>
-   <div class="row"><button class="btn ghost" onclick="editPatientModal('${p.id}')">Edit details</button>${p.user_id?"":`<button class="btn ghost" onclick="inviteModal('${p.id}')">Invite to portal</button>`}<button class="btn" onclick="up={step:1,pid:'${p.id}',file:null,markers:[],meta:{}};go('upload',{navParent:'upload'})">${ICON.up} Upload report</button></div></div>
+   <div class="row"><button class="btn ghost" onclick="editPatientModal('${p.id}')">Edit details</button><button class="btn ghost" style="color:var(--red);border-color:#f3c9c6" onclick="deletePatientModal('${p.id}')">Delete patient</button>${p.user_id?"":`<button class="btn ghost" onclick="inviteModal('${p.id}')">Invite to portal</button>`}<button class="btn" onclick="up={step:1,pid:'${p.id}',file:null,markers:[],meta:{}};go('upload',{navParent:'upload'})">${ICON.up} Upload report</button></div></div>
   <div class="card"><h3>Reports</h3>${p.reports.length?`<table class="stack-tbl"><tr><th>Test</th><th>Sample date</th><th>Status</th><th>Flags</th></tr>${p.reports.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(r=>`<tr class="click" onclick="go('review',{pid:'${p.id}',rid:'${r.id}',navParent:'patients'})"><td><b>${esc(r.title)}</b><div class="small muted">Specimen ${esc(r.ref||"–")}</div></td><td data-l="Sample date">${dt(r.date)}</td><td>${r.status==="released"?'<span class="chip green">Released to patient</span>':'<span class="chip amber">Awaiting review</span>'}</td><td>${flagChips(counts(r.markers))}</td></tr>`).join("")}</table>`:'<p class="muted">No reports yet. Upload an Inuvi PDF to add one.</p>'}</div>
   <div class="card" style="margin-top:18px"><h3>Documents</h3>${p.docs.length?p.docs.map(d=>`<div class="doc-row">${fileIcon(d.name)}<div><b>${esc(d.name)}</b><div class="small muted">${dt(d.date)} · ${d.size} · ${esc(d.by)}${d.kind==="lab_report"?" · Lab report":d.kind==="letter"?" · Doctor's letter":""}</div></div><div class="right row"><button class="btn ghost" onclick="openViewer('${d.file}')">Open</button>${d.kind==="other"?`<button class="btn ghost" style="color:var(--red)" onclick="removeDoc('${p.id}','${d.docId}')">Remove</button>`:""}</div></div>`).join(""):'<p class="muted">None.</p>'}
    <div style="margin-top:12px"><label class="btn ghost" style="display:inline-flex">+ Upload documents for patient<input type="file" accept=".pdf,.docx" multiple hidden onchange="addDoc('${p.id}',this)"></label>
@@ -999,6 +999,37 @@ async function renameReport(){const {p,r}=curReport();const t=($("rnTitle").valu
   await guard(async()=>{must(await sb.from("reports").update({title:t}).eq("id",r.id),"Couldn't rename report");
     audit("renamed_report",{patient_id:p.id,report_id:r.id,details:{from:r.title,to:t}});
     closeModal(); await reloadPatient(p.id); toast("Test name updated."); render()},"Saving…")}
+/* ---------- delete a whole patient record (staff) ---------- */
+function deletePatientModal(pid){
+  const p=db.patients.find(x=>x.id===pid); if(!p) return;
+  const rel=p.reports.filter(r=>r.status==="released").length, nDocs=p.docs.length;
+  modal(`<h3 style="color:var(--red)">Delete ${esc(p.name)}?</h3>
+   <p>Are you sure you want to permanently delete this patient (<b>${esc(p.no)}</b>${p.dob&&p.dob!=="–"?`, born ${esc(p.dob)}`:""})?</p>
+   <div style="background:var(--red-soft);border:1px solid #f3c9c6;border-radius:12px;padding:12px 14px;margin:10px 0">
+     <p class="small" style="margin:0 0 6px"><b>This will also permanently delete:</b></p>
+     <ul class="small" style="margin:0;padding-left:18px">
+       <li>${p.reports.length} report${p.reports.length===1?"":"s"} and all their results${rel?` (${rel} already released to the patient)`:""}</li>
+       <li>${nDocs} document${nDocs===1?"":"s"} – lab PDFs and doctor's letters</li>
+       ${p.user_id?`<li>The patient will no longer see any results in their portal (their login stays, but will be empty)</li>`:""}
+     </ul>
+     <p class="small" style="margin:8px 0 0">Their online bookings are kept, but won't be linked to a patient record. <b>This can't be undone.</b></p>
+   </div>
+   ${rel?`<p class="small" style="color:#a86a05;margin:0 0 10px">⚠️ This patient has released results. Clinical records normally need to be kept for 8 years – only delete if the record was made by mistake, is a duplicate, or you have another lawful reason.</p>`:""}
+   <div class="field"><label>Type DELETE to confirm</label><input class="inp" id="delPatConfirm" autocomplete="off"></div>
+   <div class="row"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn right" style="background:var(--red)" onclick="deletePatient('${p.id}')">Delete patient permanently</button></div>`);
+  setTimeout(()=>{const el=$("delPatConfirm");if(el)el.focus()},50);
+}
+async function deletePatient(pid){
+  if($("delPatConfirm").value.trim().toUpperCase()!=="DELETE") return toast("Please type DELETE to confirm.");
+  const p=db.patients.find(x=>x.id===pid); if(!p) return;
+  await guard(async()=>{
+    const docs=must(await sb.from("documents").select("storage_path").eq("patient_id",pid),"Deleting patient")||[];
+    if(docs.length){const {error}=await sb.storage.from(BUCKET).remove(docs.map(d=>d.storage_path));if(error)throw new Error("Couldn't remove the patient's files: "+error.message)}
+    must(await sb.from("patients").delete().eq("id",pid),"Deleting patient");   // reports, results and documents go with it
+    audit("deleted_patient",{details:{patient_no:p.no,reports:p.reports.length,documents:docs.length,had_portal_login:!!p.user_id}});
+    db.patients=db.patients.filter(x=>x.id!==pid); closeModal(); toast("Patient deleted."); go("patients");
+  },"Deleting…");
+}
 async function deleteReport(pid,rid){
   const p=db.patients.find(x=>x.id===pid), r=p&&p.reports.find(x=>x.id===rid); if(!r) return;
   const rel=r.status==="released";
