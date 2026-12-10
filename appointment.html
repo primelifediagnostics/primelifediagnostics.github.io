@@ -531,6 +531,7 @@
 </style>
 
   <link rel="stylesheet" href="/assets/tailwind.css">
+    <script src="/festive-offer.js" defer></script>
 </head>
 
 <body>
@@ -749,7 +750,7 @@
                 <details class="faq-item">
                     <summary>Can I have my blood test at home?</summary>
                     <div class="faq-answer">
-                        Yes. We offer nationwide home blood collection. The current home collection fee is +£59, in addition to the cost of your chosen blood test.
+                        Yes. We offer nationwide home blood collection. The current home collection fee is +£59, in addition to the cost of your chosen blood test. <strong>Festive offer:</strong> home visits in South Yorkshire are currently free of charge – choose "Home visit – free of charge" when you book, and you only pay for your tests.
                     </div>
                 </details>
 
@@ -1036,6 +1037,16 @@
 #pldb .opt small{display:block;color:var(--muted);font-size:14px}
 #pldb .opt .tag{display:inline-block;margin-top:10px;font-size:12.5px;font-weight:600;color:var(--blue);background:#fff;border:1px solid #cfe3f3;border-radius:999px;padding:2px 10px}
 #pldb .opt svg{width:28px;height:28px;color:var(--blue);margin-bottom:8px}
+#pldb .festive-opt{margin-bottom:14px;border-color:#f5c542;background:linear-gradient(135deg,#fff8e6 0%,#fff 60%);position:relative;box-shadow:0 6px 18px rgba(185,28,28,.10)}
+#pldb .festive-opt:hover{border-color:#e0a800}
+#pldb .festive-opt[aria-pressed="true"]{border-color:#b91c1c;background:linear-gradient(135deg,#fff1f1 0%,#fff 60%)}
+#pldb .festive-badge{display:inline-block;background:#b91c1c;color:#fff;font-weight:800;font-size:12px;letter-spacing:1px;text-transform:uppercase;border-radius:999px;padding:4px 12px;margin-bottom:10px}
+#pldb .festive-row{display:flex;gap:14px;align-items:flex-start}
+#pldb .festive-opt svg{color:#b91c1c;flex-shrink:0}
+#pldb .festive-opt b{color:#7f1d1d}
+#pldb .opt .festive-tag{color:#b91c1c;border-color:#f3c7c7}
+#pldb .festive-line span:last-child{color:#15803d;font-weight:700}
+#pldb .festive-line s{color:#94a3b8;font-weight:400;margin-right:4px}
 #pldb .search{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:10px;margin-bottom:12px;background:#fafcfe}
 #pldb .cat-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
 #pldb .cat-chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:13.5px;cursor:pointer}
@@ -1175,7 +1186,7 @@ const londonNow = () => {
 };
 
 const DEMO_CONFIG = {
-  settings:{slot_minutes:30,min_notice_hours:2,max_days_ahead:60,home_visit_fee:59,home_visits_enabled:true,home_visit_days_notice:1,online_payments_enabled:true},
+  settings:{slot_minutes:30,min_notice_hours:2,max_days_ahead:60,home_visit_fee:59,home_visits_enabled:true,home_visit_days_notice:1,online_payments_enabled:true,festive_home_free:true,festive_home_until:null},
   hours:[{weekday:0,is_open:true,open_time:"09:00",close_time:"13:00"},{weekday:1,is_open:false,open_time:"09:00",close_time:"19:00"},{weekday:2,is_open:true,open_time:"09:00",close_time:"19:00"},{weekday:3,is_open:false,open_time:"09:00",close_time:"19:00"},{weekday:4,is_open:true,open_time:"09:00",close_time:"19:00"},{weekday:5,is_open:true,open_time:"09:00",close_time:"19:00"},{weekday:6,is_open:false,open_time:"09:00",close_time:"13:00"}],
   blocked:["2026-12-25","2026-12-26","2026-12-28","2027-01-01"],
   services:[
@@ -1300,7 +1311,13 @@ const ampm = t => { const [h,m]=t.split(":").map(Number); return `${((h+11)%12)+
 const WINDOWS = {morning:"Morning (8am – 12pm)",afternoon:"Afternoon (12pm – 5pm)",evening:"Evening (5pm – 8pm)"};
 
 const selected = () => S.cfg.services.filter(s=>S.tests.has(s.id));
-function payOnline(){ return S.mode==="home" || (S.cfg.settings.online_payments_enabled && S.d.pay==="online"); }
+/* Festive offer: free home visit for South Yorkshire postcodes (S and DN1–DN12 areas) */
+function isHome(){ return S.mode==="home" || S.mode==="festive"; }
+function apiMode(){ return isHome() ? "home" : S.mode; }
+function festiveOn(){ const st=S.cfg.settings; return !!(st.festive_home_free && st.home_visits_enabled && st.online_payments_enabled && (!st.festive_home_until || today()<=st.festive_home_until)); }
+const SY_OUTWARD = /^(S([1-9]|1[0-4]|17|20|2[56]|3[56]|6[0-6]|7[0-5])|DN([1-9]|1[0-2]))$/;
+function southYorkshire(pc){ const c=String(pc||"").toUpperCase().replace(/\s+/g,""); return c.length>3 && SY_OUTWARD.test(c.slice(0,-3)); }
+function payOnline(){ return isHome() || (S.cfg.settings.online_payments_enabled && S.d.pay==="online"); }
 function codeValid(){
   return !!S.promo;
 }
@@ -1334,7 +1351,7 @@ function slotsFor(date){
 }
 function dayOk(date){
   if(date<today() || date>lastDay() || S.cfg.blocked.includes(date)) return false;
-  if(S.mode==="home"){
+  if(isHome()){
     const h=hoursFor(date);
     return date >= addDays(today(), S.cfg.settings.home_visit_days_notice) && !!(h && h.is_open);
   }
@@ -1350,8 +1367,8 @@ async function loadTaken(){
 /* ------------------------------------------------------------------ */
 function renderSteps(){
   let n=0;
-  $("#steps").innerHTML = STEPS.map(([k,l],i)=>{ if(k==="when"&&S.mode==="home") return ""; n++;
-    if(k==="review"&&(S.mode==="home"||S.d.pay==="online")) l="Confirm & pay";
+  $("#steps").innerHTML = STEPS.map(([k,l],i)=>{ if(k==="when"&&isHome()) return ""; n++;
+    if(k==="review"&&(isHome()||S.d.pay==="online")) l="Confirm & pay";
     return `<li class="${i<S.step?"done":i===S.step?"on":""}" ${i===S.step?'aria-current="step"':""}><span>${n}. ${l}</span></li>`; }).join("");
 }
 function renderSummary(){
@@ -1359,13 +1376,14 @@ function renderSummary(){
   if(!S.cfg){ el.innerHTML=""; return; }
   const t=totals(), sel=selected();
   let meta="";
-  if(S.mode) meta += `<div>📍 <span>${S.mode==="clinic"?"In clinic – Bircotes, Doncaster":"Home collection"}</span></div>`;
-  if(S.mode==="home") meta += `<div>📞 <span>A nurse will call you to arrange the date and time</span></div>`;
+  if(S.mode) meta += `<div>📍 <span>${S.mode==="clinic"?"In clinic – Bircotes, Doncaster":S.mode==="festive"?"FREE festive home visit – South Yorkshire":"Home collection"}</span></div>`;
+  if(isHome()) meta += `<div>📞 <span>${S.mode==="festive"?"We'll call you to arrange the date and time":"A nurse will call you to arrange the date and time"}</span></div>`;
   if(S.date) meta += `<div>📅 <span>${nice(S.date)}${S.time?` at ${ampm(S.time)}`:""}${S.win?`<br>${WINDOWS[S.win]}`:""}</span></div>`;
   el.innerHTML = `<h3>Your booking</h3>
     ${meta?`<div class="meta">${meta}</div>`:""}
     ${sel.length? sel.map(s=>`<div class="line"><span>${esc(s.name)}</span><span>${money(s.price)}</span></div>`).join("") : `<p class="nothing">No tests selected yet.</p>`}
     ${t.fee?`<div class="line"><span>Home collection</span><span>${money(t.fee)}</span></div>`:""}
+    ${S.mode==="festive"?`<div class="line festive-line"><span>🎄 Home visit (festive offer)</span><span><s>${money(S.cfg.settings.home_visit_fee)}</s> FREE</span></div>`:""}
     ${t.disc?`<div class="line disc"><span>Promo ${esc(S.promo.code)} (${Number(S.promo.percent)}% off)</span><span>−${money(t.disc)}</span></div>`:""}
     <div class="line tot"><span>Total</span><span>${money(t.total)}</span></div>
     <div class="trust"><div>🩺 Results reviewed by our doctors</div><div>🔒 Your details are kept confidential</div><div>☎️ Questions? <a href="tel:01302203565">${CONFIG.PHONE}</a></div></div>`;
@@ -1383,13 +1401,18 @@ const views = {
   mode(){
     const st=S.cfg.settings;
     return `<h2>Where would you like your test?</h2><p class="sub">Same tests, same doctor review – choose what's easiest for you.</p>
+    ${festiveOn()?`<button class="opt festive-opt" data-mode="festive" aria-pressed="${S.mode==="festive"}">
+        <span class="festive-badge">🎄 Festive offer · FREE</span>
+        <span class="festive-row">${ICON_HOME}<span><b>Home visit – free of charge</b>
+        <small>For addresses in South Yorkshire (Doncaster, Sheffield, Rotherham and Barnsley). We come to you at no extra cost – you only pay for your tests.</small></span></span>
+        <span class="tag festive-tag"><s>${money(st.home_visit_fee)}</s> FREE home visit · pay for tests online</span></button>`:""}
     <div class="modes">
       <button class="opt" data-mode="clinic" aria-pressed="${S.mode==="clinic"}">${ICON_CLINIC}<b>In clinic</b>
         <small>${esc(CONFIG.CLINIC_ADDRESS)}. Choose your date and time now.</small>
         ${st.online_payments_enabled?`<span class="tag">Pay online or at the clinic</span>`:""}</button>
-      ${st.home_visits_enabled&&st.online_payments_enabled?`<button class="opt" data-mode="home" aria-pressed="${S.mode==="home"}">${ICON_HOME}<b>Home collection</b>
+      ${st.home_visits_enabled&&st.online_payments_enabled?`<button class="opt" data-mode="home" aria-pressed="${isHome()}">${ICON_HOME}<b>Home collection</b>
         <small>Available nationwide. After you book, a nurse will contact you to arrange a date and time that suits you.</small>
-        <span class="tag">+${money(st.home_visit_fee)} home collection fee · pay online</span></button>`:""}
+        <span class="tag">+${money(st.home_visit_fee)} home collection fee · pay online</span>${festiveOn()?`<small style="margin-top:8px">In South Yorkshire? Choose the free festive home visit above instead.</small>`:""}</button>`:""}
     </div>${actions({next:"Continue",disabled:!S.mode})}`;
   },
   tests(){
@@ -1404,7 +1427,7 @@ const views = {
       <span class="t"><span class="c">${esc(s.category)}</span><span class="n" style="display:block">${esc(s.name)}</span><span class="d">${esc(s.description||"")}</span></span>
       <span class="p">${s.was_price?`<s>${money(s.was_price)}</s>`:""}${money(s.price)}</span></label>`).join("")
       :`<p class="empty">No tests match “${esc(S.q)}”. Try another word or <a href="tel:01302203565">call us</a>.</p>`}</div>
-    ${actions({next:S.mode==="home"?"Continue to your details":"Choose date & time",disabled:!S.tests.size})}`;
+    ${actions({next:isHome()?"Continue to your details":"Choose date & time",disabled:!S.tests.size})}`;
   },
   when(){
     if(!S.month) S.month = (S.date||today()).slice(0,7);
@@ -1449,18 +1472,18 @@ const views = {
       <div class="f"><label for="sex">Sex at birth <em>(for reference ranges)</em></label><select id="sex" name="sex"><option value="">Please choose</option><option value="female" ${d.sex==="female"?"selected":""}>Female</option><option value="male" ${d.sex==="male"?"selected":""}>Male</option></select></div>
       ${f("email","Email",'type="email" autocomplete="email" required',"","Your confirmation is sent here.")}
       ${f("phone","Mobile number",'type="tel" autocomplete="tel" required')}
-      <h3 class="section-t">${S.mode==="home"?"Address for your home visit":"Your address"}</h3>
+      <h3 class="section-t">${isHome()?"Address for your home visit":"Your address"}</h3>
         ${f("address_line1","Address line 1",'autocomplete="address-line1" required',"full")}
         ${f("address_line2","Address line 2 <em>(optional)</em>",'autocomplete="address-line2"',"full")}
         ${f("town","Town or city",'autocomplete="address-level2" required')}
-        ${f("postcode","Postcode",'autocomplete="postal-code" required style="text-transform:uppercase"')}
+        ${f("postcode","Postcode",'autocomplete="postal-code" required style="text-transform:uppercase"',"",S.mode==="festive"?"The free festive home visit is for South Yorkshire postcodes (S and DN1–DN12 areas).":"")}
       <h3 class="section-t">Codes <em style="font-weight:400;color:var(--muted);font-size:14px">(optional)</em></h3>
       <div class="f"><label for="code">Promo code</label><div class="codebox"><input id="code" name="code" value="${esc(d.code)}" autocomplete="off" maxlength="30"><button type="button" class="btn sec small" data-act="promo">Apply</button></div>
         <div class="msg" id="codemsg">${S.promo?`<span class="ok">✓ ${esc(S.promo.code)}: ${Number(S.promo.percent)}% off your tests</span>`:""}</div></div>
       ${f("referral_code","Referral code",'autocomplete="off" maxlength="40" style="text-transform:uppercase"',"","If a service or professional referred you to us, enter the code they gave you.")}
       <div class="f full"><label for="notes">Anything we should know? <em>(optional)</em></label><textarea id="notes" name="notes" maxlength="1000" placeholder="e.g. access instructions, if you're nervous with needles, or a question for the clinic">${esc(d.notes)}</textarea></div>
       <h3 class="section-t">Payment</h3>
-      ${S.mode==="home"?`<div class="f full"><div class="opt" aria-pressed="true" style="cursor:default"><b style="font-size:15px">Pay online by card</b><small>Home collection bookings are paid in full when you book, by secure card payment with Square. A nurse will then contact you to arrange your blood draw.<br>To cancel, contact us by phone, email or WhatsApp. <b>If you cancel within 24 hours of your agreed visit, the ${money(st.home_visit_fee)} home visit fee is non-refundable.</b> See our <a href="booking-cancellation-policy.html" target="_blank" rel="noopener" style="text-decoration:underline">cancellation policy</a>.</small></div></div>`
+      ${isHome()?`<div class="f full"><div class="opt" aria-pressed="true" style="cursor:default"><b style="font-size:15px">Pay online by card</b><small>${S.mode==="festive"?`Your tests are paid when you book, by secure card payment with Square. Your home visit is free. We'll then contact you to arrange your blood draw.<br>To cancel, contact us by phone, email or WhatsApp.`:`Home collection bookings are paid in full when you book, by secure card payment with Square. A nurse will then contact you to arrange your blood draw.<br>To cancel, contact us by phone, email or WhatsApp. <b>If you cancel within 24 hours of your agreed visit, the ${money(st.home_visit_fee)} home visit fee is non-refundable.</b>`} See our <a href="booking-cancellation-policy.html" target="_blank" rel="noopener" style="text-decoration:underline">cancellation policy</a>.</small></div></div>`
       :st.online_payments_enabled?`<div class="f full"><div class="pay">
         <button type="button" class="opt" data-pay="online" aria-pressed="${d.pay==="online"}"><b style="font-size:15px">Pay online now</b><small>Secure card payment with Square</small></button>
         <button type="button" class="opt" data-pay="clinic" aria-pressed="${d.pay==="clinic"}"><b style="font-size:15px">Pay at the clinic</b><small>Pay on the day of your appointment</small></button></div></div>`
@@ -1475,8 +1498,8 @@ const views = {
     const row=(k,v,step)=>`<dt>${k}</dt><dd>${v}${step!=null?`<button class="edit" data-goto="${step}">Change</button>`:""}</dd>`;
     return `<h2>Check and confirm</h2><p class="sub">Please make sure everything is correct.</p>
     <div class="review"><dl>
-      ${row("Appointment", S.mode==="clinic"?`In clinic – ${esc(CONFIG.CLINIC_ADDRESS)}`:"Home collection blood draw", 0)}
-      ${S.mode==="clinic"?row("Date", `${nice(S.date)} at ${ampm(S.time)}`, 2):row("Date &amp; time", "A nurse will contact you to arrange this", null)}
+      ${row("Appointment", S.mode==="clinic"?`In clinic – ${esc(CONFIG.CLINIC_ADDRESS)}`:S.mode==="festive"?"Home visit blood draw – <b>FREE festive offer</b> (South Yorkshire)":"Home collection blood draw", 0)}
+      ${S.mode==="clinic"?row("Date", `${nice(S.date)} at ${ampm(S.time)}`, 2):row("Date &amp; time", S.mode==="festive"?"We'll contact you to arrange this":"A nurse will contact you to arrange this", null)}
       ${row("Tests", selected().map(s=>esc(s.name)).join("<br>"), 1)}
       ${row("Name", esc(d.first_name+" "+d.last_name), 3)}
       ${row("Date of birth", `${esc(d.dob_d.padStart(2,"0"))}/${esc(d.dob_m)}/${esc(d.dob_y)}`, null)}
@@ -1487,6 +1510,7 @@ const views = {
       ${row("Payment", payOnline()?"Online by card (Square) – you'll pay on the next page":"Pay at the clinic", null)}
       ${row("Total", `<b>${money(t.total)}</b>`, null)}
     </dl></div>
+    ${S.mode==="festive"?`<p class="sub" style="margin-top:14px">🎄 Your home visit is free under our festive offer. After payment for your tests, we'll call you to agree a date and time for your blood draw at the address above.</p>`:""}
     ${S.mode==="home"?`<p class="sub" style="margin-top:14px">📞 After payment, a nurse from our home collection service will contact you by phone to agree a date and time for your blood draw at the address above.</p>
     <p class="sub" style="margin-top:8px">⚠️ <b>Please note:</b> to cancel a home visit, contact us by phone, email or WhatsApp. If you cancel within 24 hours of your agreed visit, the ${money(t.fee)} home visit fee is non-refundable (<a href="booking-cancellation-policy.html" target="_blank" rel="noopener" style="text-decoration:underline">cancellation policy</a>).</p>`:""}
     ${S.mode==="clinic"?`<p class="sub" style="margin-top:14px">💧 Tip: drink plenty of water beforehand. If you're having hormone, iron or cholesterol tests, a morning appointment is usually best – we'll email any fasting instructions for your tests.</p>`:""}
@@ -1542,6 +1566,8 @@ function validateDetails(){
   mark("address_line1", d.address_line1.trim().length>0); mark("town", d.town.trim().length>0);
   mark("postcode", /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i.test(d.postcode.trim()));
   if(bad.length){ document.getElementById(bad[0])?.focus(); return "Please check the highlighted fields."; }
+  if(S.mode==="festive" && !southYorkshire(d.postcode)){ mark("postcode",false); document.getElementById("postcode")?.focus();
+    return "The free festive home visit is only for South Yorkshire postcodes. Please go back to step 1 and choose Home collection or In clinic, or call us on 01302 203565."; }
   const age18 = new Date(Date.UTC(yy+18,mm-1,dd)) <= parse(today());
   if(!age18){ mark("dob_y",false); return "Sorry, our service is for adults aged 18 and over."; }
   if(!d.consent) return "Please tick the box to confirm you're 18+ and accept the terms.";
@@ -1564,15 +1590,15 @@ document.addEventListener("click", async e=>{
   if(ds.act==="promo"){ readForm(); const code=S.d.code.trim(); const msg=$("#codemsg");
     if(!code){ S.promo=null; msg.innerHTML=""; renderSummary(); return; }
     b.disabled=true; msg.innerHTML="Checking…";
-    try{ const r=await api.promo(code,S.mode);
+    try{ const r=await api.promo(code,apiMode());
       if(r&&r.valid){ S.promo={code:r.code,percent:Number(r.percent)}; msg.innerHTML=`<span class="ok">✓ ${esc(r.code)}: ${Number(r.percent)}% off your tests</span>`; }
-      else { S.promo=null; msg.innerHTML=`<span class="bad">That promo code isn't valid${S.mode==="home"?" for home visits":""}.</span>`; } }
+      else { S.promo=null; msg.innerHTML=`<span class="bad">That promo code isn't valid${isHome()?" for home visits":""}.</span>`; } }
     catch(err){ S.promo=null; msg.innerHTML=`<span class="bad">Couldn't check the code – please try again.</span>`; }
     b.disabled=false; renderSummary(); return; }
   if(ds.act==="retry-pay"){ e.preventDefault(); await startPayment(S.pending); return; }
   if(ds.act==="recheck"){ e.preventDefault(); await checkPayment(S.pending.id); return; }
   if(ds.goto){ S.step=Number(ds.goto); S.error=""; render(); toBooking(); return; }
-  if(ds.act==="back"){ if(S.step===3) readForm(); S.step--; if(S.step===2&&S.mode==="home") S.step--; S.error=""; render(); toBooking(); return; }
+  if(ds.act==="back"){ if(S.step===3) readForm(); S.step--; if(S.step===2&&isHome()) S.step--; S.error=""; render(); toBooking(); return; }
   if(ds.act==="next"){ e.preventDefault(); await next(); }
 });
 document.addEventListener("change", e=>{
@@ -1595,23 +1621,23 @@ async function next(){
   if(S.step===3){ readForm(); const err=validateDetails(); if(err){ S.error=err; const box=$("#view .err");
       $("#view .actions").insertAdjacentHTML("beforebegin", box?"":`<div class="err" role="alert">${esc(err)}</div>`); if(box) box.textContent=err; return; } }
   if(S.step<4){
-    S.step++; if(S.step===2&&S.mode==="home") S.step++; render(); toBooking();
+    S.step++; if(S.step===2&&isHome()) S.step++; render(); toBooking();
     if(S.step===2){ try{ await loadTaken(); render(); }catch(e){} }
     return;
   }
   // submit
   S.busy=true; render();
   const d=S.d;
-  const payload={ mode:S.mode, appt_date:S.mode==="clinic"?S.date:null, appt_time:S.mode==="clinic"?S.time:null, service_ids:[...S.tests],
+  const payload={ mode:apiMode(), festive_home:S.mode==="festive", appt_date:S.mode==="clinic"?S.date:null, appt_time:S.mode==="clinic"?S.time:null, service_ids:[...S.tests],
     first_name:d.first_name.trim(), last_name:d.last_name.trim(), dob:`${d.dob_y}-${d.dob_m}-${d.dob_d.padStart(2,"0")}`, sex:d.sex,
     email:d.email.trim(), phone:d.phone.trim(), address_line1:d.address_line1, address_line2:d.address_line2, town:d.town, postcode:d.postcode,
     notes:d.notes, discount_code:S.promo?S.promo.code:"", referral_code:d.referral_code.trim(), payment_method:payOnline()?"online":"clinic", consent_terms:d.consent, website:d.website };
   try{
     const r = await api.book(payload);
     try{ window.gtag && gtag("event","booking_submitted",{value:r.total,currency:"GBP",mode:S.mode}); }catch(_){}
-    if(r.payment_method==="online"){ S.pending={...r, mode:S.mode}; S.busy=false; await startPayment(S.pending); return; }
+    if(r.payment_method==="online"){ S.pending={...r, mode:apiMode()}; S.busy=false; await startPayment(S.pending); return; }
     if(!DEMO){ location.href = `${CONFIG.THANK_YOU_URL}?ref=${encodeURIComponent(r.ref)}&value=${r.total}`; return; }
-    S.result={...r, mode:S.mode}; S.busy=false; render(); toBooking();
+    S.result={...r, mode:apiMode()}; S.busy=false; render(); toBooking();
   }catch(err){
     S.busy=false; S.error=err.message;
     if(/booked|available|too soon/i.test(err.message)){ S.step=2; S.time=null; try{ await loadTaken(); }catch(_){} }
@@ -1656,7 +1682,7 @@ async function returnFromPayment(id){ S.pending={id}; await checkPayment(id); }
     const qs=new URLSearchParams(location.search);
     if(qs.get("payment")==="done" && qs.get("booking")){ await returnFromPayment(qs.get("booking")); return; }
     (qs.get("test")||"").split(",").filter(id=>S.cfg.services.some(s=>s.id===id)).forEach(id=>S.tests.add(id));
-    const m=qs.get("mode") || (location.hash==="#homevisit" ? "home" : null); if(m==="clinic"||(m==="home"&&S.cfg.settings.home_visits_enabled)){ S.mode=m; S.step = S.tests.size?(m==="home"?3:2):1; if(S.step===2) await loadTaken(); }
+    const m=qs.get("mode") || (location.hash==="#homevisit" ? "home" : null); if(m==="clinic"||(m==="home"&&S.cfg.settings.home_visits_enabled)||(m==="festive"&&festiveOn())){ S.mode=m; S.step = S.tests.size?(m!=="clinic"?3:2):1; if(S.step===2) await loadTaken(); }
     else if(S.tests.size){ /* test chosen, still ask where */ }
     render();
   }catch(err){

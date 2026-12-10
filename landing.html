@@ -485,6 +485,28 @@
 .new-price{color:#1769aa;font-weight:700;white-space:nowrap}
 </style>
   <link rel="stylesheet" href="/assets/tailwind.css">
+
+<style id="homepage-top-style">
+    /* Navigation + video hero, matching the homepage */
+    .main-nav{position:fixed;top:0;left:0;width:100%;z-index:9998;background:rgba(255,255,255,.97);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid #edf1f5}
+    .desktop-links a{white-space:nowrap}
+    @media (min-width:1024px) and (max-width:1279px){.desktop-links{gap:1rem}.desktop-links .nav-how-it-works{display:none}}
+    .hero{min-height:780px;position:relative;display:flex;align-items:center;overflow:hidden;padding:130px 0 70px}
+    .hero-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    .hero-overlay{position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,24,40,.88) 0%,rgba(7,24,40,.65) 48%,rgba(7,24,40,.20) 100%)}
+    .hero-content{position:relative;z-index:2}
+    .btn-primary{display:inline-flex;align-items:center;justify-content:center;background:#1769aa;color:#fff;padding:15px 27px;border-radius:5px;font-weight:600;transition:all .25s ease}
+    .btn-primary:hover{background:#12568d;transform:translateY(-1px)}
+    .btn-white{display:inline-flex;align-items:center;justify-content:center;background:#fff;color:#12304a;padding:15px 27px;border-radius:5px;font-weight:600;transition:all .25s ease}
+    .btn-white:hover{background:#f2f5f8;transform:translateY(-1px)}
+    .hero .old-price{color:rgba(255,255,255,.65)}
+    .hero .new-price{color:#fff}
+    .hero-chips{display:flex;flex-wrap:wrap;gap:10px}
+    .hero-chips span{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600}
+    @media (max-width:768px){.hero{min-height:680px;padding:120px 0 50px}.hero-chips span{font-size:13px}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <script src="/festive-offer.js" defer></script>
 </head>
 
 
@@ -496,229 +518,265 @@
 
 
 
+
 <!-- =========================================================
-     HEADER
+     NAVIGATION (matches homepage)
 ========================================================= -->
 
-<header
-    class="bg-white border-b border-gray-100"
->
+<nav class="main-nav">
 
-    <div
-        class="max-w-6xl mx-auto px-5 py-4 flex items-center justify-between"
-    >
+    <div class="max-w-7xl mx-auto px-5">
 
-          <a
-                href="index.html"
-                class="flex items-center">
+        <div class="flex items-center justify-between h-20">
+
+            <!-- Logo -->
+
+            <a href="index.html" class="flex items-center">
 
                 <img
                     src="/images/prime-life-diagnostics-logo.webp"
                     alt="Prime Life Diagnostics"
-                    class="h-14 md:h-16 w-auto">
-  <span class="text-[#1a237e]">Prime</span>
+                    class="h-14 md:h-16 w-auto"
+                >
+                 <span class="text-[13px] sm:text-base whitespace-nowrap">
+    <span class="text-[#1a237e]">Prime</span>
     <span class="text-[#2196f3]"> Life</span>
     <span class="text-[#757575]"> Diagnostics</span>
-        
-        </a>
+                 </span>
 
-
-
-        <div class="hidden md:flex items-center gap-5">
-
-            <a
-                href="tel:01302203565"
-                class="text-[#102a43] font-semibold"
-            >
-                01302 203565
             </a>
 
-            <a
-                href="appointment.html"
-                onclick="trackBookingClick()"
-                class="button-primary text-white px-6 py-3 rounded-full font-bold"
-            >
-                Book Your Blood Test
-            </a>
+
+            <!-- Desktop navigation -->
+
+            <div class="desktop-links hidden lg:flex items-center gap-7">
+
+                <a href="bloodtestspanels.html"
+                   class="text-sm text-gray-600 hover:text-blue-700">
+                    Blood Tests
+                </a>
+
+                <a href="#how-it-works"
+                   class="nav-how-it-works text-sm text-gray-600 hover:text-blue-700">
+                    How It Works
+                </a>
+
+                <a href="chooseus.html"
+                   class="text-sm text-gray-600 hover:text-blue-700">
+                    Why Us
+                </a>
+
+                <a href="ourmission.html"
+                   class="text-sm text-gray-600 hover:text-blue-700">
+                    About
+                </a>
+
+                <a href="location.html"
+                   class="text-sm text-gray-600 hover:text-blue-700">
+                  Find Us
+                </a>
+                
+                <a href="FAQs.html"
+                   class="text-sm text-gray-600 hover:text-blue-700">
+                    FAQs
+                </a>
+
+                <a href="/portal/"
+                   class="inline-flex items-center gap-2 text-sm font-medium text-[#1a237e] border border-[#1a237e]/30 rounded-full px-4 py-2 hover:bg-[#1a237e] hover:text-white transition">
+                    <i data-feather="user" class="w-4 h-4"></i>
+                    Patient Login
+                </a>
+
+                <a href="appointment.html"
+                   class="btn-primary text-sm px-5 py-3">
+                    Book Now
+                </a>
+
+            </div>
+
+
+            <!-- Mobile: Patient Login button + menu button -->
+
+            <div class="flex items-center gap-3 lg:hidden">
+
+                <a href="/portal/"
+                   class="inline-flex items-center gap-1.5 text-sm font-semibold text-white bg-[#1a237e] rounded-full px-4 py-2 shadow-sm whitespace-nowrap"
+                   aria-label="Patient Login">
+                    <i data-feather="user" class="w-4 h-4"></i>
+                    <span><span class="hidden sm:inline">Patient </span>Login</span>
+                </a>
+
+                <button
+                    id="menu-btn"
+                    class="text-gray-700"
+                    aria-label="Open menu">
+
+                    <i data-feather="menu"></i>
+
+                </button>
+
+            </div>
 
         </div>
 
     </div>
 
-</header>
+</nav>
+
+
+
+<!-- ============================================================
+     MOBILE MENU
+============================================================ -->
+
+<div
+    id="mobile-menu"
+    class="hidden fixed inset-0 z-[10000] bg-white">
+
+    <button
+        id="close-menu"
+        class="absolute top-6 right-6 text-gray-700"
+        aria-label="Close menu">
+
+        <i data-feather="x"></i>
+
+    </button>
+
+    <div class="flex flex-col items-center justify-center h-full gap-8">
+
+        <a href="bloodtestspanels.html"
+           class="text-xl text-gray-700">
+            Blood Tests
+        </a>
+
+
+        <a href="#how-it-works"
+           class="text-xl text-gray-700">
+            How It Works
+        </a>
+
+        <a href="chooseus.html"
+           class="text-xl text-gray-700">
+            Why Us
+        </a>
+
+        <a href="ourmission.html"
+           class="text-xl text-gray-700">
+            About
+        </a>
+
+<a href="location.html"
+                   class="text-xl text-gray-700">
+                  Find Us
+                </a>
+                
+        <a href="FAQs.html"
+           class="text-xl text-gray-700">
+            FAQs
+        </a>
+
+        <a href="/portal/"
+           class="text-xl text-[#1a237e] font-medium inline-flex items-center gap-2">
+            <i data-feather="user"></i>
+            Patient Login
+        </a>
+
+        <a href="appointment.html"
+           class="btn-primary">
+            Book Appointment
+        </a>
+
+    </div>
+
+</div>
 
 
 
 <!-- =========================================================
-     HERO
+     HERO (video, matches homepage, Doncaster wording)
 ========================================================= -->
 
-<section
-    class="hero-gradient"
->
+<section class="hero">
 
-    <div
-        class="max-w-6xl mx-auto px-5 py-14 md:py-20"
-    >
+    <video
+        autoplay
+        muted
+        loop
+        playsinline
+        class="hero-video" poster="/images/clinic-hero-video-poster.webp" preload="metadata">
 
-        <div
-            class="grid lg:grid-cols-2 gap-12 items-center"
-        >
+        <source
+            src="/images/clinic-hero-video.mp4"
+            type="video/mp4">
 
-            <!-- LEFT -->
-
-            <div data-aos="fade-up">
-
-                <div
-                    class="inline-flex items-center gap-2 trust-badge rounded-full px-4 py-2 text-sm font-semibold mb-6"
-                >
-
-                    <span
-                        class="w-2 h-2 rounded-full bg-[#1769aa]"
-                    ></span>
-
-                    Doctor-led private blood testing
-
-                </div>
+    </video>
 
 
-                <h1
-                    class="text-4xl md:text-6xl font-extrabold leading-tight tracking-tight text-[#102a43]"
-                >
+    <div class="hero-overlay"></div>
 
-                    Your Health.
-                    <span class="text-[#1769aa]">
-                        Without the Wait.
+
+    <div class="hero-content w-full">
+
+        <div class="max-w-7xl mx-auto px-5">
+
+            <div
+                class="max-w-2xl text-white"
+                data-aos="fade-up">
+
+                <p class="uppercase tracking-[3px] text-sm font-semibold mb-5 opacity-90">
+                    Private Blood Tests in Doncaster
+                </p>
+
+                <h1 class="text-5xl md:text-6xl lg:text-7xl font-semibold leading-tight mb-7">
+
+                    Your health.
+                    <br>
+
+                    Your results.
+                    <br>
+
+                    <span class="text-blue-200">
+                        Your next step.
                     </span>
 
                 </h1>
 
-
-                <p
-                    class="mt-6 text-xl md:text-2xl text-gray-600 leading-relaxed"
-                >
-
-                    Private blood tests from
-                    <strong class="text-[#102a43]">
-                        <s class="old-price">£49</s><span class="new-price">£44</span>
-                    </strong>
-
+                <p class="text-xl md:text-2xl leading-relaxed text-white/90 mb-6 max-w-xl">
+                    Private blood tests from <strong class="hero-price"><s class="old-price">£49</s><span class="new-price">£44</span></strong> at our Doncaster clinic, or with nationwide home blood collection, <strong>with results reviewed by doctors</strong>. No GP referral needed.
                 </p>
 
-
-                <p
-                    class="mt-4 text-lg text-gray-600 leading-relaxed max-w-xl"
-                >
-
-                    Access private blood testing <strong> without </strong> a GP referral
-                   
-
-                </p>
-
-
-                <div
-                    class="mt-7 flex flex-wrap gap-3 text-sm font-semibold"
-                >
-
-                    <span class="bg-white border border-gray-200 rounded-full px-4 py-2">
-                        ✓ Doctor-led
-                    </span>
-
-                    <span class="bg-white border border-gray-200 rounded-full px-4 py-2">
-                        ✓ Clinic in Doncaster
-                    </span>
-
-                    <span class="bg-white border border-gray-200 rounded-full px-4 py-2">
-                        ✓ Home testing available nationwide
-                    </span>
-
+                <div class="hero-chips mb-8">
+                    <span>✓ Doctor-led</span>
+                    <span>✓ Clinic in Doncaster</span>
+                    <span>✓ Home testing available nationwide</span>
                 </div>
 
+                <div class="flex flex-col sm:flex-row gap-4">
 
-                <div
-                    class="mt-8 flex flex-col sm:flex-row gap-4"
-                >
+                    <a href="appointment.html"
+                       onclick="trackBookingClick()"
+                       class="btn-white">
 
-                    <a
-                        href="appointment.html"
-                        onclick="trackBookingClick()"
-                        class="button-primary text-white text-center px-8 py-4 rounded-full font-bold text-lg"
-                    >
-                        Book Your Blood Test
+                        Book a Blood Test
+
+                        <i data-feather="arrow-right"
+                           class="ml-3 w-5">
+                        </i>
+
                     </a>
 
+                    <a href="#explore-blood-tests"
+                       class="border border-white/70 text-white px-7 py-4 rounded-md font-semibold hover:bg-white/10 transition text-center">
 
-                    <a
-                        href="#how-it-works"
-                        class="button-secondary border-2 border-[#1769aa] text-[#1769aa] text-center px-8 py-4 rounded-full font-bold text-lg"
-                    >
-                        See How It Works
-                    </a>
+                        Explore Blood Tests
 
-                
-
-<a
-                        href="#explore-blood-tests"
-                        class="button-primary text-white text-center px-8 py-4 rounded-full font-bold text-lg"
-                    >
-                        Explore blood tests
                     </a>
 
                 </div>
 
-                <p
-                    class="mt-4 text-sm text-gray-500"
-                >
-                    Doncaster clinic · Nationwide home blood collection available
+                <p class="mt-6 text-sm text-white/80">
+                    Questions? Call <a href="tel:01302203565" class="font-semibold text-white underline">01302 203565</a>
                 </p>
-
-            </div>
-
-
-            <!-- RIGHT -->
-
-            <div data-aos="fade-up" data-aos-delay="100">
-
-                <div
-                    class="bg-white rounded-3xl p-4 shadow-2xl border border-gray-100"
-                >
-
-                   
-
-                    <img
-                        src="/images/prime-life-diagnostics-logo.webp"
-                        alt="Prime Life Diagnostics"
-                        class="w-full max-h-72 object-contain rounded-2xl bg-gray-50 p-8"
-                    >
-
-
-                    <div class="p-4">
-
-                        <div class="flex items-center gap-3">
-
-                            <div
-                                class="w-10 h-10 rounded-full bg-[#1769aa]/10 flex items-center justify-center text-[#1769aa] font-bold"
-                            >
-                                ✓
-                            </div>
-
-                            <div>
-
-                                <p class="font-bold text-[#102a43]">
-                                    A simpler way to access blood testing
-                                </p>
-
-                                <p class="text-sm text-gray-500">
-                                    Professional · Convenient · Patient-focused
-                                </p>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                </div>
 
             </div>
 
@@ -727,7 +785,6 @@
     </div>
 
 </section>
-
 
 
 
@@ -2057,6 +2114,21 @@
         offset: 60
     });
 
+
+
+    /* Feather icons + mobile menu (matches homepage) */
+    if (window.feather) { feather.replace(); }
+    (function () {
+        var menuBtn = document.getElementById("menu-btn");
+        var closeMenu = document.getElementById("close-menu");
+        var mobileMenu = document.getElementById("mobile-menu");
+        if (!menuBtn || !mobileMenu) return;
+        menuBtn.addEventListener("click", function () { mobileMenu.classList.remove("hidden"); });
+        if (closeMenu) closeMenu.addEventListener("click", function () { mobileMenu.classList.add("hidden"); });
+        document.querySelectorAll("#mobile-menu a").forEach(function (link) {
+            link.addEventListener("click", function () { mobileMenu.classList.add("hidden"); });
+        });
+    })();
 
     /*
     ==========================================================
