@@ -863,6 +863,17 @@ function inviteModal(pid){const p=db.patients.find(x=>x.id===pid);
    <details style="margin-top:14px"><summary class="small muted" style="cursor:pointer">Or copy a message to send by text or WhatsApp</summary>
    <textarea class="inp" id="invTxt" rows="8" readonly style="margin-top:8px">${esc(inviteText(p))}</textarea>
    <div class="row" style="margin-top:8px"><button class="btn ghost right" onclick="navigator.clipboard.writeText($('invTxt').value).then(()=>toast('Copied.'),()=>toast('Select the text and copy it.'))">Copy message</button></div></details>`)}
+async function portalEmail(action,pid){
+  const {data:{session}}=await sb.auth.getSession(); if(!session) throw new Error("Please sign in again.");
+  const r=await fetch(`${CFG.supabaseUrl}/functions/v1/portal-setup`,{method:"POST",headers:{"Content-Type":"application/json",apikey:CFG.supabaseKey,Authorization:"Bearer "+session.access_token},body:JSON.stringify({action,patient_id:pid})});
+  const d=await r.json().catch(()=>({})); if(!r.ok||!d.ok) throw new Error(d.error||"Couldn't send the email");
+  return d;
+}
+async function sendWelcome(pid,name){
+  try{const d=await portalEmail("welcome",pid);
+    toast(d.kind==="ready"?`${name} already has a portal account – "Your portal is ready" email sent to ${d.email}.`:`Portal set-up link emailed to ${d.email}.`);
+  }catch(e){toast(`${name} was added, but the welcome email couldn't be sent: ${e.message}. You can use "Invite to portal" on their record.`)}
+}
 async function sendInvite(pid){
   await guard(async()=>{
     const {data:{session}}=await sb.auth.getSession(); if(!session) throw new Error("Please sign in again.");
@@ -888,6 +899,7 @@ async function createPatient(fromUpload){const v=readPatientForm();if(!v)return;
     const row=must(await sb.from("patients").insert(v).select().single(),"Couldn't create patient");
     await reloadPatient(row.id); audit("created_patient",{patient_id:row.id}); closeModal();
     toast(`${v.full_name} added.`);
+    if(row.email) sendWelcome(row.id,v.full_name);   // "portal is ready" or set-up invitation – runs in the background
     if(fromUpload){up.pid=row.id;render()} else go("patient",{pid:row.id,navParent:"patients"});
   })}
 function editPatientModal(pid){const p=db.patients.find(x=>x.id===pid);
