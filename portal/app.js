@@ -171,8 +171,10 @@ async function afterSignIn(){
     busy(true,"Loading your results…");
     try{
       const rows=must(await sb.from("patients").select(PATIENT_SELECT),"Loading results");
-      if(!rows.length){busy(false);showLogin();loginMsg("We couldn't find your records yet",`Your account (<b>${esc(user.email)}</b>) isn't linked to a patient record. This usually means the clinic has a different email address for you, or your record hasn't been created yet.<br><br>Please contact us on <b>${CLINIC_PHONE}</b> or <b>${CLINIC_EMAIL}</b>.`,false);addSignOutToMsg();return}
-      me=toPatient(rows[0]);
+      // No patient record linked to this login yet (e.g. signed up before booking, or booked with another
+      // email): still open the portal, empty, so they can see how it works.
+      me = rows.length ? toPatient(rows[0])
+        : {id:null,no:"Not linked yet",name:user.email,first:"",dob:"–",dobIso:null,sex:"",email:user.email,phone:"",user_id:user.id,reports:[],docs:[],pending:true};
     }finally{busy(false)}
     showApp(); audit("signed_in",{patient_id:me.id}); go("dashboard");
     if(NB) nativeAfterPatientSignIn();
@@ -547,7 +549,7 @@ const ICON={
 function released(p){return p.reports.filter(r=>r.status==="released").sort((a,b)=>b.date.localeCompare(a.date))}
 function pDash(V){
   const reps=released(me), latest=reps[0];
-  if(!latest){V.innerHTML=`${installBanner()}${pushCard()}<div class="top"><div><h1>Hello, ${esc(me.name.split(" ")[0])}</h1><p class="sub">Your results will appear here once your doctor has reviewed them.</p></div></div>`;return}
+  if(!latest){V.innerHTML=installBanner()+pushCard()+emptyDash();return}
   const c=counts(latest.markers), flagged=latest.markers.filter(m=>["red","amber"].includes(statusOf(m).key)).sort((a,b)=>(statusOf(a).key==="red"?0:1)-(statusOf(b).key==="red"?0:1));
   V.innerHTML=`${installBanner()}${pushCard()}
   <div class="top"><div><h1>Hello, ${esc(me.name.split(" ")[0])}</h1><p class="sub">Your latest results are from <b>${dt(latest.date)}</b> and have been reviewed by ${esc(latest.doctor)}.</p></div>
@@ -569,11 +571,36 @@ function pDash(V){
   </div>
   <div class="card" style="margin-top:16px"><div class="row" style="margin-bottom:6px"><h3 style="margin:0">Your reports</h3><button class="btn ghost right" onclick="go('reports')">See all</button></div>${reps.map(repRow).join("")}</div>`;
 }
+
+/* ---------- portal with no results yet: same layout, empty, plus a short "how it works" ---------- */
+function firstName(){return me.pending?"":esc((me.name||"").split(" ")[0])}
+function emptyDash(){
+  const hi=firstName()?`Hello, ${firstName()}`:"Welcome to your patient portal";
+  const steps=[["Book your blood test","Online or by phone – in clinic or at home."],["We take your sample","It goes to our UKAS-accredited partner laboratory."],["A doctor reviews your results","Every report is checked by one of our doctors."],["Your results appear here","We'll email you as soon as they're ready to view."]];
+  return `<div class="top"><div><h1>${hi}</h1><p class="sub">${me.pending?"Your account is set up. Once your blood test results have been reviewed by a doctor, they'll appear here.":"Your results will appear here once your doctor has reviewed them."}</p></div>
+    ${me.pending?`<a class="btn" href="/appointment.html">Book a blood test</a>`:""}</div>
+  ${me.pending?`<div class="card" style="margin-bottom:16px;background:var(--sky-soft);border-color:#cfe6f5"><h3 style="margin-top:0">Already booked with us?</h3>
+    <p class="small" style="margin:0 0 10px">Your results are linked to your account using your email address. We can't see a booking or patient record for <b>${esc(me.email)}</b> yet. If you booked using a different email address, please call us on <b>${CLINIC_PHONE}</b> or email <b>${CLINIC_EMAIL}</b> and we'll link it for you.</p>
+    <button class="btn ghost" onclick="guard(afterSignIn,'Checking…')">Check again</button></div>`:""}
+  <div class="grid g4">
+    <div class="card stat"><span class="k">Tests in latest report</span><span class="v">–</span></div>
+    <div class="card stat green"><span class="k">In range</span><span class="v">–</span></div>
+    <div class="card stat amber"><span class="k">Borderline</span><span class="v">–</span></div>
+    <div class="card stat red"><span class="k">Out of range</span><span class="v">–</span></div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h3>Results to look at</h3><p class="muted">Once your results are in, any that are borderline or outside the normal range will be shown here, with a simple explanation of what each test means.</p></div>
+    <div class="card"><h3>From your doctor</h3><p class="muted">Your doctor's review of your results, and any letter they write for you, will appear here.</p></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3>How it works</h3>
+    <div class="grid g4" style="margin-top:6px">${steps.map((x,i)=>`<div><div class="doc-av" style="margin-bottom:8px">${i+1}</div><b>${x[0]}</b><div class="small muted" style="margin-top:4px">${x[1]}</div></div>`).join("")}</div></div>
+  <div class="card" style="margin-top:16px"><h3 style="margin:0 0 6px">Your reports</h3><p class="muted" style="margin:0">No reports yet.</p></div>`;
+}
 function repRow(r){const c=counts(r.markers);return `<div class="rep-row" onclick="go('report',{id:'${r.id}',navParent:'reports'})">
   <div class="rep-ic">${ICON.rep}</div><div><div class="t">${esc(r.title)}</div><div class="small muted">${dt(r.date)} · ${r.markers.length} tests · Inuvi specimen ${esc(r.ref)}</div></div>
   <div class="chips"><span class="chip green">${c.green} in range</span>${c.amber?`<span class="chip amber">${c.amber} borderline</span>`:""}${c.red?`<span class="chip red">${c.red} out of range</span>`:""}</div></div>`}
 function pReports(V){const reps=released(me);
-  V.innerHTML=`<div class="top"><div><h1>My results</h1><p class="sub">All of your reports, newest first.</p></div></div><div class="card">${reps.length?reps.map(repRow).join(""):'<p class="muted">No reports yet.</p>'}</div>`;}
+  V.innerHTML=`<div class="top"><div><h1>My results</h1><p class="sub">All of your reports, newest first.</p></div></div><div class="card">${reps.length?reps.map(repRow).join(""):'<p class="muted">No reports yet. When a doctor has reviewed your blood test, your full report will appear here – every test explained in plain English, with your result shown against the normal range.</p>'}</div>`;}
 let filter="all";
 function pReport(V){
   const r=me.reports.find(x=>x.id===ctx.id); if(!r) return go("reports"); logView(r);
@@ -627,7 +654,7 @@ function trendSVG(hist,m){
 }
 function pDocs(V){
   V.innerHTML=`<div class="top"><div><h1>Documents</h1><p class="sub">Lab reports and letters from the clinic.</p></div></div>
-  <div class="card">${me.docs.length?me.docs.map(d=>`<div class="doc-row">${fileIcon(d.name)}<div><b>${esc(d.name)}</b><div class="small muted">${dt(d.date)} · ${d.size} · Added by ${esc(d.by)}</div></div><button class="btn ghost right" onclick="openViewer('${d.file||""}')">Open</button></div>`).join(""):'<p class="muted">No documents yet.</p>'}</div>`;}
+  <div class="card">${me.docs.length?me.docs.map(d=>`<div class="doc-row">${fileIcon(d.name)}<div><b>${esc(d.name)}</b><div class="small muted">${dt(d.date)} · ${d.size} · Added by ${esc(d.by)}</div></div><button class="btn ghost right" onclick="openViewer('${d.file||""}')">Open</button></div>`).join(""):'<p class="muted">No documents yet. Your laboratory report and any letters from our doctors will appear here.</p>'}</div>`;}
 /* ============================================================
    CLINIC VIEWS
    ============================================================ */
