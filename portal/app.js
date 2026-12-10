@@ -1002,8 +1002,7 @@ async function saveReview(releaseIt){
     delete ctx.draft; const fresh=await reloadPatient(p.id);
     if(releaseIt){
       modal(`<h3>Report released ✓</h3><p>${esc(p.name)} can now see this report${fresh.reports.find(x=>x.id===r.id)?.letters?.length?" and your letter"+(fresh.reports.find(x=>x.id===r.id).letters.length>1?"s":""):""} when they sign in to the portal.</p>
-       ${p.user_id?"":`<p class="small" style="color:#a86a05">${esc(p.name)} hasn't created a portal account yet. Use <b>Invite to portal</b> on their record to send them the sign-up steps.</p>`}
-       <p class="small muted">Tip: let the patient know their results are ready (by text or email), without including any results in the message.</p>
+       ${p.email?`<p class="small">We're emailing <b>${esc(p.email)}</b> now to say their results are ready, with your letter attached${p.user_id?"":", plus a link to set up their portal login"}. Tomorrow they'll get a short email asking for a Google review (no more than once a year).</p>`:`<p class="small" style="color:#a86a05">There's no email address on ${esc(p.name)}'s record, so no results email was sent. Please let them know their results are ready.</p>`}
        <div class="row"><button class="btn ghost" onclick="closeModal();go('clinic-home')">Back to queue</button><button class="btn right" onclick="closeModal();go('patient',{pid:'${p.id}',navParent:'patients'})">Open patient record</button></div>`);
     } else {toast("Changes saved.");render()}
   },releaseIt?"Releasing…":"Saving…");
