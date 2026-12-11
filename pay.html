@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#102a43">
+  <title>Pay for your booking | Prime Life Diagnostics</title>
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" type="image/png" href="/favicon-32x32.png">
+  <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+  <style>
+    :root {
+      --navy: #102a43;
+      --blue: #1769aa;
+      --light-blue: #eef6fc;
+      --text: #334155;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background: #f7f9fc;
+      line-height: 1.7;
+    }
+    /* Promo bar + navigation: copied from index.html so the top of the page matches */
+    .promo-banner {
+      position: fixed; top: 0; left: 0; width: 100%; z-index: 9999;
+      background: #102a43; color: white; text-align: center;
+      padding: 9px 15px; font-size: 13px; letter-spacing: .2px;
+    }
+    .promo-code {
+      background: white; color: #102a43; padding: 3px 9px;
+      border-radius: 4px; font-weight: 700; margin-left: 5px;
+    }
+    .main-nav {
+      position: fixed; top: 38px; left: 0; width: 100%; z-index: 9998;
+      background: rgba(255,255,255,.97); backdrop-filter: blur(10px);
+      border-bottom: 1px solid #edf1f5;
+    }
+    .btn-primary {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: #1769aa; color: white; padding: 15px 27px;
+      border-radius: 5px; font-weight: 600; transition: all .25s ease;
+    }
+    .btn-primary:hover { background: #12568d; transform: translateY(-1px); }
+    @media (max-width: 768px) {
+      .promo-banner { font-size: 12px; padding: 8px 8px; }
+      .main-nav { top: 35px; }
+    }
+    .hero { background: linear-gradient(135deg, #102a43 0%, #1769aa 100%); color: white; }
+    .eyebrow { color: #dbeafe; font-size: .82rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    .tick {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 56px; height: 56px; border-radius: 50%;
+      background: rgba(255,255,255,.15); border: 2px solid rgba(255,255,255,.7);
+      font-size: 28px; line-height: 1; margin-bottom: 16px;
+    }
+    .card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: clamp(20px, 4vw, 32px);
+      box-shadow: 0 5px 20px rgba(15, 40, 65, .035);
+    }
+    .card h2 { color: var(--navy); font-size: 1.25rem; font-weight: 750; line-height: 1.35; margin: 0 0 12px; }
+    .card ol { margin: 10px 0 0; padding-left: 1.25rem; list-style: decimal; }
+    .card li { margin: 8px 0; padding-left: 2px; }
+    .notice { background: var(--light-blue); border-left: 4px solid var(--blue); border-radius: 8px; padding: 16px 18px; }
+    .primary-button {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: white; color: var(--navy); font-weight: 700;
+      padding: 12px 18px; border-radius: 9px; text-decoration: none;
+      transition: transform .15s ease, background .15s ease;
+    }
+    .primary-button:hover { background: #eff6ff; transform: translateY(-1px); }
+    .secondary-button {
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 1px solid rgba(255,255,255,.65); color: white; font-weight: 700;
+      padding: 11px 18px; border-radius: 9px; text-decoration: none;
+    }
+    .secondary-button:hover { background: rgba(255,255,255,.1); }
+    :focus-visible { outline: 3px solid #60a5fa; outline-offset: 3px; }
+    @media (max-width: 640px) {
+      .card { border-radius: 12px; }
+    }
+    .kv { display: grid; grid-template-columns: 110px 1fr; gap: 8px 14px; margin: 0; }
+    .kv dt { color: var(--muted); font-size: .9rem; }
+    .kv dd { margin: 0; color: #172033; }
+    .warn { background: #fff4e5; border: 1px solid #f5d38a; border-radius: 8px; padding: 12px 14px; font-size: .95rem; }
+    .info { background: var(--light-blue); border-left: 4px solid var(--blue); border-radius: 8px; padding: 12px 14px; font-size: .95rem; }
+    .btn-danger { display: inline-flex; align-items: center; justify-content: center; background: #b42318; color: #fff; padding: 13px 22px; border-radius: 6px; font-weight: 700; }
+    .btn-danger:hover { background: #912018; }
+    .btn-danger:disabled { opacity: .6; cursor: wait; }
+    .btn-outline { display: inline-flex; align-items: center; justify-content: center; border: 1px solid #cbd5e1; color: var(--navy); background: #fff; padding: 12px 22px; border-radius: 6px; font-weight: 700; }
+    .btn-outline:hover { background: #f1f5f9; }
+    @media (max-width: 480px) { .kv { grid-template-columns: 1fr; gap: 2px; } .kv dd { margin-bottom: 8px; } }
+  </style>
+  <!-- Cookie consent + Google Analytics / Google Ads (loads only after consent) -->
+  <script src="/tracking.js"></script>
+  <link rel="stylesheet" href="/assets/tailwind.css">
+</head>
+<body>
+  <!-- PROMOTIONAL BAR (same as index.html) -->
+
+  <!-- NAVIGATION (same as index.html) -->
+  <nav class="main-nav">
+    <div class="max-w-7xl mx-auto px-5">
+      <div class="flex items-center justify-between h-20">
+
+        <!-- Logo -->
+        <a href="index.html" class="flex items-center">
+          <img
+            src="/images/prime-life-diagnostics-logo.webp"
+            alt="Prime Life Diagnostics"
+            class="h-14 md:h-16 w-auto"
+          >
+          <span class="text-[#1a237e]">Prime</span>
+          <span class="text-[#2196f3]"> Life</span>
+          <span class="text-[#757575]"> Diagnostics</span>
+        </a>
+
+        <!-- Desktop navigation -->
+        <div class="hidden lg:flex items-center gap-7">
+          <a href="bloodtestspanels.html" class="text-sm text-gray-600 hover:text-blue-700">Blood Tests</a>
+          <a href="index.html#how-it-works" class="text-sm text-gray-600 hover:text-blue-700">How It Works</a>
+          <a href="chooseus.html" class="text-sm text-gray-600 hover:text-blue-700">Why Us</a>
+          <a href="ourmission.html" class="text-sm text-gray-600 hover:text-blue-700">About</a>
+          <a href="location.html" class="text-sm text-gray-600 hover:text-blue-700">Find Us</a>
+          <a href="FAQs.html" class="text-sm text-gray-600 hover:text-blue-700">FAQs</a>
+          <a href="appointment.html" class="btn-primary text-sm px-5 py-3">Book Now</a>
+        </div>
+
+        <!-- Mobile button -->
+        <button id="menu-btn" class="lg:hidden text-gray-700" aria-label="Open menu">
+          <i data-feather="menu"></i>
+        </button>
+
+      </div>
+    </div>
+  </nav>
+
+  <!-- MOBILE MENU (same as index.html) -->
+  <div id="mobile-menu" class="hidden fixed inset-0 z-[10000] bg-white">
+    <button id="close-menu" class="absolute top-6 right-6 text-gray-700" aria-label="Close menu">
+      <i data-feather="x"></i>
+    </button>
+    <div class="flex flex-col items-center justify-center h-full gap-8">
+      <a href="bloodtestspanels.html" class="text-xl text-gray-700">Blood Tests</a>
+      <a href="index.html#how-it-works" class="text-xl text-gray-700">How It Works</a>
+      <a href="chooseus.html" class="text-xl text-gray-700">Why Us</a>
+      <a href="ourmission.html" class="text-xl text-gray-700">About</a>
+      <a href="location.html" class="text-xl text-gray-700">Find Us</a>
+      <a href="FAQs.html" class="text-xl text-gray-700">FAQs</a>
+      <a href="appointment.html" class="btn-primary">Book Appointment</a>
+    </div>
+  </div>
+
+  <main>
+    <section class="hero">
+      <div class="mx-auto max-w-6xl px-5 py-12 sm:py-14">
+        <p class="eyebrow mb-3">Manage your booking</p>
+        <h1 id="c-title" class="max-w-3xl text-3xl font-extrabold leading-tight sm:text-5xl">Pay for your booking</h1>
+        <p id="c-lead" class="mt-5 max-w-2xl text-base leading-7 text-blue-50 sm:text-lg">Loading your booking…</p>
+      </div>
+    </section>
+
+    <section class="mx-auto max-w-3xl px-5 py-8 sm:py-12">
+      <div id="c-card" class="card">
+        <p class="text-slate-500">Loading…</p>
+      </div>
+
+      <div class="notice mt-6">
+        <p class="font-bold text-slate-900">Questions about your booking or payment?</p>
+        <p class="mt-1 text-sm">
+          Call us on <a class="font-semibold underline" style="color:var(--blue)" href="tel:01302203565">01302 203565</a>, reply to your booking email,
+          or see our <a class="font-semibold underline" style="color:var(--blue)" href="booking-cancellation-policy.html">Booking &amp; Cancellation Policy</a>.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER (same as index.html) -->
+  <footer class="bg-[#0b1c2b] text-white">
+    <div class="max-w-7xl mx-auto px-5 py-16">
+      <div class="grid md:grid-cols-3 gap-12">
+
+        <!-- Brand -->
+        <div>
+          <img
+            src="/images/prime-life-diagnostics-logo.webp"
+            alt="Prime Life Diagnostics"
+            class="h-16 w-auto mb-6 brightness-0 invert">
+          <p class="text-gray-400 leading-relaxed max-w-sm">
+            Private blood testing and health checks designed
+            to make understanding your health simpler.
+          </p>
+        </div>
+
+        <!-- Links -->
+        <div>
+          <h3 class="font-semibold text-lg mb-5">Quick Links</h3>
+          <div class="space-y-3">
+            <a href="bloodtestspanels.html" class="block text-gray-400 hover:text-white">Blood Tests</a>
+
+            <a href="private-blood-tests-doncaster.html" class="block text-gray-400 hover:text-white">
+                Doncaster Clinic
+            </a>
+            <a href="chooseus.html" class="block text-gray-400 hover:text-white">Why Us</a>
+            <a href="ourmission.html" class="block text-gray-400 hover:text-white">Our Mission</a>
+            <a href="FAQs.html" class="block text-gray-400 hover:text-white">FAQs</a>
+            <a href="appointment.html" class="block text-gray-400 hover:text-white">Book Appointment</a>
+          </div>
+        </div>
+
+        <!-- Contact -->
+        <div>
+          <h3 class="font-semibold text-lg mb-5">Contact</h3>
+          <div class="space-y-3 text-gray-400">
+            <p>info@primelifediagnostics.co.uk</p>
+            <p>01302 203565</p>
+            <p>
+              105 Scrooby Road,<br>
+              Bircotes, Doncaster,<br>
+              DN11 8JN
+            </p>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Footer bottom -->
+      <div class="border-t border-white/10 mt-14 pt-8">
+
+        <!-- Social icons -->
+        <div class="flex justify-center gap-5 mb-8">
+
+          <a href="https://www.tiktok.com/@prime.life.diagnostics" target="_blank" rel="noopener noreferrer"
+             aria-label="TikTok" class="text-gray-400 hover:text-white">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6">
+              <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.68h-3.4v13.76a2.9 2.9 0 1 1-2.9-2.9c.2 0 .39.02.58.06V9.5a6.34 6.34 0 1 0 5.72 6.27V8.69a8.16 8.16 0 0 0 4.77 1.53V6.69z"></path>
+            </svg>
+          </a>
+
+          <a href="https://www.instagram.com/prime.life.diagnostics/" target="_blank" rel="noopener noreferrer"
+             aria-label="Instagram" class="text-gray-400 hover:text-white">
+            <i data-feather="instagram"></i>
+          </a>
+
+          <a href="https://www.facebook.com/profile.php?id=61581186570303&sk=about" target="_blank" rel="noopener noreferrer"
+             aria-label="Facebook" class="text-gray-400 hover:text-white">
+            <i data-feather="facebook"></i>
+          </a>
+
+        </div>
+
+        <!-- Copyright -->
+        <div class="text-center">
+          <p class="text-sm text-gray-500">
+            &copy; <span id="current-year">2026</span> Prime Life Diagnostics.
+            All rights reserved.
+          </p>
+
+          <!-- CQC / UKAS -->
+          <div class="flex justify-center items-center gap-7 mt-7">
+            <a href="https://www.cqc.org.uk/provider/1-24970013163" target="_blank" rel="noopener noreferrer">
+              <img
+                src="/images/cqc-care-quality-commission-logo.webp"
+                alt="CQC Regulated"
+                class="h-14">
+            </a>
+            <img
+              src="/images/ukas-medical-accreditation-logo.webp"
+              alt="UKAS Accredited"
+              class="h-14">
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /* "Pay online now" from a booking email: pay.html?ref=PLD-XXXXXX&t=<private token>.
+       Shows the booking and sends the patient to Square's secure card page. Square sends them
+       back here with ?payment=done&booking=<id>, and we check the payment went through. */
+    (function () {
+      var SUPABASE_URL = "https://yhrvnohrslilawzgqehn.supabase.co";
+      var SUPABASE_KEY = "sb_publishable_PWbMFdfCpF4OzZatPeETbA_fm9nY8zJ";
+      var card = document.getElementById('c-card');
+      var title = document.getElementById('c-title');
+      var lead = document.getElementById('c-lead');
+      var params = new URLSearchParams(window.location.search);
+      var ref = (params.get('ref') || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 20);
+      var token = (params.get('t') || '').replace(/[^a-f0-9]/g, '').slice(0, 64);
+      var returned = params.get('payment') === 'done' ? (params.get('booking') || '').replace(/[^a-f0-9-]/gi, '').slice(0, 36) : '';
+
+      function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+      function money(n) { return '£' + Number(n).toFixed(2).replace(/\.00$/, ''); }
+      function niceDate(d) { var p = d.split('-').map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2])).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); }
+      function ampm(t) { var p = t.split(':').map(Number); return ((p[0] + 11) % 12 + 1) + ':' + String(p[1]).padStart(2, '0') + (p[0] < 12 ? 'am' : 'pm'); }
+      function whenText(b) {
+        if (b.appt_date && b.appt_time) return niceDate(b.appt_date) + ' at ' + ampm(b.appt_time);
+        if (b.appt_date) return niceDate(b.appt_date);
+        return 'Home collection – date to be arranged once paid';
+      }
+      async function post(path, body) {
+        var r = await fetch(SUPABASE_URL + path, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY }, body: JSON.stringify(body) });
+        var data = await r.json().catch(function () { return null; });
+        if (!r.ok) throw new Error((data && (data.error || data.message || data.hint)) || 'Something went wrong – please call us on 01302 203565');
+        return data;
+      }
+      function message(h, text, extra) { title.textContent = h; lead.textContent = text; card.innerHTML = extra || ''; }
+      var help = '<p class="mt-4">Any questions? Call us on <a class="underline" href="tel:01302203565">01302 203565</a> or reply to your booking email.</p>';
+
+      function summary(b) {
+        return '<dl class="kv">' +
+          '<dt>Reference</dt><dd><b>' + esc(b.ref) + '</b></dd>' +
+          '<dt>When</dt><dd>' + esc(whenText(b)) + '</dd>' +
+          '<dt>Where</dt><dd>' + (b.mode === 'home' ? 'Home collection' : 'Prime Life Diagnostics, 105 Scrooby Road, Bircotes, Doncaster, DN11 8JN') + '</dd>' +
+          '<dt>Tests</dt><dd>' + (b.tests || []).map(esc).join('<br>') + '</dd>' +
+          '<dt>Total</dt><dd><b>' + money(b.total) + '</b>' + (b.paid ? ' – paid, thank you' : '') + '</dd></dl>';
+      }
+
+      async function afterReturn() {
+        message('Checking your payment…', 'This only takes a moment.', '<p class="text-slate-500">Please don\'t close this page.</p>');
+        var d = null;
+        for (var i = 0; i < 4; i++) {
+          try { d = await post('/functions/v1/square', { action: 'confirm', booking_id: returned }); } catch (e) { d = null; }
+          if (d && d.paid) break;
+          await new Promise(function (r) { setTimeout(r, 2500); });
+        }
+        if (d && d.paid) {
+          return message('Thank you – payment received', 'We\'ve emailed you a confirmation.',
+            '<h2>Paid</h2><p>Your payment of <b>' + money(d.total) + '</b> for booking <b>' + esc(d.ref) + '</b> has been received.</p>' +
+            (d.mode === 'home' ? '<p class="mt-3">We\'ll be in touch by phone shortly to arrange your blood draw at your address.</p>' : '<p class="mt-3">We look forward to seeing you.</p>') + help);
+        }
+        message('We\'re still checking your payment', 'If you completed the card payment, there\'s nothing more you need to do – we\'ll email you once it\'s confirmed.',
+          '<p>If you didn\'t finish paying, please use the <b>Pay online now</b> button in your booking email again.</p>' + help);
+      }
+
+      async function start() {
+        if (returned) return afterReturn();
+        if (!ref || token.length !== 48) {
+          return message('This link isn\'t complete', 'Please use the "Pay online now" button in your booking email, or call us.',
+            '<p>If you copied the link, make sure you copied all of it.</p>' + help);
+        }
+        try {
+          var b = await post('/rest/v1/rpc/get_booking_for_payment', { p_ref: ref, p_token: token });
+          if (!b || !b.found) return message('We couldn\'t find that booking', 'The link may be incomplete or out of date.', help);
+          if (b.paid) return message('This booking is already paid', 'Thank you – there\'s nothing more you need to do.', '<h2>Booking details</h2>' + summary(b) + help);
+          if (b.status === 'cancelled') return message('This booking has been cancelled', 'Booking ' + b.ref + ' was cancelled, so no payment is needed.', help);
+          if (!b.can_pay) return message('Please pay at the clinic', 'Booking ' + b.ref + ' isn\'t set up for online payment.', '<h2>Booking details</h2>' + summary(b) + help);
+          title.textContent = 'Pay for your booking';
+          lead.textContent = 'Hi ' + b.first_name + ', please check your booking below, then continue to our secure card payment page.';
+          card.innerHTML = '<h2>Your booking</h2>' + summary(b) +
+            '<p id="c-err" class="mt-4 text-sm font-semibold" style="color:#b42318" role="alert"></p>' +
+            '<div class="mt-4 flex flex-col gap-3 sm:flex-row"><button id="c-btn" class="btn-primary">Pay ' + money(b.total) + ' securely</button>' +
+            '<a class="btn-outline" href="tel:01302203565">Call 01302 203565</a></div>' +
+            '<p class="mt-4 text-sm text-slate-500">You\'ll be taken to Square, our card payment provider. We never see or store your card details.</p>';
+          document.getElementById('c-btn').addEventListener('click', async function () {
+            var btn = this; btn.disabled = true; btn.textContent = 'Opening secure payment…';
+            try {
+              var d = await post('/functions/v1/square', { action: 'checkout', booking_id: b.id, return_path: '/pay.html' });
+              window.location.href = d.url;
+            } catch (err) {
+              document.getElementById('c-err').textContent = err.message;
+              btn.disabled = false; btn.textContent = 'Pay ' + money(b.total) + ' securely';
+            }
+          });
+        } catch (err) {
+          message('Something went wrong', 'We couldn\'t load your booking just now.', '<p>' + esc(err.message) + '</p>' + help);
+        }
+      }
+      start();
+    })();
+
+    /* Icons and mobile menu (same behaviour as index.html) */
+    if (window.feather) { feather.replace(); }
+    var menuBtn = document.getElementById('menu-btn');
+    var closeMenu = document.getElementById('close-menu');
+    var mobileMenu = document.getElementById('mobile-menu');
+    menuBtn.addEventListener('click', function () { mobileMenu.classList.remove('hidden'); });
+    closeMenu.addEventListener('click', function () { mobileMenu.classList.add('hidden'); });
+    document.querySelectorAll('#mobile-menu a').forEach(function (link) {
+      link.addEventListener('click', function () { mobileMenu.classList.add('hidden'); });
+    });
+    document.getElementById('current-year').textContent = new Date().getFullYear();
+  </script>
+
+<!-- Promo banner removed: keep the fixed navigation at the top and space the page below it -->
+<style>.main-nav{top:0 !important}</style>
+<script>
+(function () {
+    function fitNav() {
+        var nav = document.querySelector('.main-nav');
+        if (nav && getComputedStyle(nav).position === 'fixed') {
+            document.body.style.paddingTop = nav.offsetHeight + 'px';
+        }
+    }
+    fitNav();
+    window.addEventListener('load', fitNav);
+    window.addEventListener('resize', fitNav);
+})();
+</script>
+</body>
+</html>

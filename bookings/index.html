@@ -173,6 +173,28 @@
     .form input,.form select,.form textarea,input.s,select.s{font-size:16px}
     .toast{left:12px;right:12px;transform:none;text-align:center}
   }
+  .nb{width:min(640px,100%)} .nb [hidden]{display:none!important}
+  .nb-h{margin:20px 0 10px;color:var(--navy);font-size:16px;border-top:1px solid var(--line);padding-top:16px}
+  .nb-seg{display:inline-flex}
+  .nb-svcs{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+  .nb-svc{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);cursor:pointer;font-size:14.5px}
+  .nb-svc:last-child{border-bottom:0} .nb-svc:hover{background:#fafcfe}
+  .nb-misc{margin-top:12px;background:#fffaf0;border:1px dashed #f5d38a;border-radius:10px;padding:12px}
+  .nb-mrow{display:grid;grid-template-columns:1fr auto 110px auto;gap:8px;align-items:center;margin-bottom:8px}
+  .nb-mrow input{padding:8px 10px;border:1px solid #cdd8e2;border-radius:8px;font:inherit}
+  .nb-gbp{color:var(--muted);font-weight:700}
+  .nb-pay{display:grid;gap:8px}
+  .nb-opt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
+  .nb-opt:has(input:checked){border-color:var(--blue);background:var(--sky)}
+  .nb-opt.off{opacity:.45;cursor:not-allowed}
+  .nb-opt input{margin-top:4px}
+  .nb-total{margin-top:14px;background:#fafcfe;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+  .nb-line{display:flex;justify-content:space-between;gap:12px;padding:3px 0;font-size:14.5px}
+  .nb-sum{border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-weight:800;color:var(--navy)}
+  .nb-hit{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin-top:6px;cursor:pointer}
+  .nb-hit:hover{border-color:var(--blue)}
+  .p-staff{background:#fef3e2;color:#9a5b00}
+  @media (max-width:700px){ .nb-mrow{grid-template-columns:1fr auto 90px auto} .nb-mrow input{font-size:16px} }
   @media print{ .bar,.tools,.stats,.demo{display:none} body{background:#fff} }
 </style>
 </head>
@@ -322,7 +344,7 @@ const S={promos:[],tab:"bookings",range:"upcoming",status:"active",q:"",list:[],
 function shell(inner){
   return `<header class="bar"><div class="in"><div class="brand"><b>Prime Life Diagnostics</b><br><small>Bookings manager</small></div>
   <nav>${[["bookings","Bookings"],["tests","Tests & prices"],["settings","Hours & settings"],["promos","Promo codes"],["closed","Closed dates"]].map(([k,l])=>`<button data-tab="${k}" ${S.tab===k?'aria-current="page"':""}>${l}</button>`).join("")}
-  <button onclick="window.open(CONFIG.BOOKING_PAGE,'_blank')">+ New booking ↗</button></nav>
+  <button data-act="new-booking">+ New booking</button></nav>
   <div class="hdr-btns"><button class="out" data-act="alerts" title="Booking alerts on this device">🔔<span class="lbl"> ${alertState()==="on"?"Alerts on":"Booking alerts"}</span></button>
   <button class="out" data-act="logout">Sign out</button></div></div></header>
   <main>${DEMO?`<div class="demo"><b>Demo mode:</b> showing sample data stored in this browser. Connect Supabase (see setup guide) to manage real bookings.</div>`:""}${inner}</main>`;
@@ -356,7 +378,7 @@ const views={
       body.push(`<tr class="b ${b.status==="cancelled"?"cancelled":""}" data-open="${esc(b.id)}" tabindex="0">
         <td class="time">${b.appt_time?ampm(b.appt_time.slice(0,5)):`<span class="pill p-home">Home</span>`}</td>
         <td><b>${esc(b.first_name)} ${esc(b.last_name)}</b><div class="muted">${esc(b.ref)} · ${age(b.dob)}y${b.sex?" · "+(b.sex==="male"?"M":"F"):""}${b.referral_code?` · <b>Ref: ${esc(b.referral_code)}</b>`:""}${b.discount_code?` · Promo: ${esc(b.discount_code)}`:""}</div></td>
-        <td class="hide-m">${(b.services||[]).map(s=>esc(s.name)).join("<br>")}</td>
+        <td class="hide-m">${(b.services||[]).map(s=>esc(s.name)+(s.misc?` <span class="pill p-staff">misc</span>`:"")).join("<br>")}${b.source==="staff"?`<div class="muted">Booked by staff</div>`:""}</td>
         <td><span class="pill p-${b.mode}">${b.mode==="home"?"Home":"Clinic"}</span>${b.offer==="festive_free_home"?`<div style="color:#b91c1c;font-weight:700;font-size:12px">🎄 Free home visit</div>`:""}${b.mode==="home"?`<div class="muted">${esc(b.postcode||"")}</div>`:""}</td>
         <td><span class="pill p-${b.status}">${SL[b.status]}</span></td>
         <td class="hide-m">${money(b.total)}<div><span class="pill p-${b.paid?"paid":"unpaid"}">${b.paid?(b.payment_method==="online"?"Paid online":"Paid"):(b.payment_method==="online"?"Online – not paid":"Pay at clinic")}</span></div></td>
@@ -449,16 +471,17 @@ function drawer(b){
   const addr=[b.address_line1,b.address_line2,b.town,b.postcode].filter(Boolean).map(esc).join(", ");
   return `<div class="modal" data-act="close-bg"><div class="drawer" role="dialog" aria-label="Booking ${esc(b.ref)}">
     <button class="x" data-act="close" aria-label="Close">×</button>
-    <h2>${esc(b.first_name)} ${esc(b.last_name)}</h2><div class="muted">${esc(b.ref)} · booked ${new Date(b.created_at).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})}</div>
+    <h2>${esc(b.first_name)} ${esc(b.last_name)}</h2><div class="muted">${b.source==="staff"?`<span class="pill p-staff">Booked by staff</span> `:""}${esc(b.ref)} · booked ${new Date(b.created_at).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})}</div>
     <dl class="kv">
       <dt>When</dt><dd>${b.appt_date?niceDate(b.appt_date)+(b.appt_time?" at "+ampm(b.appt_time.slice(0,5)):""):"To be arranged by the home collection service"}</dd>
       <dt>Type</dt><dd>${b.mode==="home"?(b.offer==="festive_free_home"?"Home visit – <b style=\"color:#b91c1c\">FREE festive offer (South Yorkshire)</b>":"Home collection"):"In clinic"}</dd>
       <dt>Payment</dt><dd>${b.paid?`<span class="pill p-paid">Paid</span> ${b.payment_method==="online"?"online by card (Square)":"at clinic"}${b.paid_at?` <span class="muted">${new Date(b.paid_at).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})}</span>`:""}`
+        :b.payment_method==="online"&&b.source==="staff"?`<span class="pill p-unpaid">Not paid</span> payment link emailed${b.square_order_id?` <button class="btn sec sm" data-check-sq="${esc(b.id)}">Check Square payment</button>`:" (not opened yet)"} <button class="btn sec sm" data-copy-pay="${esc(payLink(b))}">Copy payment link</button>`
         :b.payment_method==="online"?`<span class="pill p-unpaid">Not paid</span> chose to pay online${b.square_order_id?` <button class="btn sec sm" data-check-sq="${esc(b.id)}">Check Square payment</button>`:" (didn't reach the card page)"}`
         :`<span class="pill p-unpaid">Not paid</span> paying at the clinic`}</dd>
       ${addr?`<dt>Address</dt><dd>${addr}<br><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([b.address_line1,b.town,b.postcode].filter(Boolean).join(", "))}" target="_blank" rel="noopener">Open in Maps</a></dd>`:""}
       ${b.referral_code?`<dt>Referral code</dt><dd><b>${esc(b.referral_code)}</b></dd>`:""}
-      <dt>Tests</dt><dd>${(b.services||[]).map(s=>`${esc(s.name)} <span class="muted">${money(s.price)}</span>`).join("<br>")}</dd>
+      <dt>Tests</dt><dd>${(b.services||[]).map(s=>`${esc(s.name)}${s.misc?` <span class="pill p-staff">misc</span>`:""} <span class="muted">${money(s.price)}</span>`).join("<br>")}</dd>
       <dt>Price</dt><dd>${(Number(b.discount)||Number(b.home_fee))?`${money(b.subtotal)}${Number(b.discount)?` − ${money(b.discount)} (promo ${esc(b.discount_code)})`:""}${Number(b.home_fee)?` + ${money(b.home_fee)} home collection`:""} = `:""}<b>${money(b.total)}</b> </dd>
       <dt>Date of birth</dt><dd>${b.dob?b.dob.split("-").reverse().join("/"):""} (${age(b.dob)}) ${b.sex?"· "+(b.sex==="male"?"Male":"Female"):""}</dd>
       <dt>Email</dt><dd><a href="mailto:${esc(b.email)}">${esc(b.email)}</a></dd>
@@ -478,6 +501,174 @@ function drawer(b){
     <div class="row-actions"><button class="btn" data-save-bk="${esc(b.id)}">Save changes</button>${b.status==="requested"?`<button class="btn sec" data-confirm-bk="${esc(b.id)}">Mark as arranged</button>`:""}<button class="btn sec" data-act="close">Close</button></div>
   </div></div>`;
 }
+
+/* ===================== staff booking (phone / email bookings, incl. miscellaneous tests) ===================== */
+// Only signed-in staff can use this: the database function create_booking_staff checks the staff login itself.
+const NB={open:false,svc:new Set(),misc:[],patients:null,found:[]};
+const SITE_URL="https://www.primelifediagnostics.co.uk";
+const payLink=b=>`${SITE_URL}/pay.html?ref=${encodeURIComponent(b.ref)}&t=${encodeURIComponent(b.cancel_token||"")}`;
+api.createStaffBooking=async function(p){
+  if(DEMO){ const svc=S.services.filter(s=>(p.service_ids||[]).includes(s.id)).map(s=>({id:s.id,name:s.name,price:Number(s.price)}));
+    const misc=(p.misc||[]).map((m,i)=>({id:"misc-"+(i+1),name:m.name,price:Number(m.price),misc:true}));
+    const sub=[...svc,...misc].reduce((a,s)=>a+s.price,0), fee=p.mode==="home"?Number(p.home_fee??S.settings.home_visit_fee):0;
+    const b={id:Math.random().toString(36).slice(2),ref:"PLD-"+Math.random().toString(36).slice(2,8).toUpperCase(),created_at:new Date().toISOString(),source:"staff",
+      mode:p.mode,appt_date:p.appt_date||null,appt_time:p.appt_time||null,status:p.mode==="home"?"requested":"confirmed",services:[...svc,...misc],subtotal:sub,discount:0,home_fee:fee,total:sub+fee,
+      payment_method:p.payment_method,paid:false,first_name:p.first_name,last_name:p.last_name,dob:p.dob,sex:p.sex,email:p.email,phone:p.phone,address_line1:p.address_line1,address_line2:p.address_line2,town:p.town,postcode:p.postcode,
+      referral_code:p.referral_code||null,staff_notes:p.staff_notes||"",cancel_token:"0".repeat(48)};
+    const a=demo.get(); a.push(b); demo.set(a); return {id:b.id,ref:b.ref,total:b.total}; }
+  const {data,error}=await sb.rpc("create_booking_staff",{p}); if(error) throw new Error(error.message); return data;
+};
+async function nbPatients(){
+  if(NB.patients) return NB.patients;
+  const byKey=new Map();
+  S.list.slice().sort((a,b)=>a.created_at<b.created_at?1:-1).forEach(b=>{const k=(b.email||"").toLowerCase()+"|"+b.dob; if(!byKey.has(k)) byKey.set(k,{first_name:b.first_name,last_name:b.last_name,dob:b.dob,sex:b.sex,email:b.email,phone:b.phone,address_line1:b.address_line1,address_line2:b.address_line2,town:b.town,postcode:b.postcode,src:"booking"})});
+  if(!DEMO){ try{ const {data}=await sb.from("patients").select("full_name,dob,sex,email,phone").limit(2000);
+    (data||[]).forEach(p=>{const k=(p.email||"").toLowerCase()+"|"+p.dob; if(byKey.has(k)) return; const [f,...l]=String(p.full_name||"").split(" ");
+      byKey.set(k,{first_name:f,last_name:l.join(" "),dob:p.dob,sex:p.sex==="M"?"male":p.sex==="F"?"female":"",email:p.email,phone:p.phone,src:"portal"})}); }catch(e){} }
+  return NB.patients=[...byKey.values()];
+}
+function nbSlots(date){
+  if(!date||!S.hours.length) return [];
+  const [y,m,d]=date.split("-").map(Number), wd=new Date(Date.UTC(y,m-1,d)).getUTCDay(), h=S.hours.find(x=>+x.weekday===wd);
+  if(!h||!h.is_open) return null;
+  const step=+(S.settings?.slot_minutes||30), cap=+(S.settings?.clinic_capacity||1), toMin=t=>{const [a,b]=t.split(":").map(Number);return a*60+b};
+  const now=new Date(new Date().toLocaleString("sv-SE",{timeZone:"Europe/London"}).replace(" ","T")), today=londonToday(), nowMin=now.getHours()*60+now.getMinutes();
+  const out=[]; for(let t=toMin(h.open_time); t+step<=toMin(h.close_time); t+=step){
+    const hhmm=pad(Math.floor(t/60))+":"+pad(t%60);
+    const taken=S.list.filter(b=>b.mode==="clinic"&&b.appt_date===date&&b.appt_time&&b.appt_time.slice(0,5)===hhmm&&["confirmed","requested"].includes(b.status)).length;
+    out.push({t:hhmm,full:taken>=cap,past:date===today&&t<=nowMin}); }
+  return out;
+}
+async function openNewBooking(){
+  try{ if(!S.services.length) S.services=(await api.services()).map(s=>({...s,price:Number(s.price)}));
+    if(!S.settings){ const r=await api.settings(); S.settings=r.settings; S.hours=r.hours; }
+    if(!S.blocked.length) S.blocked=await api.blocked();
+  }catch(e){ toast(e.message||"Couldn't load tests and opening hours",true); return; }
+  NB.svc=new Set(); NB.misc=[]; NB.open=true;
+  const fee=Number(S.settings.home_visit_fee||0);
+  const svcRows=S.services.slice().sort((a,b)=>(a.category||"").localeCompare(b.category||"")||a.sort_order-b.sort_order).map(s=>`<label class="nb-svc" data-name="${esc((s.name+" "+(s.category||"")).toLowerCase())}"><input type="checkbox" data-nb-svc="${esc(s.id)}"> <span>${esc(s.name)}${s.active?"":` <span class="muted">(hidden online)</span>`}</span><b>${money(s.price)}</b></label>`).join("");
+  document.body.insertAdjacentHTML("beforeend",`<div class="modal nb-modal" data-nb="bg"><div class="drawer nb" role="dialog" aria-label="New booking">
+    <button class="x" data-nb="close" aria-label="Close">×</button>
+    <h2>New booking</h2><div class="muted">For patients booking by phone or email. They get the same confirmation emails as an online booking.</div>
+    <form id="nbf" onsubmit="return false" autocomplete="off">
+    <h3 class="nb-h">Patient</h3>
+    <div class="nb-find"><input id="nb-find" class="s" type="search" placeholder="Find an existing patient – name, email or phone…" style="width:100%"><div id="nb-found"></div></div>
+    <div class="form">
+      <label>First name<input name="first_name"></label><label>Last name<input name="last_name"></label>
+      <label>Date of birth<input name="dob" type="date"></label><label>Sex<select name="sex"><option value="">–</option><option value="male">Male</option><option value="female">Female</option></select></label>
+      <label>Email<input name="email" type="email"></label><label>Mobile<input name="phone" type="tel"></label>
+      <label class="full">Address line 1<input name="address_line1"></label><label class="full">Address line 2 (optional)<input name="address_line2"></label>
+      <label>Town<input name="town"></label><label>Postcode<input name="postcode"></label>
+    </div>
+    <h3 class="nb-h">Appointment</h3>
+    <div class="seg nb-seg" role="group"><button type="button" data-nb-mode="clinic" aria-pressed="true">In clinic</button><button type="button" data-nb-mode="home" aria-pressed="false">Home collection</button></div>
+    <div class="form" id="nb-when" style="margin-top:10px">
+      <label>Date<input name="appt_date" type="date" min="${londonToday()}"></label>
+      <label>Time<select name="appt_time"><option value="">Choose a date first</option></select></label>
+    </div>
+    <p class="muted" id="nb-home-note" hidden>The home collection service arranges the date with the patient once it's paid. The patient pays online through the link in their email.</p>
+    <h3 class="nb-h">Tests</h3>
+    <input id="nb-svc-q" class="s" type="search" placeholder="Search the price list…" style="width:100%;margin-bottom:8px">
+    <div class="nb-svcs">${svcRows}</div>
+    <div class="nb-misc"><div id="nb-misc-rows"></div><button type="button" class="btn sec sm" data-nb="add-misc">+ Add miscellaneous test</button>
+      <div class="muted" style="margin-top:6px">For a test that isn't on the price list. It's only added to this booking and never shown on the website.</div></div>
+    <div class="form" style="margin-top:12px">
+      <label id="nb-fee-l" hidden>Home visit fee (£)<input name="home_fee" type="number" min="0" step="0.01" value="${fee}"></label>
+      <label>Promo code (optional)<input name="discount_code" style="text-transform:uppercase"></label>
+      <label>Referral code (optional)<input name="referral_code" style="text-transform:uppercase"></label>
+    </div>
+    <h3 class="nb-h">Payment</h3>
+    <div class="nb-pay">
+      <label class="nb-opt" id="nb-pay-clinic"><input type="radio" name="payment_method" value="clinic"> <span><b>Pay in clinic</b><br><span class="muted">The patient pays on the day.</span></span></label>
+      <label class="nb-opt"><input type="radio" name="payment_method" value="online"> <span><b>Email a payment link</b><br><span class="muted">A secure Square "Pay online now" button goes in their confirmation email.</span></span></label>
+    </div>
+    <div class="nb-total" id="nb-total"></div>
+    <div class="form" style="margin-top:12px">
+      <label class="full">Staff notes (not shown to the patient)<textarea name="staff_notes" placeholder="e.g. Requested by phone – GP asked for active B12"></textarea></label>
+      <label class="full chk"><input type="checkbox" name="consent_terms"> The patient has agreed to our terms and privacy policy (by phone or email)</label>
+    </div>
+    <p class="err" id="nb-err" role="alert"></p>
+    <div class="row-actions"><button type="button" class="btn" data-nb="save">Book and email the patient</button><button type="button" class="btn sec" data-nb="close">Cancel</button>
+      <a class="muted right" style="align-self:center" href="${esc(CONFIG.BOOKING_PAGE)}" target="_blank" rel="noopener">Open the public booking page ↗</a></div>
+    </form></div></div>`);
+  nbMode("clinic"); nbTotal();
+}
+function nbF(n){ return document.querySelector(`#nbf [name="${n}"]`); }
+function nbMode(m){
+  document.querySelectorAll("[data-nb-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.nbMode===m)));
+  $("#nbf").dataset.mode=m; $("#nb-when").hidden=m==="home"; $("#nb-home-note").hidden=m!=="home"; $("#nb-fee-l").hidden=m!=="home";
+  const cl=$("#nb-pay-clinic"), r=cl.querySelector("input"); r.disabled=m==="home"; cl.classList.toggle("off",m==="home"); if(m==="home"&&r.checked) r.checked=false;
+  nbTotal();
+}
+function nbTimes(){
+  const date=nbF("appt_date").value, sel=nbF("appt_time"), keep=sel.value;
+  if(!date){ sel.innerHTML=`<option value="">Choose a date first</option>`; return; }
+  if(S.blocked.some(b=>b.day===date)){ sel.innerHTML=`<option value="">Closed that day (see Closed dates)</option>`; return; }
+  const slots=nbSlots(date);
+  if(!slots){ sel.innerHTML=`<option value="">Clinic closed that day</option>`; return; }
+  sel.innerHTML=`<option value="">Choose a time</option>`+slots.map(s=>`<option value="${s.t}" ${s.full||s.past?"disabled":""} ${keep===s.t&&!s.full&&!s.past?"selected":""}>${ampm(s.t)}${s.full?" – booked":s.past?" – passed":""}</option>`).join("");
+}
+function nbMiscRows(){
+  $("#nb-misc-rows").innerHTML=NB.misc.map((m,i)=>`<div class="nb-mrow"><input placeholder="Test name, e.g. Active B12" data-nb-mname="${i}" value="${esc(m.name)}"><span class="nb-gbp">£</span><input type="number" min="0" step="0.01" placeholder="Price" data-nb-mprice="${i}" value="${m.price===""?"":esc(m.price)}"><button type="button" class="btn danger sm" data-nb-mdel="${i}" aria-label="Remove">✕</button></div>`).join("");
+}
+function nbTotal(){
+  const home=$("#nbf").dataset.mode==="home";
+  const items=[...S.services.filter(s=>NB.svc.has(s.id)).map(s=>({name:s.name,price:Number(s.price)})), ...NB.misc.filter(m=>m.name||m.price!=="").map(m=>({name:(m.name||"Miscellaneous test")+" (misc)",price:Number(m.price)||0}))];
+  const sub=items.reduce((a,x)=>a+x.price,0), fee=home?Number(nbF("home_fee").value)||0:0;
+  $("#nb-total").innerHTML=items.length?`${items.map(x=>`<div class="nb-line"><span>${esc(x.name)}</span><span>${money(x.price)}</span></div>`).join("")}${home?`<div class="nb-line"><span>Home visit</span><span>${money(fee)}</span></div>`:""}<div class="nb-line nb-sum"><span>Total${nbF("discount_code").value.trim()?" (before promo)":""}</span><span>${money(sub+fee)}</span></div>`:`<span class="muted">No tests added yet.</span>`;
+}
+async function nbSave(btn){
+  const err=$("#nb-err"); err.textContent="";
+  const g=n=>(nbF(n)?.value||"").trim(), mode=$("#nbf").dataset.mode, pay=document.querySelector('#nbf [name="payment_method"]:checked');
+  const misc=NB.misc.filter(m=>m.name.trim()||m.price!=="");
+  const p={mode,first_name:g("first_name"),last_name:g("last_name"),dob:g("dob"),sex:g("sex"),email:g("email"),phone:g("phone"),address_line1:g("address_line1"),address_line2:g("address_line2"),town:g("town"),postcode:g("postcode"),
+    appt_date:mode==="clinic"?g("appt_date"):null,appt_time:mode==="clinic"?g("appt_time"):null,service_ids:[...NB.svc],misc:misc.map(m=>({name:m.name.trim(),price:m.price===""?null:Number(m.price)})),
+    home_fee:mode==="home"?g("home_fee"):null,discount_code:g("discount_code"),referral_code:g("referral_code"),payment_method:pay?pay.value:null,staff_notes:g("staff_notes"),consent_terms:nbF("consent_terms").checked};
+  const miss=[];
+  if(!p.first_name||!p.last_name) miss.push("name"); if(!p.dob) miss.push("date of birth"); if(!p.email) miss.push("email"); if(!p.phone) miss.push("phone");
+  if(!p.address_line1||!p.town||!p.postcode) miss.push("address");
+  if(mode==="clinic"&&(!p.appt_date||!p.appt_time)) miss.push("date and time");
+  if(!p.service_ids.length&&!p.misc.length) miss.push("at least one test");
+  if(p.misc.some(m=>!m.name||m.price==null||!(m.price>=0))) miss.push("a name and price for each miscellaneous test");
+  if(!p.payment_method) miss.push("how the patient will pay");
+  if(!p.consent_terms) miss.push("confirmation that the patient agreed to the terms");
+  if(miss.length){ err.textContent="Please add: "+miss.join(", ")+"."; return; }
+  btn.disabled=true; btn.textContent="Booking…";
+  try{ const r=await api.createStaffBooking(p);
+    document.querySelector(".nb-modal")?.remove(); NB.open=false; NB.patients=null;
+    S.list=await api.bookings(); S.open=r.id; render();
+    toast(`Booked ${r.ref} – confirmation emailed to ${p.email}`);
+  }catch(e){ err.textContent=e.message||"Couldn't make the booking"; btn.disabled=false; btn.textContent="Book and email the patient"; }
+}
+document.addEventListener("click",async e=>{
+  const t=e.target.closest("[data-nb],[data-nb-mode],[data-nb-mdel],[data-nb-pick],[data-act='new-booking'],[data-copy-pay]"); if(!t) return;
+  const d=t.dataset;
+  if(d.act==="new-booking"){ openNewBooking(); return; }
+  if(d.copyPay){ try{ await navigator.clipboard.writeText(d.copyPay); toast("Payment link copied – you can paste it into a text or WhatsApp"); }catch(_){ prompt("Copy this payment link:",d.copyPay); } return; }
+  if(d.nb==="bg"&&e.target!==t) return;
+  if(d.nb==="close"||d.nb==="bg"){ if(!confirm("Close without booking? Anything you've typed will be lost.")) return; t.closest(".nb-modal").remove(); NB.open=false; return; }
+  if(d.nbMode){ nbMode(d.nbMode); return; }
+  if(d.nb==="add-misc"){ NB.misc.push({name:"",price:""}); nbMiscRows(); document.querySelector(`[data-nb-mname="${NB.misc.length-1}"]`).focus(); nbTotal(); return; }
+  if(d.nbMdel!=null){ NB.misc.splice(+d.nbMdel,1); nbMiscRows(); nbTotal(); return; }
+  if(d.nbPick!=null){ const p=NB.found[+d.nbPick]; ["first_name","last_name","dob","sex","email","phone","address_line1","address_line2","town","postcode"].forEach(k=>{ if(p[k]!=null&&nbF(k)) nbF(k).value=p[k]; });
+    $("#nb-found").innerHTML=`<div class="muted" style="margin:6px 0">Filled in from ${p.src==="booking"?"their last booking":"their portal record"} – please check the details with the patient.</div>`; $("#nb-find").value=""; return; }
+  if(d.nb==="save"){ nbSave(t); return; }
+});
+document.addEventListener("input",async e=>{
+  const el=e.target; if(!el.closest||!el.closest(".nb")) return;
+  if(el.id==="nb-find"){ const q=el.value.trim().toLowerCase(); if(q.length<2){ $("#nb-found").innerHTML=""; return; }
+    const list=(await nbPatients()).filter(p=>`${p.first_name} ${p.last_name} ${p.email} ${p.phone}`.toLowerCase().includes(q)).slice(0,6); NB.found=list;
+    $("#nb-found").innerHTML=list.length?list.map((p,i)=>`<button type="button" class="nb-hit" data-nb-pick="${i}"><b>${esc(p.first_name)} ${esc(p.last_name)}</b> <span class="muted">${p.dob?p.dob.split("-").reverse().join("/"):""} · ${esc(p.email||"")}${p.postcode?" · "+esc(p.postcode):""}</span></button>`).join(""):`<div class="muted" style="margin:6px 0">No match – fill in their details below.</div>`; return; }
+  if(el.id==="nb-svc-q"){ const q=el.value.trim().toLowerCase(); document.querySelectorAll(".nb-svc").forEach(r=>r.hidden=q&&!r.dataset.name.includes(q)); return; }
+  if(el.dataset.nbMname!=null){ NB.misc[+el.dataset.nbMname].name=el.value; nbTotal(); return; }
+  if(el.dataset.nbMprice!=null){ NB.misc[+el.dataset.nbMprice].price=el.value; nbTotal(); return; }
+  if(el.name==="home_fee"||el.name==="discount_code") nbTotal();
+});
+document.addEventListener("change",e=>{
+  const el=e.target; if(!el.closest||!el.closest(".nb")) return;
+  if(el.dataset.nbSvc){ el.checked?NB.svc.add(el.dataset.nbSvc):NB.svc.delete(el.dataset.nbSvc); nbTotal(); return; }
+  if(el.name==="appt_date") nbTimes();
+});
 
 function render(){ $("#app").innerHTML=shell(views[S.tab]()); }
 
