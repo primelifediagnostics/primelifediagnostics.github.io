@@ -1317,7 +1317,7 @@ function apiMode(){ return isHome() ? "home" : S.mode; }
 function festiveOn(){ const st=S.cfg.settings; return !!(st.festive_home_free && st.home_visits_enabled && st.online_payments_enabled && (!st.festive_home_until || today()<=st.festive_home_until)); }
 const SY_OUTWARD = /^(S([1-9]|1[0-4]|17|20|2[56]|3[56]|6[0-6]|7[0-5])|DN([1-9]|1[0-2]))$/;
 function southYorkshire(pc){ const c=String(pc||"").toUpperCase().replace(/\s+/g,""); return c.length>3 && SY_OUTWARD.test(c.slice(0,-3)); }
-function payOnline(){ return S.mode==="home" || (S.cfg.settings.online_payments_enabled && S.d.pay==="online"); }
+function payOnline(){ return S.mode==="home" || (S.mode==="clinic" && S.cfg.settings.online_payments_enabled && S.d.pay==="online"); }
 function codeValid(){
   return !!S.promo;
 }
@@ -1405,7 +1405,7 @@ const views = {
         <span class="festive-badge">🎄 Festive offer · FREE</span>
         <span class="festive-row">${ICON_HOME}<span><b>Home visit – free of charge</b>
         <small>For addresses in South Yorkshire (Doncaster, Sheffield, Rotherham and Barnsley). We come to you at no extra cost – you only pay for your tests.</small></span></span>
-        <span class="tag festive-tag"><s>${money(st.home_visit_fee)}</s> FREE home visit · pay online or when we visit</span></button>`:""}
+        <span class="tag festive-tag"><s>${money(st.home_visit_fee)}</s> FREE home visit · pay when we visit</span></button>`:""}
     <div class="modes">
       <button class="opt" data-mode="clinic" aria-pressed="${S.mode==="clinic"}">${ICON_CLINIC}<b>In clinic</b>
         <small>${esc(CONFIG.CLINIC_ADDRESS)}. Choose your date and time now.</small>
@@ -1484,10 +1484,7 @@ const views = {
       ${f("referral_code","Referral code",'autocomplete="off" maxlength="40" style="text-transform:uppercase"',"","If a service or professional referred you to us, enter the code they gave you.")}
       <div class="f full"><label for="notes">Anything we should know? <em>(optional)</em></label><textarea id="notes" name="notes" maxlength="1000" placeholder="e.g. access instructions, if you're nervous with needles, or a question for the clinic">${esc(d.notes)}</textarea></div>
       <h3 class="section-t">Payment</h3>
-      ${S.mode==="festive"?`<div class="f full"><div class="pay">
-        <button type="button" class="opt" data-pay="clinic" aria-pressed="${d.pay!=="online"}"><b style="font-size:15px">Pay when we visit</b><small>Pay for your tests when our clinician comes to your home</small></button>
-        <button type="button" class="opt" data-pay="online" aria-pressed="${d.pay==="online"}"><b style="font-size:15px">Pay online now</b><small>Secure card payment with Square</small></button></div>
-        <small class="hint" style="display:block;margin-top:8px">Your home visit is free. We'll contact you to arrange your blood draw. To cancel, contact us by phone, email or WhatsApp. See our <a href="booking-cancellation-policy.html" target="_blank" rel="noopener" style="text-decoration:underline">cancellation policy</a>.</small></div>`
+      ${S.mode==="festive"?`<div class="f full"><div class="opt" aria-pressed="true" style="cursor:default"><b style="font-size:15px">Pay when we visit</b><small>Nothing to pay now. You pay for your tests when our clinician comes to your home. Your home visit is free. We'll contact you to arrange your blood draw.<br>To cancel, contact us by phone, email or WhatsApp. See our <a href="booking-cancellation-policy.html" target="_blank" rel="noopener" style="text-decoration:underline">cancellation policy</a>.</small></div></div>`
       :S.mode==="home"?`<div class="f full"><div class="opt" aria-pressed="true" style="cursor:default"><b style="font-size:15px">Pay online by card</b><small>Home collection bookings are paid in full when you book, by secure card payment with Square. A nurse will then contact you to arrange your blood draw.<br>To cancel, contact us by phone, email or WhatsApp. <b>If you cancel within 24 hours of your agreed visit, the ${money(st.home_visit_fee)} home visit fee is non-refundable.</b> See our <a href="booking-cancellation-policy.html" target="_blank" rel="noopener" style="text-decoration:underline">cancellation policy</a>.</small></div></div>`
       :st.online_payments_enabled?`<div class="f full"><div class="pay">
         <button type="button" class="opt" data-pay="online" aria-pressed="${d.pay==="online"}"><b style="font-size:15px">Pay online now</b><small>Secure card payment with Square</small></button>
