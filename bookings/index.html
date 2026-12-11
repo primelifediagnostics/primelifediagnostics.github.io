@@ -381,7 +381,7 @@ const views={
         <td class="hide-m">${(b.services||[]).map(s=>esc(s.name)+(s.misc?` <span class="pill p-staff">misc</span>`:"")).join("<br>")}${b.source==="staff"?`<div class="muted">Booked by staff</div>`:""}</td>
         <td><span class="pill p-${b.mode}">${b.mode==="home"?"Home":"Clinic"}</span>${b.offer==="festive_free_home"?`<div style="color:#b91c1c;font-weight:700;font-size:12px">🎄 Free home visit</div>`:""}${b.mode==="home"?`<div class="muted">${esc(b.postcode||"")}</div>`:""}</td>
         <td><span class="pill p-${b.status}">${SL[b.status]}</span></td>
-        <td class="hide-m">${money(b.total)}<div><span class="pill p-${b.paid?"paid":"unpaid"}">${b.paid?(b.payment_method==="online"?"Paid online":"Paid"):(b.payment_method==="online"?"Online – not paid":"Pay at clinic")}</span></div></td>
+        <td class="hide-m">${money(b.total)}<div><span class="pill p-${b.paid?"paid":"unpaid"}">${b.paid?(b.payment_method==="online"?"Paid online":"Paid"):(b.payment_method==="online"?"Online – not paid":b.mode==="home"?"Pay at visit":"Pay at clinic")}</span></div></td>
         <td class="hide-m muted">${esc(b.phone)}</td></tr>`);
     });
     return `<h1>Bookings</h1>
@@ -478,7 +478,7 @@ function drawer(b){
       <dt>Payment</dt><dd>${b.paid?`<span class="pill p-paid">Paid</span> ${b.payment_method==="online"?"online by card (Square)":"at clinic"}${b.paid_at?` <span class="muted">${new Date(b.paid_at).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})}</span>`:""}`
         :b.payment_method==="online"&&b.source==="staff"?`<span class="pill p-unpaid">Not paid</span> payment link emailed${b.square_order_id?` <button class="btn sec sm" data-check-sq="${esc(b.id)}">Check Square payment</button>`:" (not opened yet)"} <button class="btn sec sm" data-copy-pay="${esc(payLink(b))}">Copy payment link</button>`
         :b.payment_method==="online"?`<span class="pill p-unpaid">Not paid</span> chose to pay online${b.square_order_id?` <button class="btn sec sm" data-check-sq="${esc(b.id)}">Check Square payment</button>`:" (didn't reach the card page)"}`
-        :`<span class="pill p-unpaid">Not paid</span> paying at the clinic`}</dd>
+        :`<span class="pill p-unpaid">Not paid</span> ${b.mode==="home"?"paying at the home visit – take payment then":"paying at the clinic"}`}</dd>
       ${addr?`<dt>Address</dt><dd>${addr}<br><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([b.address_line1,b.town,b.postcode].filter(Boolean).join(", "))}" target="_blank" rel="noopener">Open in Maps</a></dd>`:""}
       ${b.referral_code?`<dt>Referral code</dt><dd><b>${esc(b.referral_code)}</b></dd>`:""}
       <dt>Tests</dt><dd>${(b.services||[]).map(s=>`${esc(s.name)}${s.misc?` <span class="pill p-staff">misc</span>`:""} <span class="muted">${money(s.price)}</span>`).join("<br>")}</dd>

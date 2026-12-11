@@ -1317,7 +1317,7 @@ function apiMode(){ return isHome() ? "home" : S.mode; }
 function festiveOn(){ const st=S.cfg.settings; return !!(st.festive_home_free && st.home_visits_enabled && st.online_payments_enabled && (!st.festive_home_until || today()<=st.festive_home_until)); }
 const SY_OUTWARD = /^(S([1-9]|1[0-4]|17|20|2[56]|3[56]|6[0-6]|7[0-5])|DN([1-9]|1[0-2]))$/;
 function southYorkshire(pc){ const c=String(pc||"").toUpperCase().replace(/\s+/g,""); return c.length>3 && SY_OUTWARD.test(c.slice(0,-3)); }
-function payOnline(){ return isHome() || (S.cfg.settings.online_payments_enabled && S.d.pay==="online"); }
+function payOnline(){ return S.mode==="home" || (S.cfg.settings.online_payments_enabled && S.d.pay==="online"); }
 function codeValid(){
   return !!S.promo;
 }
@@ -1368,7 +1368,7 @@ async function loadTaken(){
 function renderSteps(){
   let n=0;
   $("#steps").innerHTML = STEPS.map(([k,l],i)=>{ if(k==="when"&&isHome()) return ""; n++;
-    if(k==="review"&&(isHome()||S.d.pay==="online")) l="Confirm & pay";
+    if(k==="review"&&payOnline()) l="Confirm & pay";
     return `<li class="${i<S.step?"done":i===S.step?"on":""}" ${i===S.step?'aria-current="step"':""}><span>${n}. ${l}</span></li>`; }).join("");
 }
 function renderSummary(){
@@ -1405,7 +1405,7 @@ const views = {
         <span class="festive-badge">🎄 Festive offer · FREE</span>
         <span class="festive-row">${ICON_HOME}<span><b>Home visit – free of charge</b>
         <small>For addresses in South Yorkshire (Doncaster, Sheffield, Rotherham and Barnsley). We come to you at no extra cost – you only pay for your tests.</small></span></span>
-        <span class="tag festive-tag"><s>${money(st.home_visit_fee)}</s> FREE home visit · pay for tests online</span></button>`:""}
+        <span class="tag festive-tag"><s>${money(st.home_visit_fee)}</s> FREE home visit · pay online or when we visit</span></button>`:""}
     <div class="modes">
       <button class="opt" data-mode="clinic" aria-pressed="${S.mode==="clinic"}">${ICON_CLINIC}<b>In clinic</b>
         <small>${esc(CONFIG.CLINIC_ADDRESS)}. Choose your date and time now.</small>
@@ -1484,7 +1484,11 @@ const views = {
       ${f("referral_code","Referral code",'autocomplete="off" maxlength="40" style="text-transform:uppercase"',"","If a service or professional referred you to us, enter the code they gave you.")}
       <div class="f full"><label for="notes">Anything we should know? <em>(optional)</em></label><textarea id="notes" name="notes" maxlength="1000" placeholder="e.g. access instructions, if you're nervous with needles, or a question for the clinic">${esc(d.notes)}</textarea></div>
       <h3 class="section-t">Payment</h3>
-      ${isHome()?`<div class="f full"><div class="opt" aria-pressed="true" style="cursor:default"><b style="font-size:15px">Pay online by card</b><small>${S.mode==="festive"?`Your tests are paid when you book, by secure card payment with Square. Your home visit is free. We'll then contact you to arrange your blood draw.<br>To cancel, contact us by phone, email or WhatsApp.`:`Home collection bookings are paid in full when you book, by secure card payment with Square. A nurse will then contact you to arrange your blood draw.<br>To cancel, contact us by phone, email or WhatsApp. <b>If you cancel within 24 hours of your agreed visit, the ${money(st.home_visit_fee)} home visit fee is non-refundable.</b>`} See our <a href="booking-cancellation-policy.html" target="_blank" rel="noopener" style="text-decoration:underline">cancellation policy</a>.</small></div></div>`
+      ${S.mode==="festive"?`<div class="f full"><div class="pay">
+        <button type="button" class="opt" data-pay="clinic" aria-pressed="${d.pay!=="online"}"><b style="font-size:15px">Pay when we visit</b><small>Pay for your tests when our clinician comes to your home</small></button>
+        <button type="button" class="opt" data-pay="online" aria-pressed="${d.pay==="online"}"><b style="font-size:15px">Pay online now</b><small>Secure card payment with Square</small></button></div>
+        <small class="hint" style="display:block;margin-top:8px">Your home visit is free. We'll contact you to arrange your blood draw. To cancel, contact us by phone, email or WhatsApp. See our <a href="booking-cancellation-policy.html" target="_blank" rel="noopener" style="text-decoration:underline">cancellation policy</a>.</small></div>`
+      :S.mode==="home"?`<div class="f full"><div class="opt" aria-pressed="true" style="cursor:default"><b style="font-size:15px">Pay online by card</b><small>Home collection bookings are paid in full when you book, by secure card payment with Square. A nurse will then contact you to arrange your blood draw.<br>To cancel, contact us by phone, email or WhatsApp. <b>If you cancel within 24 hours of your agreed visit, the ${money(st.home_visit_fee)} home visit fee is non-refundable.</b> See our <a href="booking-cancellation-policy.html" target="_blank" rel="noopener" style="text-decoration:underline">cancellation policy</a>.</small></div></div>`
       :st.online_payments_enabled?`<div class="f full"><div class="pay">
         <button type="button" class="opt" data-pay="online" aria-pressed="${d.pay==="online"}"><b style="font-size:15px">Pay online now</b><small>Secure card payment with Square</small></button>
         <button type="button" class="opt" data-pay="clinic" aria-pressed="${d.pay==="clinic"}"><b style="font-size:15px">Pay at the clinic</b><small>Pay on the day of your appointment</small></button></div></div>`
@@ -1508,10 +1512,10 @@ const views = {
       ${row("Address", [d.address_line1,d.address_line2,d.town,d.postcode.toUpperCase()].filter(Boolean).map(esc).join(", "), null)}
       ${d.referral_code.trim()?row("Referral code", esc(d.referral_code.trim().toUpperCase()), null):""}
       ${S.promo?row("Promo code", `${esc(S.promo.code)} – ${Number(S.promo.percent)}% off your tests`, null):""}
-      ${row("Payment", payOnline()?"Online by card (Square) – you'll pay on the next page":"Pay at the clinic", null)}
+      ${row("Payment", payOnline()?"Online by card (Square) – you'll pay on the next page":S.mode==="festive"?"Pay when we visit":"Pay at the clinic", null)}
       ${row("Total", `<b>${money(t.total)}</b>`, null)}
     </dl></div>
-    ${S.mode==="festive"?`<p class="sub" style="margin-top:14px">🎄 Your home visit is free under our festive offer. After payment for your tests, we'll call you to agree a date and time for your blood draw at the address above.</p>`:""}
+    ${S.mode==="festive"?`<p class="sub" style="margin-top:14px">🎄 Your home visit is free under our festive offer. ${payOnline()?"After payment for your tests, we'll":"We'll"} call you to agree a date and time for your blood draw at the address above.</p>`:""}
     ${S.mode==="home"?`<p class="sub" style="margin-top:14px">📞 After payment, a nurse from our home collection service will contact you by phone to agree a date and time for your blood draw at the address above.</p>
     <p class="sub" style="margin-top:8px">⚠️ <b>Please note:</b> to cancel a home visit, contact us by phone, email or WhatsApp. If you cancel within 24 hours of your agreed visit, the ${money(t.fee)} home visit fee is non-refundable (<a href="booking-cancellation-policy.html" target="_blank" rel="noopener" style="text-decoration:underline">cancellation policy</a>).</p>`:""}
     ${S.mode==="clinic"?`<p class="sub" style="margin-top:14px">💧 Tip: drink plenty of water beforehand. If you're having hormone, iron or cholesterol tests, a morning appointment is usually best – we'll email any fasting instructions for your tests.</p>`:""}
@@ -1637,7 +1641,7 @@ async function next(){
     const r = await api.book(payload);
     try{ window.gtag && gtag("event","booking_submitted",{value:r.total,currency:"GBP",mode:S.mode}); }catch(_){}
     if(r.payment_method==="online"){ S.pending={...r, mode:apiMode()}; S.busy=false; await startPayment(S.pending); return; }
-    if(!DEMO){ location.href = `${CONFIG.THANK_YOU_URL}?ref=${encodeURIComponent(r.ref)}&value=${r.total}`; return; }
+    if(!DEMO){ location.href = `${CONFIG.THANK_YOU_URL}?ref=${encodeURIComponent(r.ref)}&value=${r.total}${S.mode==="festive"?"&type=home":""}`; return; }
     S.result={...r, mode:apiMode()}; S.busy=false; render(); toBooking();
   }catch(err){
     S.busy=false; S.error=err.message;
