@@ -17,7 +17,7 @@
   /* ---------------------------------------------------------------
    * SETTINGS
    * ------------------------------------------------------------- */
-  var GA_ID = 'G-8ZV1Y58NC8';
+  var GA_ID = 'G-JRCSHS3V6T'; // Analytics property 543568738 (linked to Google Ads)
   var ADS_ID = 'AW-18295000895';
 
   // OPTIONAL: Google Ads conversion labels.
