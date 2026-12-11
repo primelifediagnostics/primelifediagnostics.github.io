@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="index, follow">
+  <meta name="description" content="Not sure which blood test you need? Answer a few quick questions and get a suggestion from Prime Life Diagnostics – private blood tests in Doncaster, reviewed by a doctor.">
+  <link rel="canonical" href="https://www.primelifediagnostics.co.uk/blood-test-finder.html">
+  <meta name="theme-color" content="#102a43">
+  <title>Which Blood Test Is Right for You? | Blood Test Finder | Prime Life Diagnostics</title>
+  <link rel="icon" type="image/png" href="/favicon-32x32.png">
+  <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+  <style>
+    :root {
+      --navy: #102a43;
+      --blue: #1769aa;
+      --light-blue: #eef6fc;
+      --text: #334155;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background: #f7f9fc;
+      line-height: 1.7;
+    }
+    /* Promo bar + navigation: copied from index.html so the top of the page matches */
+    .promo-banner {
+      position: fixed; top: 0; left: 0; width: 100%; z-index: 9999;
+      background: #102a43; color: white; text-align: center;
+      padding: 9px 15px; font-size: 13px; letter-spacing: .2px;
+    }
+    .promo-code {
+      background: white; color: #102a43; padding: 3px 9px;
+      border-radius: 4px; font-weight: 700; margin-left: 5px;
+    }
+    .main-nav {
+      position: fixed; top: 38px; left: 0; width: 100%; z-index: 9998;
+      background: rgba(255,255,255,.97); backdrop-filter: blur(10px);
+      border-bottom: 1px solid #edf1f5;
+    }
+    .btn-primary {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: #1769aa; color: white; padding: 15px 27px;
+      border-radius: 5px; font-weight: 600; transition: all .25s ease;
+    }
+    .btn-primary:hover { background: #12568d; transform: translateY(-1px); }
+    @media (max-width: 768px) {
+      .promo-banner { font-size: 12px; padding: 8px 8px; }
+      .main-nav { top: 35px; }
+    }
+    .hero { background: linear-gradient(135deg, #102a43 0%, #1769aa 100%); color: white; }
+    .eyebrow { color: #dbeafe; font-size: .82rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    .tick {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 56px; height: 56px; border-radius: 50%;
+      background: rgba(255,255,255,.15); border: 2px solid rgba(255,255,255,.7);
+      font-size: 28px; line-height: 1; margin-bottom: 16px;
+    }
+    .card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: clamp(20px, 4vw, 32px);
+      box-shadow: 0 5px 20px rgba(15, 40, 65, .035);
+    }
+    .card h2 { color: var(--navy); font-size: 1.25rem; font-weight: 750; line-height: 1.35; margin: 0 0 12px; }
+    .card ol { margin: 10px 0 0; padding-left: 1.25rem; list-style: decimal; }
+    .card li { margin: 8px 0; padding-left: 2px; }
+    .notice { background: var(--light-blue); border-left: 4px solid var(--blue); border-radius: 8px; padding: 16px 18px; }
+    .primary-button {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: white; color: var(--navy); font-weight: 700;
+      padding: 12px 18px; border-radius: 9px; text-decoration: none;
+      transition: transform .15s ease, background .15s ease;
+    }
+    .primary-button:hover { background: #eff6ff; transform: translateY(-1px); }
+    .secondary-button {
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 1px solid rgba(255,255,255,.65); color: white; font-weight: 700;
+      padding: 11px 18px; border-radius: 9px; text-decoration: none;
+    }
+    .secondary-button:hover { background: rgba(255,255,255,.1); }
+    :focus-visible { outline: 3px solid #60a5fa; outline-offset: 3px; }
+    @media (max-width: 640px) {
+      .card { border-radius: 12px; }
+    }
+    .kv { display: grid; grid-template-columns: 110px 1fr; gap: 8px 14px; margin: 0; }
+    .kv dt { color: var(--muted); font-size: .9rem; }
+    .kv dd { margin: 0; color: #172033; }
+    .warn { background: #fff4e5; border: 1px solid #f5d38a; border-radius: 8px; padding: 12px 14px; font-size: .95rem; }
+    .info { background: var(--light-blue); border-left: 4px solid var(--blue); border-radius: 8px; padding: 12px 14px; font-size: .95rem; }
+    .btn-danger { display: inline-flex; align-items: center; justify-content: center; background: #b42318; color: #fff; padding: 13px 22px; border-radius: 6px; font-weight: 700; }
+    .btn-danger:hover { background: #912018; }
+    .btn-danger:disabled { opacity: .6; cursor: wait; }
+    .btn-outline { display: inline-flex; align-items: center; justify-content: center; border: 1px solid #cbd5e1; color: var(--navy); background: #fff; padding: 12px 22px; border-radius: 6px; font-weight: 700; }
+    .btn-outline:hover { background: #f1f5f9; }
+    @media (max-width: 480px) { .kv { grid-template-columns: 1fr; gap: 2px; } .kv dd { margin-bottom: 8px; } }
+    /* ---------- blood test finder ---------- */
+    .tf-card{background:#fff;border:1px solid var(--border);border-radius:18px;box-shadow:0 10px 30px rgba(16,42,67,.06);padding:26px}
+    @media (min-width:640px){.tf-card{padding:34px}}
+    .tf-prog{display:flex;align-items:center;gap:12px;margin-bottom:18px;font-size:13px;color:var(--muted);font-weight:700}
+    .tf-bar{flex:1;height:8px;background:#e8eef5;border-radius:99px;overflow:hidden}
+    .tf-bar span{display:block;height:100%;background:linear-gradient(90deg,#1495ce,#1769aa);border-radius:99px;transition:width .3s}
+    .tf-q{font-size:22px;line-height:1.3;font-weight:800;color:var(--navy);margin:0 0 6px}
+    .tf-help{margin:0 0 18px;color:var(--muted);font-size:15px}
+    .tf-opts{display:grid;gap:10px}
+    @media (min-width:640px){.tf-opts.two{grid-template-columns:1fr 1fr}}
+    .tf-opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:2px solid var(--border);border-radius:12px;padding:13px 15px;font:inherit;font-size:16px;color:var(--text);cursor:pointer;transition:border-color .15s,background .15s}
+    .tf-opt:hover{border-color:#9fc9e6}
+    .tf-opt[aria-pressed="true"]{border-color:#1495ce;background:#eef6fc;color:var(--navy);font-weight:700}
+    .tf-opt .tf-tick{flex:none;width:22px;height:22px;border:2px solid #b8c7d6;border-radius:6px;display:grid;place-items:center;font-size:14px;color:#fff}
+    .tf-opt.radio .tf-tick{border-radius:50%}
+    .tf-opt[aria-pressed="true"] .tf-tick{background:#1495ce;border-color:#1495ce}
+    .tf-opt small{display:block;font-weight:400;color:var(--muted);font-size:13.5px;margin-top:1px}
+    .tf-nav{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:22px}
+    .tf-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;padding:13px 22px;font:inherit;font-weight:800;font-size:16px;cursor:pointer;text-decoration:none;background:#1495ce;color:#fff}
+    .tf-btn:hover{background:#1180b2}
+    .tf-btn[disabled]{opacity:.45;cursor:not-allowed}
+    .tf-btn.ghost{background:#fff;color:var(--navy);border:2px solid var(--border)}
+    .tf-btn.ghost:hover{border-color:#9fc9e6}
+    .tf-link{background:none;border:0;color:var(--muted);font:inherit;font-weight:700;cursor:pointer;padding:8px 2px}
+    .tf-warn{background:#fff4e5;border:1px solid #f5d38a;border-radius:12px;padding:14px 16px;margin-bottom:18px;color:#5c3b00}
+    .tf-warn b{color:#3d2700}
+    .tf-res-h{font-size:24px;font-weight:800;color:var(--navy);margin:0 0 4px}
+    .tf-pick{border:2px solid #1495ce;border-radius:16px;padding:20px;margin:18px 0;background:linear-gradient(180deg,#f3f9fd,#fff)}
+    .tf-badge{display:inline-block;background:#1495ce;color:#fff;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border-radius:99px;padding:4px 10px;margin-bottom:10px}
+    .tf-name{font-size:21px;font-weight:800;color:var(--navy);margin:0}
+    .tf-price{font-size:20px;font-weight:800;color:var(--navy);white-space:nowrap}
+    .tf-row{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
+    .tf-desc{margin:6px 0 10px;color:var(--text)}
+    .tf-why{margin:0 0 14px;padding-left:20px;color:var(--text);font-size:15px;list-style:disc}
+    .tf-why li{margin:3px 0}
+    .tf-acts{display:flex;flex-wrap:wrap;gap:10px}
+    .tf-more{border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin-top:12px}
+    .tf-more .tf-name{font-size:18px}
+    .tf-more .tf-price{font-size:17px}
+    .tf-note{font-size:14px;color:var(--muted);margin:8px 0 0}
+    .tf-small{font-size:13px;color:var(--muted);line-height:1.6}
+    .tf-sub{font-size:17px;font-weight:800;color:var(--navy);margin:24px 0 4px}
+  </style>
+  <!-- Cookie consent + Google Analytics / Google Ads (loads only after consent) -->
+  <script src="/tracking.js"></script>
+  <link rel="stylesheet" href="/assets/tailwind.css">
+</head>
+<body>
+  <!-- PROMOTIONAL BAR (same as index.html) -->
+
+  <!-- NAVIGATION (same as index.html) -->
+  <nav class="main-nav">
+    <div class="max-w-7xl mx-auto px-5">
+      <div class="flex items-center justify-between h-20">
+
+        <!-- Logo -->
+        <a href="index.html" class="flex items-center">
+          <img
+            src="/images/prime-life-diagnostics-logo.webp"
+            alt="Prime Life Diagnostics"
+            class="h-14 md:h-16 w-auto"
+          >
+          <span class="text-[#1a237e]">Prime</span>
+          <span class="text-[#2196f3]"> Life</span>
+          <span class="text-[#757575]"> Diagnostics</span>
+        </a>
+
+        <!-- Desktop navigation -->
+        <div class="hidden lg:flex items-center gap-7">
+          <a href="bloodtestspanels.html" class="text-sm text-gray-600 hover:text-blue-700">Blood Tests</a>
+          <a href="index.html#how-it-works" class="text-sm text-gray-600 hover:text-blue-700">How It Works</a>
+          <a href="chooseus.html" class="text-sm text-gray-600 hover:text-blue-700">Why Us</a>
+          <a href="ourmission.html" class="text-sm text-gray-600 hover:text-blue-700">About</a>
+          <a href="location.html" class="text-sm text-gray-600 hover:text-blue-700">Find Us</a>
+          <a href="FAQs.html" class="text-sm text-gray-600 hover:text-blue-700">FAQs</a>
+          <a href="appointment.html" class="btn-primary text-sm px-5 py-3">Book Now</a>
+        </div>
+
+        <!-- Mobile button -->
+        <button id="menu-btn" class="lg:hidden text-gray-700" aria-label="Open menu">
+          <i data-feather="menu"></i>
+        </button>
+
+      </div>
+    </div>
+  </nav>
+
+  <!-- MOBILE MENU (same as index.html) -->
+  <div id="mobile-menu" class="hidden fixed inset-0 z-[10000] bg-white">
+    <button id="close-menu" class="absolute top-6 right-6 text-gray-700" aria-label="Close menu">
+      <i data-feather="x"></i>
+    </button>
+    <div class="flex flex-col items-center justify-center h-full gap-8">
+      <a href="bloodtestspanels.html" class="text-xl text-gray-700">Blood Tests</a>
+      <a href="index.html#how-it-works" class="text-xl text-gray-700">How It Works</a>
+      <a href="chooseus.html" class="text-xl text-gray-700">Why Us</a>
+      <a href="ourmission.html" class="text-xl text-gray-700">About</a>
+      <a href="location.html" class="text-xl text-gray-700">Find Us</a>
+      <a href="FAQs.html" class="text-xl text-gray-700">FAQs</a>
+      <a href="appointment.html" class="btn-primary">Book Appointment</a>
+    </div>
+  </div>
+
+  <main>
+    <section class="hero">
+      <div class="mx-auto max-w-6xl px-5 py-12 sm:py-14">
+        <p class="eyebrow mb-3">Blood test finder</p>
+        <h1 class="max-w-3xl text-3xl font-extrabold leading-tight sm:text-5xl">Which blood test is right for you?</h1>
+        <p class="mt-5 max-w-2xl text-base leading-7 text-blue-50 sm:text-lg">Answer a few quick questions and we'll suggest the tests that fit what you've told us. It takes about a minute, and nothing you enter is saved or sent to us.</p>
+      </div>
+    </section>
+
+    <section class="mx-auto max-w-3xl px-5 py-8 sm:py-12">
+      <div id="tf" class="tf-card" aria-live="polite">
+        <noscript><p>Please turn on JavaScript to use the test finder, or <a href="/bloodtestspanels.html">browse all our blood tests</a>.</p></noscript>
+      </div>
+
+      <div class="notice mt-6">
+        <p class="font-bold text-slate-900">Not sure, or want to talk it through?</p>
+        <p class="mt-1 text-sm">
+          Call us on <a class="font-semibold underline" style="color:var(--blue)" href="tel:01302203565">01302 203565</a> or
+          <a class="font-semibold underline" style="color:var(--blue)" href="https://wa.me/447356212742">message us on WhatsApp</a> – we're happy to help you choose.
+          You can also <a class="font-semibold underline" style="color:var(--blue)" href="/bloodtestspanels.html">browse all our blood tests</a>.
+        </p>
+      </div>
+      <p class="tf-small mt-4">This tool gives general guidance based on your answers. It isn't a diagnosis or medical advice, and it can't tell you whether you are unwell. Every result from Prime Life Diagnostics is reviewed by one of our doctors. If you're worried about your health, please speak to your GP, call NHS 111, or in an emergency call 999.</p>
+    </section>
+  </main>
+
+  <!-- FOOTER (same as index.html) -->
+  <footer class="bg-[#0b1c2b] text-white">
+    <div class="max-w-7xl mx-auto px-5 py-16">
+      <div class="grid md:grid-cols-3 gap-12">
+
+        <!-- Brand -->
+        <div>
+          <img
+            src="/images/prime-life-diagnostics-logo.webp"
+            alt="Prime Life Diagnostics"
+            class="h-16 w-auto mb-6 brightness-0 invert">
+          <p class="text-gray-400 leading-relaxed max-w-sm">
+            Private blood testing and health checks designed
+            to make understanding your health simpler.
+          </p>
+        </div>
+
+        <!-- Links -->
+        <div>
+          <h3 class="font-semibold text-lg mb-5">Quick Links</h3>
+          <div class="space-y-3">
+            <a href="bloodtestspanels.html" class="block text-gray-400 hover:text-white">Blood Tests</a>
+
+            <a href="private-blood-tests-doncaster.html" class="block text-gray-400 hover:text-white">
+                Doncaster Clinic
+            </a>
+            <a href="chooseus.html" class="block text-gray-400 hover:text-white">Why Us</a>
+            <a href="ourmission.html" class="block text-gray-400 hover:text-white">Our Mission</a>
+            <a href="FAQs.html" class="block text-gray-400 hover:text-white">FAQs</a>
+            <a href="appointment.html" class="block text-gray-400 hover:text-white">Book Appointment</a>
+          </div>
+        </div>
+
+        <!-- Contact -->
+        <div>
+          <h3 class="font-semibold text-lg mb-5">Contact</h3>
+          <div class="space-y-3 text-gray-400">
+            <p>info@primelifediagnostics.co.uk</p>
+            <p>01302 203565</p>
+            <p>
+              105 Scrooby Road,<br>
+              Bircotes, Doncaster,<br>
+              DN11 8JN
+            </p>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Footer bottom -->
+      <div class="border-t border-white/10 mt-14 pt-8">
+
+        <!-- Social icons -->
+        <div class="flex justify-center gap-5 mb-8">
+
+          <a href="https://www.tiktok.com/@prime.life.diagnostics" target="_blank" rel="noopener noreferrer"
+             aria-label="TikTok" class="text-gray-400 hover:text-white">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6">
+              <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.68h-3.4v13.76a2.9 2.9 0 1 1-2.9-2.9c.2 0 .39.02.58.06V9.5a6.34 6.34 0 1 0 5.72 6.27V8.69a8.16 8.16 0 0 0 4.77 1.53V6.69z"></path>
+            </svg>
+          </a>
+
+          <a href="https://www.instagram.com/prime.life.diagnostics/" target="_blank" rel="noopener noreferrer"
+             aria-label="Instagram" class="text-gray-400 hover:text-white">
+            <i data-feather="instagram"></i>
+          </a>
+
+          <a href="https://www.facebook.com/profile.php?id=61581186570303&sk=about" target="_blank" rel="noopener noreferrer"
+             aria-label="Facebook" class="text-gray-400 hover:text-white">
+            <i data-feather="facebook"></i>
+          </a>
+
+        </div>
+
+        <!-- Copyright -->
+        <div class="text-center">
+          <p class="text-sm text-gray-500">
+            &copy; <span id="current-year">2026</span> Prime Life Diagnostics.
+            All rights reserved.
+          </p>
+
+          <!-- CQC / UKAS -->
+          <div class="flex justify-center items-center gap-7 mt-7">
+            <a href="https://www.cqc.org.uk/provider/1-24970013163" target="_blank" rel="noopener noreferrer">
+              <img
+                src="/images/cqc-care-quality-commission-logo.webp"
+                alt="CQC Regulated"
+                class="h-14">
+            </a>
+            <img
+              src="/images/ukas-medical-accreditation-logo.webp"
+              alt="UKAS Accredited"
+              class="h-14">
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /* Blood test finder: a few questions -> suggested tests. Runs entirely in the browser;
+       answers are never saved or sent anywhere. Live prices come from the booking system
+       (get_booking_config); if that can't load, the prices below are used. */
+    (function () {
+      var SUPABASE_URL = "https://yhrvnohrslilawzgqehn.supabase.co";
+      var SUPABASE_KEY = "sb_publishable_PWbMFdfCpF4OzZatPeETbA_fm9nY8zJ";
+
+      // id: [name, fallback price, info page, short description, sex ("m"/"f"/"" = anyone)]
+      var TESTS = {
+        "comprehensive-male":   ["Comprehensive Male Package", 179, "/comprehensive_male.html", "Our most complete check for men – 50+ markers including hormones, thyroid, vitamins, iron, cholesterol, diabetes, liver and kidneys.", "m"],
+        "comprehensive-female": ["Comprehensive Female Package", 179, "/comprehensive_female.html", "Our most complete check for women – 50+ markers including a female hormone screen, thyroid, vitamins, iron, cholesterol, diabetes, liver and kidneys.", "f"],
+        "weight-loss":          ["Weight Loss Package", 98, "/weightlosspackage.html", "Looks for medical causes of weight gain, such as hormone or thyroid problems and blood sugar.", ""],
+        "fatigue-screen":       ["Fatigue Screen", 125, "/fatigue-screen.html", "Thyroid, iron, vitamin B12 and vitamin D – the most common causes of tiredness.", ""],
+        "male-hormone-gold":    ["Male Hormone Screen Gold", 89, "/male_hormone_screen_gold.html", "Testosterone and the other key male hormones.", "m"],
+        "male-hormone-silver":  ["Male Hormone Screen Silver", 58.5, "/testosterone-blood-tests-doncaster.html", "Testosterone level only.", "m"],
+        "female-hormone-gold":  ["Female Hormone Screen Gold", 89, "/female-hormone-testing-doncaster.html", "A range of female hormones – useful for periods, fertility questions and menopause symptoms.", "f"],
+        "iron-screen":          ["Iron Screen", 44, "/anaemia_screen.html", "Checks for anaemia and low iron stores.", ""],
+        "vitamins-screen":      ["Vitamins Screen", 89, "/vitamin-screen.html", "Vitamin D, vitamin B12 and folate.", ""],
+        "vitamin-d":            ["Vitamin D", 58.5, "/vitamin-d.html", "Your vitamin D level.", ""],
+        "vitamin-b12":          ["Vitamin B12", 58.5, "/vitamin-b12.html", "Active B12 – the form your body can use.", ""],
+        "heart-health":         ["Heart Health Screen", 89, "/heart_health_screen.html", "Cholesterol, diabetes risk (HbA1c) and kidney health.", ""],
+        "cholesterol":          ["Cholesterol (Lipids) Screen", 58.5, "/cholesterol.html", "Your cholesterol and other blood fats.", ""],
+        "abdominal-health":     ["Abdominal Health Screen", 107, "/abdominal_organ.html", "Liver and kidney function, inflammation markers and pancreatic enzymes.", ""],
+        "thyroid":              ["Thyroid Function Screen", 58.5, "/thyroid-screen.html", "TSH and free T4 – checks whether your thyroid is under- or over-active.", ""],
+        "ovarian-cancer-marker":["Ovarian Cancer Marker (CA-125)", 58.5, "/ovarian-marker.html", "CA-125 blood test.", "f"],
+        "prostate-cancer-marker":["Prostate Cancer Marker (PSA)", 58.5, "/prostate-marker.html", "PSA blood test.", "m"],
+        "diabetes-screen":      ["Diabetes Screen", 58.5, "/diabetes-screen.html", "HbA1c – checks for prediabetes and diabetes.", ""]
+      };
+      // tests already included in a bigger one (so we don't suggest both)
+      var COVERS = {
+        "comprehensive-male": ["fatigue-screen","male-hormone-gold","male-hormone-silver","iron-screen","vitamins-screen","vitamin-d","vitamin-b12","heart-health","cholesterol","thyroid","diabetes-screen","weight-loss","abdominal-health"],
+        "comprehensive-female": ["fatigue-screen","female-hormone-gold","iron-screen","vitamins-screen","vitamin-d","vitamin-b12","heart-health","cholesterol","thyroid","diabetes-screen","weight-loss","abdominal-health"],
+        "fatigue-screen": ["thyroid","iron-screen","vitamin-d","vitamin-b12"],
+        "vitamins-screen": ["vitamin-d","vitamin-b12"],
+        "heart-health": ["cholesterol","diabetes-screen"],
+        "male-hormone-gold": ["male-hormone-silver"],
+        "weight-loss": ["thyroid","diabetes-screen"]
+      };
+
+      var Q = [
+        { id: "sex", q: "Who is the test for?", help: "Some tests are different for men and women.", type: "one", two: true,
+          opts: [["m", "A man"], ["f", "A woman"]] },
+        { id: "age", q: "How old are they?", help: "Our tests are for adults aged 18 and over.", type: "one", two: true,
+          opts: [["18", "18–29"], ["30", "30–39"], ["40", "40–49"], ["50", "50–59"], ["60", "60 or over"]] },
+        { id: "goal", q: "What's the main reason for the test?", help: "Choose the one that fits best.", type: "one",
+          opts: [["general", "A general health check", "A full MOT, or just peace of mind"],
+                 ["tired", "Tiredness or low energy"],
+                 ["hormones", "Hormones", "e.g. testosterone, libido, periods, fertility or menopause"],
+                 ["weight", "Weight – finding it hard to lose weight"],
+                 ["heart", "Heart health and cholesterol"],
+                 ["diabetes", "Blood sugar or diabetes"],
+                 ["thyroid", "Thyroid"],
+                 ["vitamins", "Vitamins, iron and diet"],
+                 ["organs", "Liver, kidneys or tummy problems"],
+                 ["cancer", "A cancer marker test (PSA or CA-125)"],
+                 ["unsure", "I'm not sure"]] },
+        { id: "sym", q: "Do any of these apply at the moment?", help: "Tick all that apply, or choose “None of these”.", type: "many",
+          opts: [["tired", "Tiredness or exhaustion"], ["fog", "Low mood, poor concentration or brain fog"], ["hair", "Hair thinning or hair loss"],
+                 ["gain", "Weight gain"], ["cold", "Often feeling cold"], ["libido", "Low sex drive or erection problems"],
+                 ["periods", "Irregular or missed periods", "", "f"], ["heavy", "Heavy periods", "", "f"], ["flush", "Hot flushes or night sweats", "", "f"],
+                 ["pale", "Pale, breathless or dizzy"], ["tingle", "Pins and needles or numbness"], ["aches", "Aching muscles or bones"],
+                 ["thirst", "Very thirsty or passing urine a lot"], ["tummy", "Tummy pain or bloating that keeps coming back"],
+                 ["red", "Unexplained weight loss, bleeding, a new lump, or chest pain", "These need checking by a doctor – please see the note on the next page"],
+                 ["none", "None of these"]] },
+        { id: "life", q: "Does anything here apply?", help: "Tick all that apply, or choose “None of these”.", type: "many",
+          opts: [["vegan", "Vegan or vegetarian diet"], ["sun", "Little time outdoors, or covered skin"], ["alcohol", "Drink more than 14 units of alcohol a week"],
+                 ["smoke", "Smoke or vape"], ["overweight", "Carrying extra weight"], ["famheart", "Family history of heart disease or high cholesterol"],
+                 ["famdiab", "Family history of diabetes"], ["famthy", "Family history of thyroid problems"], ["trt", "Taking testosterone (TRT)", "", "m"],
+                 ["none", "None of these"]] },
+        { id: "pref", q: "Would you prefer one thorough check, or a test focused on your main concern?", help: "", type: "one",
+          opts: [["full", "One thorough check", "Covers the most in one appointment"], ["focus", "A focused test", "Usually lower cost"], ["either", "Not sure – recommend for me"]] }
+      ];
+
+      var A = {}, step = 0, prices = {};
+      var root = document.getElementById("tf");
+      function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+      function money(n) { return "£" + Number(n).toFixed(2).replace(/\.00$/, ""); }
+      function price(id) { return prices[id] != null ? prices[id] : TESTS[id][1]; }
+      function track(ev, p) { try { if (window.gtag) window.gtag("event", ev, p || {}); } catch (e) {} }
+
+      // live prices from the booking system
+      fetch(SUPABASE_URL + "/rest/v1/rpc/get_booking_config", { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY }, body: "{}" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { (d && d.services || []).forEach(function (s) { prices[s.id] = Number(s.price); }); })
+        .catch(function () {});
+
+      function visibleOpts(q) { return q.opts.filter(function (o) { return !o[3] || o[3] === A.sex; }); }
+
+      function renderQ() {
+        var q = Q[step], sel = A[q.id] || (q.type === "many" ? [] : null);
+        var pct = Math.round(step / Q.length * 100);
+        root.innerHTML =
+          '<div class="tf-prog"><span>Question ' + (step + 1) + ' of ' + Q.length + '</span><div class="tf-bar"><span style="width:' + pct + '%"></span></div></div>' +
+          '<h2 class="tf-q" tabindex="-1" id="tf-q">' + esc(q.q) + '</h2>' + (q.help ? '<p class="tf-help">' + esc(q.help) + '</p>' : '<div style="height:14px"></div>') +
+          '<div class="tf-opts' + (q.two ? ' two' : '') + '" role="group" aria-label="' + esc(q.q) + '">' +
+          visibleOpts(q).map(function (o) {
+            var on = q.type === "many" ? sel.indexOf(o[0]) >= 0 : sel === o[0];
+            return '<button type="button" class="tf-opt' + (q.type === "one" ? ' radio' : '') + '" data-v="' + o[0] + '" aria-pressed="' + on + '">' +
+              '<span class="tf-tick">' + (on ? '✓' : '') + '</span><span>' + esc(o[1]) + (o[2] ? '<small>' + esc(o[2]) + '</small>' : '') + '</span></button>';
+          }).join("") + '</div>' +
+          '<div class="tf-nav">' + (step ? '<button type="button" class="tf-link" data-back>← Back</button>' : '<span></span>') +
+          (q.type === "many" ? '<button type="button" class="tf-btn" data-next ' + (sel.length ? '' : 'disabled') + '>' + (step === Q.length - 1 ? 'See my results' : 'Next') + ' →</button>' : '') + '</div>';
+        var h = document.getElementById("tf-q"); if (h && step) h.focus({ preventScroll: true });
+      }
+
+      root.addEventListener("click", function (e) {
+        var b = e.target.closest("button"); if (!b) return;
+        var q = Q[step];
+        if (b.hasAttribute("data-restart")) { A = {}; step = 0; renderQ(); root.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+        if (b.hasAttribute("data-back")) { step = Math.max(0, step - 1); renderQ(); return; }
+        if (b.hasAttribute("data-next")) { next(); return; }
+        var v = b.getAttribute("data-v"); if (!v || !q) return;
+        if (q.type === "one") { A[q.id] = v; if (q.id === "sex") { A.sym = []; A.life = []; } renderQ(); setTimeout(next, 180); return; }
+        var cur = (A[q.id] || []).slice();
+        if (v === "none") cur = cur.indexOf("none") >= 0 ? [] : ["none"];
+        else { cur = cur.filter(function (x) { return x !== "none"; }); var i = cur.indexOf(v); i >= 0 ? cur.splice(i, 1) : cur.push(v); }
+        A[q.id] = cur; renderQ();
+      });
+
+      function next() {
+        if (step === 0) track("test_finder_start");
+        if (step < Q.length - 1) { step++; renderQ(); root.scrollIntoView({ behavior: "smooth", block: "start" }); }
+        else { results(); }
+      }
+
+      // ---------- the recommendation ----------
+      function score() {
+        var S = {}, why = {}, sex = A.sex, age = +A.age, sym = A.sym || [], life = A.life || [];
+        function add(id, n, reason) { if (!TESTS[id] || (TESTS[id][4] && TESTS[id][4] !== sex)) return; S[id] = (S[id] || 0) + n; if (reason) (why[id] = why[id] || []).indexOf(reason) < 0 && why[id].push(reason); }
+        var comp = sex === "m" ? "comprehensive-male" : "comprehensive-female", horm = sex === "m" ? "male-hormone-gold" : "female-hormone-gold";
+        var has = function (a, x) { return a.indexOf(x) >= 0; };
+
+        switch (A.goal) {
+          case "general": add(comp, 6, "You'd like a general health check"); if (age >= 40) add("heart-health", 3, "Heart health checks become more important from 40"); add("diabetes-screen", 1); break;
+          case "tired": add("fatigue-screen", 6, "Tiredness is your main concern"); add("thyroid", 1); add("iron-screen", sex === "f" ? 2 : 1); add("vitamins-screen", 1); break;
+          case "hormones": add(horm, 6, "You'd like your hormones checked"); if (sex === "m") add("male-hormone-silver", 2, "A lower-cost option if you only need testosterone"); break;
+          case "weight": add("weight-loss", 6, "You're finding it hard to lose weight"); add("diabetes-screen", 2); break;
+          case "heart": add("heart-health", 6, "You'd like to check your heart health"); add("cholesterol", 2, "A lower-cost option if you only need cholesterol"); break;
+          case "diabetes": add("diabetes-screen", 6, "You'd like your blood sugar checked"); add("heart-health", 2, "Also checks cholesterol and kidneys, which matter alongside blood sugar"); break;
+          case "thyroid": add("thyroid", 6, "You'd like your thyroid checked"); add("fatigue-screen", 1); break;
+          case "vitamins": add("vitamins-screen", 6, "You'd like your vitamins checked"); add("iron-screen", 2, "Iron is the other common deficiency"); add("vitamin-d", 1); add("vitamin-b12", 1); break;
+          case "organs": add("abdominal-health", 6, "You'd like your liver, kidneys or tummy checked"); break;
+          case "cancer": add(sex === "m" ? "prostate-cancer-marker" : "ovarian-cancer-marker", 6, "You asked about a cancer marker test"); break;
+          default: add(comp, 5, "It covers the widest range in one test"); add("fatigue-screen", 2); break;
+        }
+        if (has(sym, "tired")) { add("fatigue-screen", 3, "You've been feeling tired"); add("thyroid", 1); }
+        if (has(sym, "fog")) { add("fatigue-screen", 1, "Low mood and brain fog can be linked to thyroid, B12 or vitamin D"); add("thyroid", 1); add("vitamin-b12", 1); if (sex === "m") add(horm, 1, "Low testosterone can affect mood and concentration"); }
+        if (has(sym, "hair")) { add(comp, 2, "Hair thinning can have several causes – thyroid, iron and hormones are checked"); add("thyroid", 1); add("iron-screen", 1); }
+        if (has(sym, "gain")) { add("weight-loss", 3, "You've noticed weight gain"); add("thyroid", 1); }
+        if (has(sym, "cold")) add("thyroid", 3, "Often feeling cold can be a sign of an underactive thyroid");
+        if (has(sym, "libido")) add(horm, 3, "Low sex drive can be linked to hormone levels");
+        if (has(sym, "periods")) add(horm, 3, "Irregular periods can be linked to hormone levels");
+        if (has(sym, "heavy")) add("iron-screen", 3, "Heavy periods can lead to low iron");
+        if (has(sym, "flush")) add(horm, 3, age >= 40 ? "Hot flushes and night sweats can be a sign of perimenopause or menopause" : "Hot flushes can be linked to hormone levels");
+        if (has(sym, "pale")) add("iron-screen", 3, "Feeling pale, breathless or dizzy can be a sign of anaemia");
+        if (has(sym, "tingle")) add("vitamin-b12", 3, "Pins and needles can be a sign of low vitamin B12");
+        if (has(sym, "aches")) add("vitamin-d", 3, "Aching muscles and bones can be linked to low vitamin D");
+        if (has(sym, "thirst")) add("diabetes-screen", 4, "Being very thirsty or passing urine a lot can be a sign of high blood sugar");
+        if (has(sym, "tummy")) add("abdominal-health", 3, "You've had tummy pain or bloating");
+        if (has(life, "vegan")) { add("vitamin-b12", 2, "Vegan and vegetarian diets can be low in B12"); add("iron-screen", 1); add("vitamins-screen", 1); }
+        if (has(life, "sun")) add("vitamin-d", 2, "Little sunlight can lead to low vitamin D");
+        if (has(life, "alcohol")) add("abdominal-health", 2, "Regular drinking can affect the liver");
+        if (has(life, "smoke")) add("heart-health", 2, "Smoking raises heart and circulation risk");
+        if (has(life, "overweight")) { add("diabetes-screen", 2, "Extra weight raises the risk of type 2 diabetes"); add("heart-health", 1); add("weight-loss", 1); }
+        if (has(life, "famheart")) { add("heart-health", 3, "There's heart disease or high cholesterol in your family"); add("cholesterol", 1); }
+        if (has(life, "famdiab")) add("diabetes-screen", 3, "There's diabetes in your family");
+        if (has(life, "famthy")) add("thyroid", 2, "There are thyroid problems in your family");
+        if (has(life, "trt")) add("male-hormone-gold", 4, "Monitoring is recommended while taking testosterone");
+        if (age >= 40) add("heart-health", 1);
+
+        // lots of different areas -> one comprehensive test usually makes most sense
+        var areas = [["fatigue-screen","iron-screen","vitamins-screen","vitamin-d","vitamin-b12"], ["thyroid"], [horm], ["heart-health","cholesterol"], ["diabetes-screen","weight-loss"], ["abdominal-health"]]
+          .filter(function (g) { return g.some(function (id) { return (S[id] || 0) >= 3; }); }).length;
+        if (areas >= 3) add(comp, 6, "You've mentioned several different areas – this covers them all in one test");
+        if (A.pref === "full") add(comp, 4, "You'd prefer one thorough check");
+        if (A.pref === "focus" && S[comp]) S[comp] -= 4;
+        // one comprehensive test is the suggestion when several areas are involved, or for a general check / "not sure"
+        var preferComp = A.pref !== "focus" && (areas >= 3 || A.pref === "full" || A.goal === "general" || A.goal === "unsure");
+        if (preferComp && A.goal === "cancer") preferComp = false;
+        return { S: S, why: why, comp: comp, preferComp: preferComp };
+      }
+
+      function results() {
+        var r = score(), S = r.S, sex = A.sex;
+        var ids = Object.keys(S).filter(function (id) { return S[id] > 0; }).sort(function (a, b) { return S[b] - S[a] || price(a) - price(b); });
+        var top = r.preferComp ? r.comp : (ids[0] || r.comp);
+        var covered = (COVERS[top] || []).concat(top);
+        var extras = [];
+        ids.filter(function (id) { return id !== top; }).forEach(function (id) {
+          if (extras.length >= 2 || S[id] < 3 || covered.indexOf(id) >= 0) return;
+          if (extras.some(function (x) { return (COVERS[x] || []).indexOf(id) >= 0; })) return;
+          extras.push(id); (COVERS[id] || []).forEach(function (c) { covered.push(c); });
+        });
+        // an extra that already includes the top suggestion is an alternative, not an add-on
+        var alts = extras.filter(function (id) { return (COVERS[id] || []).indexOf(top) >= 0; });
+        var adds = extras.filter(function (id) { return alts.indexOf(id) < 0; });
+        var red = (A.sym || []).indexOf("red") >= 0;
+        var age = +A.age, sym = A.sym || [];
+        track("test_finder_result", { test: top });
+
+        function card(id, main) {
+          var t = TESTS[id], reasons = (r.why[id] || []).slice(0, 3), note = "";
+          if (id === "prostate-cancer-marker") note = "PSA can be raised for reasons other than cancer, and a normal result doesn't completely rule it out. Our doctor will explain your result, and we may suggest you see your GP.";
+          if (id === "ovarian-cancer-marker") note = "CA-125 isn't a screening test for ovarian cancer and can be raised for other reasons. If you have bloating or tummy pain that keeps coming back, please also speak to your GP.";
+          return '<div class="' + (main ? 'tf-pick' : 'tf-more') + '">' + (main ? '<span class="tf-badge">Our suggestion</span>' : '') +
+            '<div class="tf-row"><h3 class="tf-name">' + esc(t[0]) + '</h3><span class="tf-price">' + money(price(id)) + '</span></div>' +
+            '<p class="tf-desc">' + esc(t[3]) + '</p>' +
+            (reasons.length ? '<ul class="tf-why">' + reasons.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>' : '') +
+            (note ? '<p class="tf-note">' + esc(note) + '</p>' : '') +
+            '<div class="tf-acts" style="margin-top:12px"><a class="tf-btn' + (main ? '' : ' ghost') + '" href="/appointment.html?test=' + id + '" data-book="' + id + '">Book this test</a>' +
+            '<a class="tf-btn ghost" href="' + t[2] + '">What\'s included</a></div></div>';
+        }
+
+        root.innerHTML =
+          (red ? '<div class="tf-warn"><b>Please speak to a doctor first.</b> Unexplained weight loss, bleeding, a new lump or chest pain should be checked by your GP. For chest pain, severe breathlessness or heavy bleeding, call 999 now. A blood test with us is not a substitute for seeing a doctor about these symptoms.</div>' : '') +
+          '<h2 class="tf-res-h" tabindex="-1" id="tf-q">Your suggested blood test</h2><p class="tf-help" style="margin:0">Based on your answers. Every result is reviewed by one of our doctors, who will explain what it means for you.</p>' +
+          card(top, true) +
+          (alts.length ? '<p class="tf-sub">Or, for a wider check</p><p class="tf-help" style="margin:0">This includes everything in the ' + esc(TESTS[top][0]) + ', plus more.</p>' + alts.map(function (id) { return card(id, false); }).join("") : '') +
+          (adds.length ? '<p class="tf-sub">You might also add</p>' + adds.map(function (id) { return card(id, false); }).join("") +
+            '<div class="tf-acts" style="margin-top:14px"><a class="tf-btn ghost" href="/appointment.html?test=' + [top].concat(adds).join(",") + '" data-book="' + [top].concat(adds).join(",") + '">Book ' + (adds.length > 1 ? 'all of these' : 'both') + ' together – ' + money([top].concat(adds).reduce(function (a, id) { return a + price(id); }, 0)) + '</a></div>' : '') +
+          (sex === "m" && age >= 50 && A.goal !== "cancer" && extras.indexOf("prostate-cancer-marker") < 0 && top !== "prostate-cancer-marker"
+            ? '<p class="tf-note" style="margin-top:16px">Men aged 50 and over can also ask for a <a class="underline" href="/prostate-marker.html">PSA (prostate) test</a>. It has pros and cons, so it\'s worth reading about it first.</p>' : '') +
+          (sex === "f" && age >= 50 && sym.indexOf("tummy") >= 0 && top !== "ovarian-cancer-marker"
+            ? '<p class="tf-note" style="margin-top:8px">If you\'re 50 or over and have bloating or tummy pain most days, please speak to your GP – they may suggest a CA-125 test.</p>' : '') +
+          '<div class="tf-nav" style="margin-top:24px"><button type="button" class="tf-link" data-restart>↺ Start again</button><a class="tf-link" href="/bloodtestspanels.html" style="text-decoration:underline">Browse all tests</a></div>';
+        var h = document.getElementById("tf-q"); if (h) h.focus({ preventScroll: true });
+        root.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      root.addEventListener("click", function (e) { var a = e.target.closest("[data-book]"); if (a) track("test_finder_book", { test: a.getAttribute("data-book") }); });
+
+      renderQ();
+    })();
+
+    /* Icons and mobile menu (same behaviour as index.html) */
+    if (window.feather) { feather.replace(); }
+    var menuBtn = document.getElementById('menu-btn');
+    var closeMenu = document.getElementById('close-menu');
+    var mobileMenu = document.getElementById('mobile-menu');
+    menuBtn.addEventListener('click', function () { mobileMenu.classList.remove('hidden'); });
+    closeMenu.addEventListener('click', function () { mobileMenu.classList.add('hidden'); });
+    document.querySelectorAll('#mobile-menu a').forEach(function (link) {
+      link.addEventListener('click', function () { mobileMenu.classList.add('hidden'); });
+    });
+    document.getElementById('current-year').textContent = new Date().getFullYear();
+  </script>
+
+<!-- Promo banner removed: keep the fixed navigation at the top and space the page below it -->
+<style>.main-nav{top:0 !important}</style>
+<script>
+(function () {
+    function fitNav() {
+        var nav = document.querySelector('.main-nav');
+        if (nav && getComputedStyle(nav).position === 'fixed') {
+            document.body.style.paddingTop = nav.offsetHeight + 'px';
+        }
+    }
+    fitNav();
+    window.addEventListener('load', fitNav);
+    window.addEventListener('resize', fitNav);
+})();
+</script>
+</body>
+</html>
