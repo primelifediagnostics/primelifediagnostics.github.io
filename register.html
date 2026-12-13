@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#102a43">
+  <title>Patient registration | Prime Life Diagnostics</title>
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/android-icon-192x192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-icon-180x180.png">
+  <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+  <style>
+    :root {
+      --navy: #102a43;
+      --blue: #1769aa;
+      --light-blue: #eef6fc;
+      --text: #334155;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background: #f7f9fc;
+      line-height: 1.7;
+    }
+    /* Promo bar + navigation: copied from index.html so the top of the page matches */
+    .promo-banner {
+      position: fixed; top: 0; left: 0; width: 100%; z-index: 9999;
+      background: #102a43; color: white; text-align: center;
+      padding: 9px 15px; font-size: 13px; letter-spacing: .2px;
+    }
+    .promo-code {
+      background: white; color: #102a43; padding: 3px 9px;
+      border-radius: 4px; font-weight: 700; margin-left: 5px;
+    }
+    .main-nav {
+      position: fixed; top: 38px; left: 0; width: 100%; z-index: 9998;
+      background: rgba(255,255,255,.97); backdrop-filter: blur(10px);
+      border-bottom: 1px solid #edf1f5;
+    }
+    .btn-primary {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: #1769aa; color: white; padding: 15px 27px;
+      border-radius: 5px; font-weight: 600; transition: all .25s ease;
+    }
+    .btn-primary:hover { background: #12568d; transform: translateY(-1px); }
+    @media (max-width: 768px) {
+      .promo-banner { font-size: 12px; padding: 8px 8px; }
+      .main-nav { top: 35px; }
+    }
+    .hero { background: linear-gradient(135deg, #102a43 0%, #1769aa 100%); color: white; }
+    .eyebrow { color: #dbeafe; font-size: .82rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    .tick {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 56px; height: 56px; border-radius: 50%;
+      background: rgba(255,255,255,.15); border: 2px solid rgba(255,255,255,.7);
+      font-size: 28px; line-height: 1; margin-bottom: 16px;
+    }
+    .card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: clamp(20px, 4vw, 32px);
+      box-shadow: 0 5px 20px rgba(15, 40, 65, .035);
+    }
+    .card h2 { color: var(--navy); font-size: 1.25rem; font-weight: 750; line-height: 1.35; margin: 0 0 12px; }
+    .card ol { margin: 10px 0 0; padding-left: 1.25rem; list-style: decimal; }
+    .card li { margin: 8px 0; padding-left: 2px; }
+    .notice { background: var(--light-blue); border-left: 4px solid var(--blue); border-radius: 8px; padding: 16px 18px; }
+    .primary-button {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: white; color: var(--navy); font-weight: 700;
+      padding: 12px 18px; border-radius: 9px; text-decoration: none;
+      transition: transform .15s ease, background .15s ease;
+    }
+    .primary-button:hover { background: #eff6ff; transform: translateY(-1px); }
+    .secondary-button {
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 1px solid rgba(255,255,255,.65); color: white; font-weight: 700;
+      padding: 11px 18px; border-radius: 9px; text-decoration: none;
+    }
+    .secondary-button:hover { background: rgba(255,255,255,.1); }
+    :focus-visible { outline: 3px solid #60a5fa; outline-offset: 3px; }
+    @media (max-width: 640px) {
+      .card { border-radius: 12px; }
+    }
+    .kv { display: grid; grid-template-columns: 110px 1fr; gap: 8px 14px; margin: 0; }
+    .kv dt { color: var(--muted); font-size: .9rem; }
+    .kv dd { margin: 0; color: #172033; }
+    .warn { background: #fff4e5; border: 1px solid #f5d38a; border-radius: 8px; padding: 12px 14px; font-size: .95rem; }
+    .info { background: var(--light-blue); border-left: 4px solid var(--blue); border-radius: 8px; padding: 12px 14px; font-size: .95rem; }
+    .btn-danger { display: inline-flex; align-items: center; justify-content: center; background: #b42318; color: #fff; padding: 13px 22px; border-radius: 6px; font-weight: 700; }
+    .btn-danger:hover { background: #912018; }
+    .btn-danger:disabled { opacity: .6; cursor: wait; }
+    .btn-outline { display: inline-flex; align-items: center; justify-content: center; border: 1px solid #cbd5e1; color: var(--navy); background: #fff; padding: 12px 22px; border-radius: 6px; font-weight: 700; }
+    .btn-outline:hover { background: #f1f5f9; }
+    @media (max-width: 480px) { .kv { grid-template-columns: 1fr; gap: 2px; } .kv dd { margin-bottom: 8px; } }
+
+    /* registration form */
+    .reg label.lbl { display:block; font-weight:700; color:var(--navy); font-size:.95rem; margin-bottom:6px; }
+    .reg .opt { font-weight:400; color:var(--muted); font-size:.85rem; }
+    .reg .inp { width:100%; box-sizing:border-box; border:1px solid #cbd5e1; border-radius:8px; padding:12px 13px; font-size:16px; color:#172033; background:#fff; font-family:inherit; }
+    .reg .inp:focus { border-color:var(--blue); outline:none; box-shadow:0 0 0 3px rgba(23,105,170,.15); }
+    .reg .inp.err { border-color:#b42318; }
+    .reg .field { margin-bottom:18px; }
+    .reg .row2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    .reg .dob { display:grid; grid-template-columns:70px 70px 100px; gap:10px; }
+    .reg .hint { font-size:.85rem; color:var(--muted); margin-top:4px; }
+    .reg .ferr { font-size:.88rem; color:#b42318; font-weight:600; margin-top:5px; display:none; }
+    .reg .ferr.on { display:block; }
+    .reg .seg { display:flex; gap:10px; }
+    .reg .seg label { flex:1; display:flex; align-items:center; justify-content:center; gap:8px; border:1px solid #cbd5e1; border-radius:8px; padding:12px; cursor:pointer; font-weight:600; color:var(--navy); }
+    .reg .seg input { accent-color:var(--blue); width:18px; height:18px; }
+    .reg .seg label:has(input:checked) { border-color:var(--blue); background:var(--light-blue); }
+    .reg .section-h { font-size:.8rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--blue); margin:26px 0 12px; padding-top:18px; border-top:1px solid var(--border); }
+    .reg .section-h:first-of-type { border-top:0; padding-top:0; margin-top:0; }
+    .reg .consent { display:flex; gap:10px; align-items:flex-start; font-size:.95rem; }
+    .reg .consent input { width:20px; height:20px; margin-top:3px; accent-color:var(--blue); flex:none; }
+    .reg .hp { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
+    .reg button[type=submit] { width:100%; font-size:1.05rem; border:0; cursor:pointer; }
+    .reg button[type=submit]:disabled { opacity:.65; cursor:wait; }
+    @media (max-width:560px) { .reg .row2 { grid-template-columns:1fr; gap:0; } }
+  </style>
+  <!-- Cookie consent + Google Analytics / Google Ads (loads only after consent) -->
+  <script src="/tracking.js"></script>
+  <link rel="stylesheet" href="/assets/tailwind.css">
+</head>
+<body>
+  <!-- PROMOTIONAL BAR (same as index.html) -->
+
+  <!-- NAVIGATION (same as index.html) -->
+  <nav class="main-nav">
+    <div class="max-w-7xl mx-auto px-5">
+      <div class="flex items-center justify-between h-20">
+
+        <!-- Logo -->
+        <a href="index.html" class="flex items-center">
+          <img
+            src="/images/prime-life-diagnostics-logo.webp"
+            alt="Prime Life Diagnostics"
+            class="h-14 md:h-16 w-auto"
+          >
+          <span class="text-[#1a237e]">Prime</span>
+          <span class="text-[#2196f3]"> Life</span>
+          <span class="text-[#757575]"> Diagnostics</span>
+        </a>
+
+        <!-- Desktop navigation -->
+        <div class="hidden lg:flex items-center gap-7">
+          <a href="bloodtestspanels.html" class="text-sm text-gray-600 hover:text-blue-700">Blood Tests</a>
+          <a href="index.html#how-it-works" class="text-sm text-gray-600 hover:text-blue-700">How It Works</a>
+          <a href="chooseus.html" class="text-sm text-gray-600 hover:text-blue-700">Why Us</a>
+          <a href="ourmission.html" class="text-sm text-gray-600 hover:text-blue-700">About</a>
+          <a href="location.html" class="text-sm text-gray-600 hover:text-blue-700">Find Us</a>
+          <a href="FAQs.html" class="text-sm text-gray-600 hover:text-blue-700">FAQs</a>
+          <a href="appointment.html" class="btn-primary text-sm px-5 py-3">Book Now</a>
+        </div>
+
+        <!-- Mobile button -->
+        <button id="menu-btn" class="lg:hidden text-gray-700" aria-label="Open menu">
+          <i data-feather="menu"></i>
+        </button>
+
+      </div>
+    </div>
+  </nav>
+
+  <!-- MOBILE MENU (same as index.html) -->
+  <div id="mobile-menu" class="hidden fixed inset-0 z-[10000] bg-white">
+    <button id="close-menu" class="absolute top-6 right-6 text-gray-700" aria-label="Close menu">
+      <i data-feather="x"></i>
+    </button>
+    <div class="flex flex-col items-center justify-center h-full gap-8">
+      <a href="bloodtestspanels.html" class="text-xl text-gray-700">Blood Tests</a>
+      <a href="index.html#how-it-works" class="text-xl text-gray-700">How It Works</a>
+      <a href="chooseus.html" class="text-xl text-gray-700">Why Us</a>
+      <a href="ourmission.html" class="text-xl text-gray-700">About</a>
+      <a href="location.html" class="text-xl text-gray-700">Find Us</a>
+      <a href="FAQs.html" class="text-xl text-gray-700">FAQs</a>
+      <a href="appointment.html" class="btn-primary">Book Appointment</a>
+    </div>
+  </div>
+
+  <main>
+    <section class="hero">
+      <div class="mx-auto max-w-6xl px-5 py-12 sm:py-14">
+        <p class="eyebrow mb-3">New patient registration</p>
+        <h1 id="c-title" class="max-w-3xl text-3xl font-extrabold leading-tight sm:text-5xl">Register with Prime Life Diagnostics</h1>
+        <p id="c-lead" class="mt-5 max-w-2xl text-base leading-7 text-blue-50 sm:text-lg">Please fill in your details below. It takes about a minute, and they go straight onto your secure patient record.</p>
+      </div>
+    </section>
+
+    <section class="mx-auto max-w-3xl px-5 py-8 sm:py-12">
+      <div id="c-card" class="card">
+        <form id="reg" class="reg" novalidate autocomplete="on">
+          <p class="section-h">About you</p>
+          <div class="field">
+            <label class="lbl" for="full_name">Full name</label>
+            <input class="inp" id="full_name" name="full_name" autocomplete="name" maxlength="120" placeholder="e.g. Sarah Jones">
+            <p class="ferr" data-for="full_name"></p>
+          </div>
+          <div class="field">
+            <label class="lbl" id="dob-l">Date of birth</label>
+            <div class="dob" role="group" aria-labelledby="dob-l">
+              <input class="inp" id="dob_d" inputmode="numeric" maxlength="2" placeholder="DD" aria-label="Day" autocomplete="bday-day">
+              <input class="inp" id="dob_m" inputmode="numeric" maxlength="2" placeholder="MM" aria-label="Month" autocomplete="bday-month">
+              <input class="inp" id="dob_y" inputmode="numeric" maxlength="4" placeholder="YYYY" aria-label="Year" autocomplete="bday-year">
+            </div>
+            <p class="hint">For example 27 03 1985</p>
+            <p class="ferr" data-for="dob"></p>
+          </div>
+          <div class="field">
+            <label class="lbl" id="sex-l">Sex</label>
+            <div class="seg" role="radiogroup" aria-labelledby="sex-l">
+              <label><input type="radio" name="sex" value="F"> Female</label>
+              <label><input type="radio" name="sex" value="M"> Male</label>
+            </div>
+            <p class="hint">Sex at birth – the lab uses this to give the right reference ranges for your results.</p>
+            <p class="ferr" data-for="sex"></p>
+          </div>
+
+          <p class="section-h">Your address</p>
+          <div class="field">
+            <label class="lbl" for="address_line1">Address line 1</label>
+            <input class="inp" id="address_line1" autocomplete="address-line1" maxlength="120" placeholder="House number and street">
+            <p class="ferr" data-for="address_line1"></p>
+          </div>
+          <div class="field">
+            <label class="lbl" for="address_line2">Address line 2 <span class="opt">(optional)</span></label>
+            <input class="inp" id="address_line2" autocomplete="address-line2" maxlength="120">
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label class="lbl" for="town">Town or city</label>
+              <input class="inp" id="town" autocomplete="address-level2" maxlength="60">
+              <p class="ferr" data-for="town"></p>
+            </div>
+            <div class="field">
+              <label class="lbl" for="postcode">Postcode</label>
+              <input class="inp" id="postcode" autocomplete="postal-code" maxlength="9" style="text-transform:uppercase" placeholder="e.g. DN11 8JN">
+              <p class="ferr" data-for="postcode"></p>
+            </div>
+          </div>
+
+          <p class="section-h">Contact details</p>
+          <div class="field">
+            <label class="lbl" for="email">Email address</label>
+            <input class="inp" id="email" type="email" autocomplete="email" maxlength="254" placeholder="name@example.com">
+            <p class="hint">We'll use this for your results portal login and to contact you about your tests.</p>
+            <p class="ferr" data-for="email"></p>
+          </div>
+          <div class="field">
+            <label class="lbl" for="phone">Telephone number</label>
+            <input class="inp" id="phone" type="tel" autocomplete="tel" maxlength="30" placeholder="e.g. 07123 456789">
+            <p class="ferr" data-for="phone"></p>
+          </div>
+
+          <div class="hp" aria-hidden="true"><label>Website <input id="website" tabindex="-1" autocomplete="off"></label></div>
+
+          <div class="field" style="margin-top:24px">
+            <label class="consent"><input type="checkbox" id="consent">
+              <span>I agree that Prime Life Diagnostics may keep these details on my patient record, as described in the <a class="underline font-semibold" style="color:var(--blue)" href="privacy-policy.html" target="_blank" rel="noopener">privacy policy</a>.</span></label>
+            <p class="ferr" data-for="consent"></p>
+          </div>
+          <p id="formErr" class="ferr" role="alert" style="margin-bottom:12px"></p>
+          <button type="submit" id="submitBtn" class="btn-primary">Send my details</button>
+          <p class="hint" style="text-align:center;margin-top:12px">Your details are sent securely and only seen by our clinic team.</p>
+        </form>
+      </div>
+
+      <div class="notice mt-6">
+        <p class="font-bold text-slate-900">Need help?</p>
+        <p class="mt-1 text-sm">Call us on <a class="font-semibold underline" style="color:var(--blue)" href="tel:01302203565">01302 203565</a> or email <a class="font-semibold underline" style="color:var(--blue)" href="mailto:info@primelifediagnostics.co.uk">info@primelifediagnostics.co.uk</a>.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER (same as index.html) -->
+  <footer class="bg-[#0b1c2b] text-white">
+    <div class="max-w-7xl mx-auto px-5 py-16">
+      <div class="grid md:grid-cols-3 gap-12">
+
+        <!-- Brand -->
+        <div>
+          <img
+            src="/images/prime-life-diagnostics-logo.webp"
+            alt="Prime Life Diagnostics"
+            class="h-16 w-auto mb-6 brightness-0 invert">
+          <p class="text-gray-400 leading-relaxed max-w-sm">
+            Private blood testing and health checks designed
+            to make understanding your health simpler.
+          </p>
+        </div>
+
+        <!-- Links -->
+        <div>
+          <h3 class="font-semibold text-lg mb-5">Quick Links</h3>
+          <div class="space-y-3">
+            <a href="bloodtestspanels.html" class="block text-gray-400 hover:text-white">Blood Tests</a>
+
+            <a href="private-blood-tests-doncaster.html" class="block text-gray-400 hover:text-white">
+                Doncaster Clinic
+            </a>
+            <a href="chooseus.html" class="block text-gray-400 hover:text-white">Why Us</a>
+            <a href="ourmission.html" class="block text-gray-400 hover:text-white">Our Mission</a>
+            <a href="FAQs.html" class="block text-gray-400 hover:text-white">FAQs</a>
+            <a href="appointment.html" class="block text-gray-400 hover:text-white">Book Appointment</a>
+          </div>
+        </div>
+
+        <!-- Contact -->
+        <div>
+          <h3 class="font-semibold text-lg mb-5">Contact</h3>
+          <div class="space-y-3 text-gray-400">
+            <p>info@primelifediagnostics.co.uk</p>
+            <p>01302 203565</p>
+            <p>
+              105 Scrooby Road,<br>
+              Bircotes, Doncaster,<br>
+              DN11 8JN
+            </p>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Footer bottom -->
+      <div class="border-t border-white/10 mt-14 pt-8">
+
+        <!-- Social icons -->
+        <div class="flex justify-center gap-5 mb-8">
+
+          <a href="https://www.tiktok.com/@prime.life.diagnostics" target="_blank" rel="noopener noreferrer"
+             aria-label="TikTok" class="text-gray-400 hover:text-white">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6">
+              <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.68h-3.4v13.76a2.9 2.9 0 1 1-2.9-2.9c.2 0 .39.02.58.06V9.5a6.34 6.34 0 1 0 5.72 6.27V8.69a8.16 8.16 0 0 0 4.77 1.53V6.69z"></path>
+            </svg>
+          </a>
+
+          <a href="https://www.instagram.com/prime.life.diagnostics/" target="_blank" rel="noopener noreferrer"
+             aria-label="Instagram" class="text-gray-400 hover:text-white">
+            <i data-feather="instagram"></i>
+          </a>
+
+          <a href="https://www.facebook.com/profile.php?id=61581186570303&sk=about" target="_blank" rel="noopener noreferrer"
+             aria-label="Facebook" class="text-gray-400 hover:text-white">
+            <i data-feather="facebook"></i>
+          </a>
+
+        </div>
+
+        <!-- Copyright -->
+        <div class="text-center">
+          <p class="text-sm text-gray-500">
+            &copy; <span id="current-year">2026</span> Prime Life Diagnostics.
+            All rights reserved.
+          </p>
+
+          <!-- CQC / UKAS -->
+          <div class="flex justify-center items-center gap-7 mt-7">
+            <a href="https://www.cqc.org.uk/provider/1-24970013163" target="_blank" rel="noopener noreferrer">
+              <img
+                src="/images/cqc-care-quality-commission-logo.webp"
+                alt="CQC Regulated"
+                class="h-14">
+            </a>
+            <img
+              src="/images/ukas-medical-accreditation-logo.webp"
+              alt="UKAS Accredited"
+              class="h-14">
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /* Patient registration form – sends the details to the patient-register function, which adds
+       the patient to the Manager portal and emails the clinic and the patient. */
+    (function () {
+      var FN_URL = "https://yhrvnohrslilawzgqehn.supabase.co/functions/v1/patient-register";
+      var KEY = "sb_publishable_PWbMFdfCpF4OzZatPeETbA_fm9nY8zJ";
+      var started = Date.now();
+      var form = document.getElementById('reg');
+      var $ = function (id) { return document.getElementById(id); };
+      var v = function (id) { return $(id).value.trim(); };
+
+      function setErr(field, msg) {
+        var p = form.querySelector('.ferr[data-for="' + field + '"]');
+        if (p) { p.textContent = msg || ''; p.classList.toggle('on', !!msg); }
+        var ids = field === 'dob' ? ['dob_d', 'dob_m', 'dob_y'] : [field];
+        ids.forEach(function (id) { var el = $(id); if (el && el.classList) el.classList.toggle('err', !!msg); });
+      }
+      function clearErrs() { form.querySelectorAll('.ferr').forEach(function (p) { p.textContent = ''; p.classList.remove('on'); }); form.querySelectorAll('.err').forEach(function (e) { e.classList.remove('err'); }); }
+      function focusField(f) {
+        var el = f === 'dob' ? $('dob_d') : f === 'sex' ? form.querySelector('input[name=sex]') : $(f);
+        if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(function () { el.focus({ preventScroll: true }); }, 300); }
+      }
+      // move on from day -> month -> year automatically
+      [['dob_d', 'dob_m', 2], ['dob_m', 'dob_y', 2]].forEach(function (x) {
+        $(x[0]).addEventListener('input', function () { this.value = this.value.replace(/\D/g, ''); if (this.value.length >= x[2]) $(x[1]).focus(); });
+      });
+      $('dob_y').addEventListener('input', function () { this.value = this.value.replace(/\D/g, ''); });
+
+      function dobIso() {
+        var d = +v('dob_d'), m = +v('dob_m'), y = +v('dob_y');
+        if (!d || !m || String(y).length !== 4) return null;
+        var dt = new Date(Date.UTC(y, m - 1, d));
+        if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+        return y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+      }
+
+      function check() {
+        clearErrs();
+        var errs = [];
+        var name = v('full_name').replace(/\s+/g, ' ');
+        if (name.length < 3 || name.indexOf(' ') < 0) errs.push(['full_name', 'Please enter your full name (first and last name).']);
+        var dob = dobIso();
+        if (!dob) errs.push(['dob', 'Please enter a real date of birth, e.g. 27 03 1985.']);
+        else { var n = new Date(), c = new Date(Date.UTC(n.getFullYear() - 18, n.getMonth(), n.getDate())); if (new Date(dob + 'T00:00:00Z') > c) errs.push(['dob', 'Our service is for adults aged 18 and over.']); }
+        var sex = form.querySelector('input[name=sex]:checked');
+        if (!sex) errs.push(['sex', 'Please choose your sex.']);
+        if (!v('address_line1')) errs.push(['address_line1', 'Please enter the first line of your address.']);
+        if (!v('town')) errs.push(['town', 'Please enter your town or city.']);
+        if (!/^[A-Z]{1,2}[0-9][A-Z0-9]?\s*[0-9][A-Z]{2}$/i.test(v('postcode'))) errs.push(['postcode', 'Please enter a valid UK postcode.']);
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('email'))) errs.push(['email', 'Please enter a valid email address.']);
+        var digits = v('phone').replace(/\D/g, '');
+        if (digits.length < 10 || digits.length > 15) errs.push(['phone', 'Please enter a valid phone number.']);
+        if (!$('consent').checked) errs.push(['consent', 'Please tick the box to agree to our privacy policy.']);
+        errs.forEach(function (e) { setErr(e[0], e[1]); });
+        if (errs.length) { focusField(errs[0][0]); return null; }
+        return {
+          full_name: name, dob: dob, sex: sex.value,
+          address_line1: v('address_line1'), address_line2: v('address_line2'), town: v('town'), postcode: v('postcode').toUpperCase(),
+          email: v('email').toLowerCase(), phone: v('phone'), consent: true,
+          website: $('website').value, elapsed_ms: Date.now() - started
+        };
+      }
+
+      function done(first) {
+        $('c-title').textContent = 'Thank you' + (first ? ', ' + first : '');
+        $('c-lead').textContent = 'Your details have been sent to Prime Life Diagnostics.';
+        var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+        $('c-card').innerHTML = '<h2>You\'re registered</h2>' +
+          '<p>We\'ve added your details to your secure patient record. We\'ve also emailed you a confirmation, with a link to set up your online results portal.</p>' +
+          '<p class="mt-3">Can\'t see the email? Please check your junk or spam folder.</p>' +
+          '<div class="mt-6 flex flex-col gap-3 sm:flex-row"><a class="btn-primary" href="appointment.html">Book a blood test</a>' +
+          '<a class="btn-outline" href="tel:01302203565">Call 01302 203565</a></div>';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var data = check(); if (!data) return;
+        var btn = $('submitBtn'); btn.disabled = true; btn.textContent = 'Sending…';
+        try {
+          var r = await fetch(FN_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY }, body: JSON.stringify(data) });
+          var d = await r.json().catch(function () { return null; });
+          if (!r.ok || !d || !d.ok) {
+            var msg = (d && d.error) || 'Sorry, something went wrong – please try again or call us on 01302 203565.';
+            if (d && d.field) { setErr(d.field, msg); focusField(d.field); } else { setErr('formErr', msg); $('formErr').textContent = msg; $('formErr').classList.add('on'); }
+            btn.disabled = false; btn.textContent = 'Send my details'; return;
+          }
+          done(data.full_name.split(' ')[0]);
+        } catch (err) {
+          $('formErr').textContent = 'We couldn\'t send your details – please check your internet connection and try again.';
+          $('formErr').classList.add('on');
+          btn.disabled = false; btn.textContent = 'Send my details';
+        }
+      });
+    })();
+
+    /* Icons and mobile menu (same behaviour as index.html) */
+    if (window.feather) { feather.replace(); }
+    var menuBtn = document.getElementById('menu-btn');
+    var closeMenu = document.getElementById('close-menu');
+    var mobileMenu = document.getElementById('mobile-menu');
+    menuBtn.addEventListener('click', function () { mobileMenu.classList.remove('hidden'); });
+    closeMenu.addEventListener('click', function () { mobileMenu.classList.add('hidden'); });
+    document.querySelectorAll('#mobile-menu a').forEach(function (link) {
+      link.addEventListener('click', function () { mobileMenu.classList.add('hidden'); });
+    });
+    document.getElementById('current-year').textContent = new Date().getFullYear();
+  </script>
+
+<!-- Promo banner removed: keep the fixed navigation at the top and space the page below it -->
+<style>.main-nav{top:0 !important}</style>
+<script>
+(function () {
+    function fitNav() {
+        var nav = document.querySelector('.main-nav');
+        if (nav && getComputedStyle(nav).position === 'fixed') {
+            document.body.style.paddingTop = nav.offsetHeight + 'px';
+        }
+    }
+    fitNav();
+    window.addEventListener('load', fitNav);
+    window.addEventListener('resize', fitNav);
+})();
+</script>
+</body>
+</html>

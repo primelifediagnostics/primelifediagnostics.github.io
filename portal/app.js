@@ -208,7 +208,7 @@ const docFileIds={};
 function fileFor(d){if(docFileIds[d.id]&&FILES[docFileIds[d.id]])return docFileIds[d.id];const id=regFile({name:d.name,size:d.size_bytes||0,path:d.storage_path,docId:d.id,patientId:d.patient_id});docFileIds[d.id]=id;return id}
 function toPatient(row){
   const docs=(row.documents||[]).slice().sort((a,b)=>b.created_at.localeCompare(a.created_at));
-  const p={id:row.id,no:row.patient_no,name:row.full_name,dob:row.dob?ukDate(row.dob):"–",dobIso:row.dob,sex:row.sex||"",email:row.email||"",phone:row.phone||"",user_id:row.user_id,
+  const p={id:row.id,no:row.patient_no,name:row.full_name,dob:row.dob?ukDate(row.dob):"–",dobIso:row.dob,sex:row.sex||"",email:row.email||"",phone:row.phone||"",user_id:row.user_id,addr1:row.address_line1||"",addr2:row.address_line2||"",town:row.town||"",postcode:row.postcode||"",unchecked:!!row.registration_unchecked,registeredOnline:row.registered_online_at,
     reports:(row.reports||[]).map(r=>{
       const letterDocs=docs.filter(d=>d.report_id===r.id&&d.kind==="letter").reverse(), letterDoc=letterDocs[0], labDoc=docs.find(d=>d.report_id===r.id&&d.kind==="lab_report");
       return {id:r.id,title:r.title,date:r.collected_on||r.created_at.slice(0,10),received:r.reported_on||r.created_at.slice(0,10),ref:r.specimen_no||"",status:r.status,doctor:r.doctor_name||"",note:r.note||"",releasedAt:r.released_at,
@@ -668,15 +668,28 @@ function cHome(V){
     <div class="card stat amber"><span class="k">Awaiting doctor review</span><span class="v">${q.length}</span></div>
     <div class="card stat"><span class="k">Active patients</span><span class="v">${db.patients.length}</span></div>
     <div class="card stat green"><span class="k">Reports released</span><span class="v">${recent.length}</span></div></div>
+  ${(()=>{const nr=db.patients.filter(p=>p.unchecked);return nr.length?`<div class="card" style="margin-top:16px;border-left:4px solid var(--sky)"><h3>New online registrations (${nr.length})</h3><table class="stack-tbl"><tr><th>Patient</th><th>Date of birth</th><th>Postcode</th><th>Registered</th></tr>${nr.map(p=>`<tr class="click" onclick="go('patient',{pid:'${p.id}',navParent:'patients'})"><td><b>${esc(p.name)}</b><div class="small muted">${p.no}</div></td><td data-l="Date of birth">${p.dob}</td><td data-l="Postcode">${esc(p.postcode||"–")}</td><td data-l="Registered">${p.registeredOnline?dt(p.registeredOnline.slice(0,10)):"–"}</td></tr>`).join("")}</table></div>`:""})()}
   <div class="card" style="margin-top:16px"><h3>Awaiting review</h3>
   ${q.length?`<table class="queue-tbl"><tr><th>Patient</th><th>Test</th><th>Received</th><th>Flags</th><th></th></tr>
    ${q.map(({p,r})=>`<tr class="click" onclick="go('review',{pid:'${p.id}',rid:'${r.id}',navParent:'clinic-home'})"><td><b>${esc(p.name)}</b><div class="small muted">${p.no} · DOB ${p.dob}</div></td><td>${esc(r.title)}<div class="small muted">Specimen ${esc(r.ref)}</div></td><td>${dt(r.received)}</td><td>${flagChips(counts(r.markers))}</td><td style="white-space:nowrap"><button class="btn navy">Review</button> <button class="btn ghost" style="color:var(--red);border-color:#f3c9c6" onclick="event.stopPropagation();deleteReport('${p.id}','${r.id}')">Delete</button></td></tr>`).join("")}</table>`:'<p class="muted">Nothing waiting. All caught up.</p>'}</div>
   <div class="card" style="margin-top:16px"><h3>Recently released</h3>${recent.length?`<table class="stack-tbl"><tr><th>Patient</th><th>Test</th><th>Released</th><th>Reviewed by</th></tr>
   ${recent.slice(0,6).map(({p,r})=>`<tr class="click" onclick="go('patient',{pid:'${p.id}',navParent:'patients'})"><td><b>${esc(p.name)}</b></td><td data-l="Test">${esc(r.title)}</td><td data-l="Released">${dt(r.received)}</td><td data-l="Reviewed by">${esc(r.doctor)}</td></tr>`).join("")}</table>`:'<p class="muted">Nothing released yet.</p>'}</div>`;}
+const REGISTER_URL="https://www.primelifediagnostics.co.uk/register.html";
+function regLinkModal(){
+  const msg=`Hello, please fill in your details for Prime Life Diagnostics using this secure form – it only takes a minute:\n${REGISTER_URL}\n\nAny questions, call us on ${CLINIC_PHONE}.`;
+  modal(`<h3>Patient registration form</h3>
+   <p>Send this link to anyone you'd like to register. When they submit it, they're added to <b>Patients</b> automatically (marked <span class="chip teal">New online registration</span>), you get an email and a phone alert, and they get a confirmation email with their portal set-up link.</p>
+   <div class="field"><label>Link</label><input class="inp" id="regUrl" readonly value="${REGISTER_URL}" onclick="this.select()"></div>
+   <div class="field"><label>Message to send by text, WhatsApp or email</label><textarea class="inp" id="regMsg" rows="5" readonly>${esc(msg)}</textarea></div>
+   <div class="row"><a class="btn ghost" href="${REGISTER_URL}" target="_blank" rel="noopener">Open the form</a><button class="btn ghost right" onclick="navigator.clipboard.writeText($('regUrl').value).then(()=>toast('Link copied.'),()=>toast('Select the link and copy it.'))">Copy link</button><button class="btn" onclick="navigator.clipboard.writeText($('regMsg').value).then(()=>toast('Message copied.'),()=>toast('Select the text and copy it.'))">Copy message</button></div>`)}
+function regChip(p){return p.unchecked?' <span class="chip teal">New online registration</span>':""}
+async function markChecked(pid){
+  await guard(async()=>{must(await sb.from("patients").update({registration_unchecked:false}).eq("id",pid),"Couldn't save");await reloadPatient(pid);audit("checked_online_registration",{patient_id:pid});toast("Marked as checked.");render()})}
 function cPatients(V){
-  V.innerHTML=`<div class="top"><div><h1>Patients</h1><p class="sub">${db.patients.length} patients</p></div><button class="btn" onclick="newPatientModal()">+ New patient</button></div>
+  const list=db.patients.slice().sort((a,b)=>(b.unchecked-a.unchecked)), nNew=list.filter(p=>p.unchecked).length;
+  V.innerHTML=`<div class="top"><div><h1>Patients</h1><p class="sub">${db.patients.length} patients${nNew?` · <b>${nNew} new online registration${nNew>1?"s":""} to check</b>`:""}</p></div><div class="row"><button class="btn ghost" onclick="regLinkModal()">Send registration form</button><button class="btn" onclick="newPatientModal()">+ New patient</button></div></div>
   <div class="card"><input class="inp" placeholder="Search by name, patient ID, email or date of birth…" style="margin-bottom:14px" oninput="const q=this.value.toLowerCase();document.querySelectorAll('.prow').forEach(r=>r.style.display=r.dataset.q.includes(q)?'':'none')"><table class="stack-tbl"><tr><th>Name</th><th>Patient ID</th><th>Date of birth</th><th>Email</th><th>Reports</th></tr>
-  ${db.patients.map(p=>`<tr class="click prow" data-q="${esc((p.name+" "+p.no+" "+p.email+" "+p.dob).toLowerCase())}" onclick="go('patient',{pid:'${p.id}',navParent:'patients'})"><td><b>${esc(p.name)}</b></td><td data-l="Patient ID">${p.no}</td><td data-l="Date of birth">${p.dob}</td><td data-l="Email">${esc(p.email)}</td><td data-l="Reports">${p.reports.length}</td></tr>`).join("")}</table></div>`;}
+  ${list.map(p=>`<tr class="click prow" data-q="${esc((p.name+" "+p.no+" "+p.email+" "+p.dob+" "+p.postcode).toLowerCase())}" onclick="go('patient',{pid:'${p.id}',navParent:'patients'})"><td><b>${esc(p.name)}</b>${regChip(p)}</td><td data-l="Patient ID">${p.no}</td><td data-l="Date of birth">${p.dob}</td><td data-l="Email">${esc(p.email)}</td><td data-l="Reports">${p.reports.length}</td></tr>`).join("")}</table></div>`;}
 let up={step:1,pid:null,file:null,markers:[],meta:{}};
 function cUpload(V){
   const steps=["Upload Inuvi PDF","Read the report","Check & send to review"];
@@ -836,8 +849,10 @@ function cPatient(V){
   const p=db.patients.find(x=>x.id===ctx.pid); if(!p) return go("patients");
   V.innerHTML=`<button class="back" onclick="go('patients')">← Patients</button>
   <div class="top"><div><h1>${esc(p.name)}</h1><p class="sub">${p.no} · DOB ${p.dob}${p.sex?" · "+(p.sex==="F"?"Female":"Male"):""} · ${esc(p.email||"no email")} · ${esc(p.phone||"no mobile")}</p>
+     <p class="sub" style="margin-top:2px">${p.postcode?esc([p.addr1,p.addr2,p.town,p.postcode].filter(Boolean).join(", ")):"No address on record"}</p>
      <div style="margin-top:8px">${p.user_id?'<span class="chip green">Portal account active</span>':'<span class="chip amber">Not signed up to the portal yet</span>'}</div></div>
    <div class="row"><button class="btn ghost" onclick="editPatientModal('${p.id}')">Edit details</button><button class="btn ghost" style="color:var(--red);border-color:#f3c9c6" onclick="deletePatientModal('${p.id}')">Delete patient</button>${p.user_id?"":`<button class="btn ghost" onclick="inviteModal('${p.id}')">Invite to portal</button>`}<button class="btn" onclick="up={step:1,pid:'${p.id}',file:null,markers:[],meta:{}};go('upload',{navParent:'upload'})">${ICON.up} Upload report</button></div></div>
+  ${p.unchecked?`<div class="card" style="margin-bottom:18px;border-left:4px solid var(--sky)"><div class="row" style="align-items:center"><div><b>New online registration</b><div class="small muted">Filled in by the patient on ${p.registeredOnline?dt(p.registeredOnline.slice(0,10)):"the registration form"}. Please check the details above, then mark as checked.</div></div><button class="btn right" onclick="markChecked('${p.id}')">Mark as checked</button></div></div>`:""}
   <div class="card"><h3>Reports</h3>${p.reports.length?`<table class="stack-tbl"><tr><th>Test</th><th>Sample date</th><th>Status</th><th>Flags</th></tr>${p.reports.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(r=>`<tr class="click" onclick="go('review',{pid:'${p.id}',rid:'${r.id}',navParent:'patients'})"><td><b>${esc(r.title)}</b><div class="small muted">Specimen ${esc(r.ref||"–")}</div></td><td data-l="Sample date">${dt(r.date)}</td><td>${r.status==="released"?'<span class="chip green">Released to patient</span>':'<span class="chip amber">Awaiting review</span>'}</td><td>${flagChips(counts(r.markers))}</td></tr>`).join("")}</table>`:'<p class="muted">No reports yet. Upload an Inuvi PDF to add one.</p>'}</div>
   <div class="card" style="margin-top:18px"><h3>Documents</h3>${p.docs.length?p.docs.map(d=>`<div class="doc-row">${fileIcon(d.name)}<div><b>${esc(d.name)}</b><div class="small muted">${dt(d.date)} · ${d.size} · ${esc(d.by)}${d.kind==="lab_report"?" · Lab report":d.kind==="letter"?" · Doctor's letter":""}</div></div><div class="right row"><button class="btn ghost" onclick="openViewer('${d.file}')">Open</button>${d.kind==="other"?`<button class="btn ghost" style="color:var(--red)" onclick="removeDoc('${p.id}','${d.docId}')">Remove</button>`:""}</div></div>`).join(""):'<p class="muted">None.</p>'}
    <div style="margin-top:12px"><label class="btn ghost" style="display:inline-flex">+ Upload documents for patient<input type="file" accept=".pdf,.docx" multiple hidden onchange="addDoc('${p.id}',this)"></label>
@@ -887,10 +902,18 @@ function patientForm(p={}){return `
   <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px"><div class="field"><label>Date of birth</label><input class="inp" id="npDob" value="${esc(p.dob&&p.dob!=="–"?p.dob:"")}" placeholder="DD/MM/YYYY"></div>
    <div class="field"><label>Sex</label><select class="inp" id="npSex"><option value="">–</option><option value="F" ${p.sex==="F"?"selected":""}>Female</option><option value="M" ${p.sex==="M"?"selected":""}>Male</option></select></div></div>
   <div class="field"><label>Email (used for their portal login)</label><input class="inp" id="npEmail" type="email" value="${esc(p.email||"")}" placeholder="name@example.com"></div>
-  <div class="field"><label>Mobile</label><input class="inp" id="npPhone" value="${esc(p.phone||"")}" placeholder="07…"></div>`}
+  <div class="field"><label>Mobile</label><input class="inp" id="npPhone" value="${esc(p.phone||"")}" placeholder="07…"></div>
+  <div class="field"><label>Address line 1</label><input class="inp" id="npAddr1" value="${esc(p.addr1||"")}" placeholder="House number and street"></div>
+  <div class="field"><label>Address line 2 (optional)</label><input class="inp" id="npAddr2" value="${esc(p.addr2||"")}"></div>
+  <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px"><div class="field"><label>Town or city</label><input class="inp" id="npTown" value="${esc(p.town||"")}"></div>
+   <div class="field"><label>Postcode</label><input class="inp" id="npPostcode" value="${esc(p.postcode||"")}" placeholder="DN11 8JN" style="text-transform:uppercase"></div></div>`}
 function readPatientForm(){const name=$("npName").value.trim(),dobTxt=$("npDob").value.trim(),dob=isoFromUk(dobTxt);
   if(!name){toast("Please enter a name.");return null} if(dobTxt&&!dob){toast("Please enter the date of birth as DD/MM/YYYY.");return null}
-  return {full_name:name,dob,sex:$("npSex").value||null,email:$("npEmail").value.trim().toLowerCase()||null,phone:$("npPhone").value.trim()||null}}
+  let pc=$("npPostcode").value.toUpperCase().replace(/\s+/g,"");
+  if(pc&&!/^[A-Z]{1,2}[0-9][A-Z0-9]?[0-9][A-Z]{2}$/.test(pc)){toast("Please enter a valid UK postcode.");return null}
+  if(pc)pc=pc.slice(0,-3)+" "+pc.slice(-3);
+  return {full_name:name,dob,sex:$("npSex").value||null,email:$("npEmail").value.trim().toLowerCase()||null,phone:$("npPhone").value.trim()||null,
+    address_line1:$("npAddr1").value.trim()||null,address_line2:$("npAddr2").value.trim()||null,town:$("npTown").value.trim()||null,postcode:pc||null}}
 function newPatientModal(pref={}){
   modal(`<h3>New patient</h3>${patientForm({name:pref.name,dob:pref.dob,sex:pref.sex})}
   <div class="row"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn right" onclick="createPatient(${pref.fromUpload?"true":"false"})">Create patient</button></div>`)}
