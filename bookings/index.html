@@ -518,7 +518,7 @@ api.createStaffBooking=async function(p){
     const b={id:Math.random().toString(36).slice(2),ref:"PLD-"+Math.random().toString(36).slice(2,8).toUpperCase(),created_at:new Date().toISOString(),source:"staff",
       mode:p.mode,appt_date:p.appt_date||null,appt_time:p.appt_time||null,status:p.mode==="home"?"requested":"confirmed",services:[...svc,...misc],subtotal:sub,discount:0,home_fee:fee,total:sub+fee,
       payment_method:p.payment_method,paid:false,first_name:p.first_name,last_name:p.last_name,dob:p.dob,sex:p.sex,email:p.email,phone:p.phone,address_line1:p.address_line1,address_line2:p.address_line2,town:p.town,postcode:p.postcode,
-      referral_code:p.referral_code||null,staff_notes:p.staff_notes||"",offer:p.festive_home?"festive_free_home":null,cancel_token:"0".repeat(48)};
+      referral_code:p.referral_code||null,staff_notes:((p.festive_home&&!nbSouthYorks(p.postcode))?"[Free festive home visit outside South Yorkshire – staff exception] ":"")+(p.staff_notes||""),offer:p.festive_home?"festive_free_home":null,cancel_token:"0".repeat(48)};
     const a=demo.get(); a.push(b); demo.set(a); return {id:b.id,ref:b.ref,total:b.total}; }
   const {data,error}=await sb.rpc("create_booking_staff",{p}); if(error) throw new Error(error.message); return data;
 };
@@ -571,7 +571,8 @@ async function openNewBooking(){
       <label>Time<select name="appt_time"><option value="">Choose a date first</option></select></label>
     </div>
     <p class="muted" id="nb-home-note" hidden>The home collection service arranges the date with the patient once it's paid. The patient pays online through the link in their email.</p>
-    <p class="muted" id="nb-festive-note" hidden>🎄 <b>Free festive home visit</b> – no home visit fee, South Yorkshire postcodes only (S and DN1–DN12). We call the patient to arrange the date. The address entered above is where we'll visit.</p>
+    <p class="muted" id="nb-festive-note" hidden>🎄 <b>Free festive home visit</b> – no home visit fee. Meant for South Yorkshire postcodes (S and DN1–DN12), but staff can make exceptions. We call the patient to arrange the date. The address entered above is where we'll visit.</p>
+    <p id="nb-sy-warn" hidden style="background:#fff4e5;border:1px solid #f5d38a;border-radius:8px;padding:8px 10px;font-size:13px;margin:8px 0 0">⚠️ This postcode is outside South Yorkshire. You can still book the free home visit as an exception – it will be noted on the booking.</p>
     <h3 class="nb-h">Tests</h3>
     <input id="nb-svc-q" class="s" type="search" placeholder="Search the price list…" style="width:100%;margin-bottom:8px">
     <div class="nb-svcs">${svcRows}</div>
@@ -617,7 +618,8 @@ function nbTimes(){
 function nbMiscRows(){
   $("#nb-misc-rows").innerHTML=NB.misc.map((m,i)=>`<div class="nb-mrow"><input placeholder="Test name, e.g. Active B12" data-nb-mname="${i}" value="${esc(m.name)}"><span class="nb-gbp">£</span><input type="number" min="0" step="0.01" placeholder="Price" data-nb-mprice="${i}" value="${m.price===""?"":esc(m.price)}"><button type="button" class="btn danger sm" data-nb-mdel="${i}" aria-label="Remove">✕</button></div>`).join("");
 }
-function nbTotal(){
+function nbSyWarn(){ const w=$("#nb-sy-warn"); if(!w) return; const pc=(nbF("postcode")?.value||"").trim(); w.hidden=!($("#nbf").dataset.mode==="festive" && /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i.test(pc) && !nbSouthYorks(pc)); }
+function nbTotal(){ nbSyWarn();
   const home=$("#nbf").dataset.mode==="home", festive=$("#nbf").dataset.mode==="festive";
   const items=[...S.services.filter(s=>NB.svc.has(s.id)).map(s=>({name:s.name,price:Number(s.price)})), ...NB.misc.filter(m=>m.name||m.price!=="").map(m=>({name:(m.name||"Miscellaneous test")+" (misc)",price:Number(m.price)||0}))];
   const sub=items.reduce((a,x)=>a+x.price,0), fee=home?Number(nbF("home_fee").value)||0:0;
@@ -633,7 +635,6 @@ async function nbSave(btn){
   const miss=[];
   if(!p.first_name||!p.last_name) miss.push("name"); if(!p.dob) miss.push("date of birth"); if(!p.email) miss.push("email"); if(!p.phone) miss.push("phone");
   if(!p.address_line1||!p.town||!p.postcode) miss.push(festive?"the home visit address":"address");
-  if(festive&&p.postcode&&!nbSouthYorks(p.postcode)){ err.textContent="The free festive home visit is only for South Yorkshire postcodes (S and DN1–DN12). Choose Home collection for this patient instead."; return; }
   if(mode==="clinic"&&(!p.appt_date||!p.appt_time)) miss.push("date and time");
   if(!p.service_ids.length&&!p.misc.length) miss.push("at least one test");
   if(p.misc.some(m=>!m.name||m.price==null||!(m.price>=0))) miss.push("a name and price for each miscellaneous test");
@@ -670,6 +671,7 @@ document.addEventListener("input",async e=>{
   if(el.dataset.nbMname!=null){ NB.misc[+el.dataset.nbMname].name=el.value; nbTotal(); return; }
   if(el.dataset.nbMprice!=null){ NB.misc[+el.dataset.nbMprice].price=el.value; nbTotal(); return; }
   if(el.name==="home_fee"||el.name==="discount_code") nbTotal();
+  if(el.name==="postcode") nbSyWarn();
 });
 document.addEventListener("change",e=>{
   const el=e.target; if(!el.closest||!el.closest(".nb")) return;
