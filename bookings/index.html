@@ -473,7 +473,7 @@ function drawer(b){
     <button class="x" data-act="close" aria-label="Close">×</button>
     <h2>${esc(b.first_name)} ${esc(b.last_name)}</h2><div class="muted">${b.source==="staff"?`<span class="pill p-staff">Booked by staff</span> `:""}${esc(b.ref)} · booked ${new Date(b.created_at).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})}</div>
     <dl class="kv">
-      <dt>When</dt><dd>${b.appt_date?niceDate(b.appt_date)+(b.appt_time?" at "+ampm(b.appt_time.slice(0,5)):""):"To be arranged by the home collection service"}</dd>
+      <dt>When</dt><dd>${b.appt_date?niceDate(b.appt_date)+(b.appt_time?" at "+ampm(b.appt_time.slice(0,5)):""):(b.offer==="festive_free_home"?"To be arranged – we call the patient":"To be arranged by the home collection service")}</dd>
       <dt>Type</dt><dd>${b.mode==="home"?(b.offer==="festive_free_home"?"Home visit – <b style=\"color:#b91c1c\">FREE festive offer (South Yorkshire)</b>":"Home collection"):"In clinic"}</dd>
       <dt>Payment</dt><dd>${b.paid?`<span class="pill p-paid">Paid</span> ${b.payment_method==="online"?"online by card (Square)":"at clinic"}${b.paid_at?` <span class="muted">${new Date(b.paid_at).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})}</span>`:""}`
         :b.payment_method==="online"&&b.source==="staff"?`<span class="pill p-unpaid">Not paid</span> payment link emailed${b.square_order_id?` <button class="btn sec sm" data-check-sq="${esc(b.id)}">Check Square payment</button>`:" (not opened yet)"} <button class="btn sec sm" data-copy-pay="${esc(payLink(b))}">Copy payment link</button>`
@@ -506,15 +506,19 @@ function drawer(b){
 // Only signed-in staff can use this: the database function create_booking_staff checks the staff login itself.
 const NB={open:false,svc:new Set(),misc:[],patients:null,found:[]};
 const SITE_URL="https://www.primelifediagnostics.co.uk";
+// free festive home visit (South Yorkshire) – same rules as the public booking page
+const nbFestiveOn=()=>{const st=S.settings||{}; return !!(st.festive_home_free && (!st.festive_home_until || londonToday()<=st.festive_home_until));};
+const NB_SY=/^(S([1-9]|1[0-4]|17|20|2[56]|3[56]|6[0-6]|7[0-5])|DN([1-9]|1[0-2]))$/;
+const nbSouthYorks=pc=>{const c=String(pc||"").toUpperCase().replace(/\s+/g,""); return c.length>3 && NB_SY.test(c.slice(0,-3));};
 const payLink=b=>`${SITE_URL}/pay.html?ref=${encodeURIComponent(b.ref)}&t=${encodeURIComponent(b.cancel_token||"")}`;
 api.createStaffBooking=async function(p){
   if(DEMO){ const svc=S.services.filter(s=>(p.service_ids||[]).includes(s.id)).map(s=>({id:s.id,name:s.name,price:Number(s.price)}));
     const misc=(p.misc||[]).map((m,i)=>({id:"misc-"+(i+1),name:m.name,price:Number(m.price),misc:true}));
-    const sub=[...svc,...misc].reduce((a,s)=>a+s.price,0), fee=p.mode==="home"?Number(p.home_fee??S.settings.home_visit_fee):0;
+    const sub=[...svc,...misc].reduce((a,s)=>a+s.price,0), fee=p.mode==="home"&&!p.festive_home?Number(p.home_fee??S.settings.home_visit_fee):0;
     const b={id:Math.random().toString(36).slice(2),ref:"PLD-"+Math.random().toString(36).slice(2,8).toUpperCase(),created_at:new Date().toISOString(),source:"staff",
       mode:p.mode,appt_date:p.appt_date||null,appt_time:p.appt_time||null,status:p.mode==="home"?"requested":"confirmed",services:[...svc,...misc],subtotal:sub,discount:0,home_fee:fee,total:sub+fee,
       payment_method:p.payment_method,paid:false,first_name:p.first_name,last_name:p.last_name,dob:p.dob,sex:p.sex,email:p.email,phone:p.phone,address_line1:p.address_line1,address_line2:p.address_line2,town:p.town,postcode:p.postcode,
-      referral_code:p.referral_code||null,staff_notes:p.staff_notes||"",cancel_token:"0".repeat(48)};
+      referral_code:p.referral_code||null,staff_notes:p.staff_notes||"",offer:p.festive_home?"festive_free_home":null,cancel_token:"0".repeat(48)};
     const a=demo.get(); a.push(b); demo.set(a); return {id:b.id,ref:b.ref,total:b.total}; }
   const {data,error}=await sb.rpc("create_booking_staff",{p}); if(error) throw new Error(error.message); return data;
 };
@@ -561,12 +565,13 @@ async function openNewBooking(){
       <label>Town<input name="town"></label><label>Postcode<input name="postcode"></label>
     </div>
     <h3 class="nb-h">Appointment</h3>
-    <div class="seg nb-seg" role="group"><button type="button" data-nb-mode="clinic" aria-pressed="true">In clinic</button><button type="button" data-nb-mode="home" aria-pressed="false">Home collection</button></div>
+    <div class="seg nb-seg" role="group"><button type="button" data-nb-mode="clinic" aria-pressed="true">In clinic</button><button type="button" data-nb-mode="home" aria-pressed="false">Home collection</button>${nbFestiveOn()?`<button type="button" data-nb-mode="festive" aria-pressed="false">🎄 Free home visit</button>`:""}</div>
     <div class="form" id="nb-when" style="margin-top:10px">
       <label>Date<input name="appt_date" type="date" min="${londonToday()}"></label>
       <label>Time<select name="appt_time"><option value="">Choose a date first</option></select></label>
     </div>
     <p class="muted" id="nb-home-note" hidden>The home collection service arranges the date with the patient once it's paid. The patient pays online through the link in their email.</p>
+    <p class="muted" id="nb-festive-note" hidden>🎄 <b>Free festive home visit</b> – no home visit fee, South Yorkshire postcodes only (S and DN1–DN12). We call the patient to arrange the date. The address entered above is where we'll visit.</p>
     <h3 class="nb-h">Tests</h3>
     <input id="nb-svc-q" class="s" type="search" placeholder="Search the price list…" style="width:100%;margin-bottom:8px">
     <div class="nb-svcs">${svcRows}</div>
@@ -579,7 +584,7 @@ async function openNewBooking(){
     </div>
     <h3 class="nb-h">Payment</h3>
     <div class="nb-pay">
-      <label class="nb-opt" id="nb-pay-clinic"><input type="radio" name="payment_method" value="clinic"> <span><b>Pay in clinic</b><br><span class="muted">The patient pays on the day.</span></span></label>
+      <label class="nb-opt" id="nb-pay-clinic"><input type="radio" name="payment_method" value="clinic"> <span id="nb-pay-clinic-t"><b>Pay in clinic</b><br><span class="muted">The patient pays on the day.</span></span></label>
       <label class="nb-opt"><input type="radio" name="payment_method" value="online"> <span><b>Email a payment link</b><br><span class="muted">A secure Square "Pay online now" button goes in their confirmation email.</span></span></label>
     </div>
     <div class="nb-total" id="nb-total"></div>
@@ -596,8 +601,9 @@ async function openNewBooking(){
 function nbF(n){ return document.querySelector(`#nbf [name="${n}"]`); }
 function nbMode(m){
   document.querySelectorAll("[data-nb-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.nbMode===m)));
-  $("#nbf").dataset.mode=m; $("#nb-when").hidden=m==="home"; $("#nb-home-note").hidden=m!=="home"; $("#nb-fee-l").hidden=m!=="home";
+  $("#nbf").dataset.mode=m; $("#nb-when").hidden=m!=="clinic"; $("#nb-home-note").hidden=m!=="home"; $("#nb-festive-note").hidden=m!=="festive"; $("#nb-fee-l").hidden=m!=="home";
   const cl=$("#nb-pay-clinic"), r=cl.querySelector("input"); r.disabled=m==="home"; cl.classList.toggle("off",m==="home"); if(m==="home"&&r.checked) r.checked=false;
+  $("#nb-pay-clinic-t").innerHTML=m==="festive"?`<b>Pay when we visit</b><br><span class="muted">The patient pays for their tests at the home visit.</span>`:`<b>Pay in clinic</b><br><span class="muted">The patient pays on the day.</span>`;
   nbTotal();
 }
 function nbTimes(){
@@ -612,21 +618,22 @@ function nbMiscRows(){
   $("#nb-misc-rows").innerHTML=NB.misc.map((m,i)=>`<div class="nb-mrow"><input placeholder="Test name, e.g. Active B12" data-nb-mname="${i}" value="${esc(m.name)}"><span class="nb-gbp">£</span><input type="number" min="0" step="0.01" placeholder="Price" data-nb-mprice="${i}" value="${m.price===""?"":esc(m.price)}"><button type="button" class="btn danger sm" data-nb-mdel="${i}" aria-label="Remove">✕</button></div>`).join("");
 }
 function nbTotal(){
-  const home=$("#nbf").dataset.mode==="home";
+  const home=$("#nbf").dataset.mode==="home", festive=$("#nbf").dataset.mode==="festive";
   const items=[...S.services.filter(s=>NB.svc.has(s.id)).map(s=>({name:s.name,price:Number(s.price)})), ...NB.misc.filter(m=>m.name||m.price!=="").map(m=>({name:(m.name||"Miscellaneous test")+" (misc)",price:Number(m.price)||0}))];
   const sub=items.reduce((a,x)=>a+x.price,0), fee=home?Number(nbF("home_fee").value)||0:0;
-  $("#nb-total").innerHTML=items.length?`${items.map(x=>`<div class="nb-line"><span>${esc(x.name)}</span><span>${money(x.price)}</span></div>`).join("")}${home?`<div class="nb-line"><span>Home visit</span><span>${money(fee)}</span></div>`:""}<div class="nb-line nb-sum"><span>Total${nbF("discount_code").value.trim()?" (before promo)":""}</span><span>${money(sub+fee)}</span></div>`:`<span class="muted">No tests added yet.</span>`;
+  $("#nb-total").innerHTML=items.length?`${items.map(x=>`<div class="nb-line"><span>${esc(x.name)}</span><span>${money(x.price)}</span></div>`).join("")}${home?`<div class="nb-line"><span>Home visit</span><span>${money(fee)}</span></div>`:""}${festive?`<div class="nb-line"><span>🎄 Home visit (festive offer)</span><span><s class="muted">${money(S.settings?.home_visit_fee||59)}</s> <b style="color:#15803d">FREE</b></span></div>`:""}<div class="nb-line nb-sum"><span>Total${nbF("discount_code").value.trim()?" (before promo)":""}</span><span>${money(sub+fee)}</span></div>`:`<span class="muted">No tests added yet.</span>`;
 }
 async function nbSave(btn){
   const err=$("#nb-err"); err.textContent="";
-  const g=n=>(nbF(n)?.value||"").trim(), mode=$("#nbf").dataset.mode, pay=document.querySelector('#nbf [name="payment_method"]:checked');
+  const g=n=>(nbF(n)?.value||"").trim(), festive=$("#nbf").dataset.mode==="festive", mode=festive?"home":$("#nbf").dataset.mode, pay=document.querySelector('#nbf [name="payment_method"]:checked');
   const misc=NB.misc.filter(m=>m.name.trim()||m.price!=="");
-  const p={mode,first_name:g("first_name"),last_name:g("last_name"),dob:g("dob"),sex:g("sex"),email:g("email"),phone:g("phone"),address_line1:g("address_line1"),address_line2:g("address_line2"),town:g("town"),postcode:g("postcode"),
+  const p={mode,festive_home:festive,first_name:g("first_name"),last_name:g("last_name"),dob:g("dob"),sex:g("sex"),email:g("email"),phone:g("phone"),address_line1:g("address_line1"),address_line2:g("address_line2"),town:g("town"),postcode:g("postcode"),
     appt_date:mode==="clinic"?g("appt_date"):null,appt_time:mode==="clinic"?g("appt_time"):null,service_ids:[...NB.svc],misc:misc.map(m=>({name:m.name.trim(),price:m.price===""?null:Number(m.price)})),
-    home_fee:mode==="home"?g("home_fee"):null,discount_code:g("discount_code"),referral_code:g("referral_code"),payment_method:pay?pay.value:null,staff_notes:g("staff_notes"),consent_terms:nbF("consent_terms").checked};
+    home_fee:mode==="home"&&!festive?g("home_fee"):null,discount_code:g("discount_code"),referral_code:g("referral_code"),payment_method:pay?pay.value:null,staff_notes:g("staff_notes"),consent_terms:nbF("consent_terms").checked};
   const miss=[];
   if(!p.first_name||!p.last_name) miss.push("name"); if(!p.dob) miss.push("date of birth"); if(!p.email) miss.push("email"); if(!p.phone) miss.push("phone");
-  if(!p.address_line1||!p.town||!p.postcode) miss.push("address");
+  if(!p.address_line1||!p.town||!p.postcode) miss.push(festive?"the home visit address":"address");
+  if(festive&&p.postcode&&!nbSouthYorks(p.postcode)){ err.textContent="The free festive home visit is only for South Yorkshire postcodes (S and DN1–DN12). Choose Home collection for this patient instead."; return; }
   if(mode==="clinic"&&(!p.appt_date||!p.appt_time)) miss.push("date and time");
   if(!p.service_ids.length&&!p.misc.length) miss.push("at least one test");
   if(p.misc.some(m=>!m.name||m.price==null||!(m.price>=0))) miss.push("a name and price for each miscellaneous test");
