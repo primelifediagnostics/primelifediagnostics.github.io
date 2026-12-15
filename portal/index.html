@@ -332,6 +332,10 @@ body{touch-action:manipulation}
 @media (display-mode: standalone){
   #login{padding-top:calc(40px + env(safe-area-inset-top))}
 }
+/* ---------- Sample tracking ---------- */
+.st-sel{border:1px solid transparent;border-radius:20px;padding:6px 10px;font-weight:700;font-size:13px!important;cursor:pointer;max-width:100%}
+.st-sel.amber{background:var(--amber-soft);color:#a86a05}.st-sel.teal{background:var(--sky-soft);color:#0d6f9c}.st-sel.green{background:var(--green-soft);color:#187a4d}
+@media (max-width:700px){.st-sel{font-size:16px!important;margin:6px 0}}
 </style>
 </head>
 <body>
@@ -438,6 +442,6 @@ body{touch-action:manipulation}
 
 <script src="native.js" onerror="void 0"></script>
 <script src="config.js?v=23"></script>
-<script src="app.js?v=24"></script>
+<script src="app.js?v=25"></script>
 </body>
 </html>

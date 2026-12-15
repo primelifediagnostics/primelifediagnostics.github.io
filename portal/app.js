@@ -193,13 +193,14 @@ function resetIdle(){clearTimeout(idleT);if(role)idleT=setTimeout(()=>{logout();
    DATA: load from Supabase and convert to the shape the screens use
    ===================================================================== */
 const PATIENT_SELECT="*, reports(*, results(*)), documents(*)";
+const CLINIC_SELECT=PATIENT_SELECT+", lab_samples(*)";   // sample tracking is staff-only
 async function loadClinicData(){
-  const rows=must(await sb.from("patients").select(PATIENT_SELECT).order("created_at",{ascending:false}),"Loading patients");
+  const rows=must(await sb.from("patients").select(CLINIC_SELECT).order("created_at",{ascending:false}),"Loading patients");
   FILES={};db.patients=rows.map(toPatient);
   staffList=must(await sb.from("staff").select("*").eq("active",true).order("full_name"),"Loading staff");
 }
 async function reloadPatient(pid){
-  const row=must(await sb.from("patients").select(PATIENT_SELECT).eq("id",pid).single(),"Refreshing");
+  const row=must(await sb.from("patients").select(CLINIC_SELECT).eq("id",pid).single(),"Refreshing");
   const p=toPatient(row), i=db.patients.findIndex(x=>x.id===pid);
   if(i>=0)db.patients[i]=p; else db.patients.unshift(p);
   return p;
@@ -215,6 +216,7 @@ function toPatient(row){
         letter:letterDoc?fileFor(letterDoc):null,letterDocId:letterDoc?.id,letters:letterDocs.map(d=>({file:fileFor(d),docId:d.id})),labFile:labDoc?fileFor(labDoc):null,
         markers:(r.results||[]).slice().sort((a,b)=>a.position-b.position).map(x=>({name:x.name,value:x.value==null?null:Number(x.value),text:x.text_value||undefined,qual:x.result_status||undefined,flag:x.flag||"",unit:x.unit||"",min:x.ref_min==null?null:Number(x.ref_min),max:x.ref_max==null?null:Number(x.ref_max),section:x.section||"Other",labNote:x.lab_note?x.lab_note.split("\n"):undefined}))};
     }),
+    samples:(row.lab_samples||[]).map(x=>({id:x.id,tests:x.tests,tracking:x.tracking_no||"",lab:x.lab,sent:x.sent_on,status:x.status,reportId:x.report_id,created:x.created_at})).sort(bySent),
     docs:docs.map(d=>({name:d.name,date:d.created_at.slice(0,10),size:sizeTxt(d.size_bytes||0),by:d.uploaded_by_name||"Clinic",file:fileFor(d),kind:d.kind,docId:d.id}))};
   return p;
 }
@@ -255,10 +257,10 @@ function render(){
   $("whoRole").textContent= role==="patient"?"Patient · "+me.no:({manager:"Manager",reception:"Reception",doctor:"Doctor",admin:"Manager"}[me.role]||"Manager");
   const nav = role==="patient"
    ? [["dashboard","Overview",ICON.home],["reports","My results",ICON.rep],["documents","Documents",ICON.doc],["profile","My details",ICON.user]]
-   : [["clinic-home","Review queue",ICON.inbox,awaiting().length],["upload","Upload lab report",ICON.up],["patients","Patients",ICON.users]];
+   : [["clinic-home","Review queue",ICON.inbox,awaiting().length],["upload","Upload lab report",ICON.up],["samples","Samples",ICON.tube],["patients","Patients",ICON.users]];
   $("navItems").innerHTML = nav.map(n=>`<button class="nav ${page===n[0]||(ctx.navParent===n[0])?'on':''}" onclick="go('${n[0]}')">${n[2]}${n[1]}${n[3]?`<span class="count">${n[3]}</span>`:""}</button>`).join("");
   const V=$("view");
-  const views=role==="patient"?{dashboard:pDash,reports:pReports,report:pReport,documents:pDocs,profile:pProfile}:{"clinic-home":cHome,upload:cUpload,patients:cPatients,patient:cPatient,review:cReview};
+  const views=role==="patient"?{dashboard:pDash,reports:pReports,report:pReport,documents:pDocs,profile:pProfile}:{"clinic-home":cHome,upload:cUpload,samples:cSamples,patients:cPatients,patient:cPatient,review:cReview};
   (views[page]||Object.values(views)[0])(V);
 }
 function closeModal(){$("modalRoot").innerHTML="";resetZoom()}
@@ -535,6 +537,7 @@ function barHTML(m){
 function counts(ms){const c={green:0,amber:0,red:0,grey:0};ms.forEach(m=>c[statusOf(m).key]++);return c}
 
 const ICON={
+  tube:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3h8M9 3v14a3 3 0 0 0 6 0V3M9 12h6"/></svg>',
   home:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
   rep:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"/></svg>',
   doc:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/></svg>',
@@ -766,12 +769,13 @@ function renderUploadReview(B){
     <p class="small muted" style="margin:0">Name on report: <b>${esc(up.meta.name||"–")}</b> · DOB <b>${esc(up.meta.dob||"–")}</b> · Sex ${esc(up.meta.sex||"–")}<br>Specimen ${esc(up.meta.specimen||"–")} · Collected ${esc(up.meta.collected||"–")} · Reported ${esc(up.meta.reported||"–")}</p>
     <div style="margin-top:10px">${flagChips(c)} <span class="chip grey">${up.markers.length} results</span></div></div>
    <div><div class="field" style="margin:0"><label>Patient record</label>
-    <select class="inp" onchange="if(this.value==='__new')newPatientModal({name:titleName(up.meta.name),dob:up.meta.dob,fromUpload:true});else{up.pid=this.value;render()}">
+    <select class="inp" onchange="if(this.value==='__new')newPatientModal({name:titleName(up.meta.name),dob:up.meta.dob,fromUpload:true});else{up.pid=this.value;up.sampleId=undefined;render()}">
      <option value="" ${!p?"selected":""} disabled>Choose patient…</option>
      ${db.patients.map(x=>`<option value="${x.id}" ${p&&p.id===x.id?"selected":""}>${esc(x.name)} · ${x.dob}</option>`).join("")}
      <option value="__new">+ Create new patient from this report</option></select></div>
     ${p?`<p class="small" style="color:var(--green);margin:6px 0 0">✓ Will be added to ${esc(p.name)}'s record</p>`:`<p class="small" style="color:#a86a05;margin:6px 0 0">No matching patient. Choose one or create a new one.</p>`}
-    <div class="field" style="margin:12px 0 0"><label>Test / package name</label><input class="inp" id="upTitle" value="${esc(up.meta.title||guessTitle(up.markers))}" onchange="up.meta.title=this.value"></div></div></div>
+    <div class="field" style="margin:12px 0 0"><label>Test / package name</label><input class="inp" id="upTitle" value="${esc(up.meta.title||guessTitle(up.markers))}" onchange="up.meta.title=this.value"></div>
+    ${p?uploadSampleField(p):""}</div></div>
   ${reviewTable(up.markers,"up")}
   <div class="row" style="margin-top:12px"><button class="btn ghost" onclick="up.markers.push({name:'',value:'',unit:'',min:null,max:null,section:'Other'});render()">+ Add a result</button></div>
   <div class="row" style="margin-top:22px;border-top:1px solid var(--line);padding-top:18px"><button class="btn ghost" onclick="up={step:1,pid:null,file:null,markers:[],meta:{}};render()">Start again</button>${up.queue&&up.queue.length?`<button class="btn ghost" onclick="skipThis()">Skip this PDF</button>`:""}
@@ -854,6 +858,8 @@ function cPatient(V){
    <div class="row"><button class="btn ghost" onclick="editPatientModal('${p.id}')">Edit details</button><button class="btn ghost" style="color:var(--red);border-color:#f3c9c6" onclick="deletePatientModal('${p.id}')">Delete patient</button>${p.user_id?"":`<button class="btn ghost" onclick="inviteModal('${p.id}')">Invite to portal</button>`}<button class="btn" onclick="up={step:1,pid:'${p.id}',file:null,markers:[],meta:{}};go('upload',{navParent:'upload'})">${ICON.up} Upload report</button></div></div>
   ${p.unchecked?`<div class="card" style="margin-bottom:18px;border-left:4px solid var(--sky)"><div class="row" style="align-items:center"><div><b>New online registration</b><div class="small muted">Filled in by the patient on ${p.registeredOnline?dt(p.registeredOnline.slice(0,10)):"the registration form"}. Please check the details above, then mark as checked.</div></div><button class="btn right" onclick="markChecked('${p.id}')">Mark as checked</button></div></div>`:""}
   <div class="card"><h3>Reports</h3>${p.reports.length?`<table class="stack-tbl"><tr><th>Test</th><th>Sample date</th><th>Status</th><th>Flags</th></tr>${p.reports.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(r=>`<tr class="click" onclick="go('review',{pid:'${p.id}',rid:'${r.id}',navParent:'patients'})"><td><b>${esc(r.title)}</b><div class="small muted">Specimen ${esc(r.ref||"–")}</div></td><td data-l="Sample date">${dt(r.date)}</td><td>${r.status==="released"?'<span class="chip green">Released to patient</span>':'<span class="chip amber">Awaiting review</span>'}</td><td>${flagChips(counts(r.markers))}</td></tr>`).join("")}</table>`:'<p class="muted">No reports yet. Upload an Inuvi PDF to add one.</p>'}</div>
+  <div class="card" style="margin-top:18px"><div class="row" style="margin-bottom:14px"><h3 style="margin:0">Samples sent to the lab</h3><button class="btn ghost right" onclick="sampleModal('${p.id}')">+ Add sample</button></div>
+   ${p.samples.length?sampleTable(p.samples.map(x=>({p,x})),false):'<p class="muted" style="margin:0">No samples logged yet.</p>'}</div>
   <div class="card" style="margin-top:18px"><h3>Documents</h3>${p.docs.length?p.docs.map(d=>`<div class="doc-row">${fileIcon(d.name)}<div><b>${esc(d.name)}</b><div class="small muted">${dt(d.date)} · ${d.size} · ${esc(d.by)}${d.kind==="lab_report"?" · Lab report":d.kind==="letter"?" · Doctor's letter":""}</div></div><div class="right row"><button class="btn ghost" onclick="openViewer('${d.file}')">Open</button>${d.kind==="other"?`<button class="btn ghost" style="color:var(--red)" onclick="removeDoc('${p.id}','${d.docId}')">Remove</button>`:""}</div></div>`).join(""):'<p class="muted">None.</p>'}
    <div style="margin-top:12px"><label class="btn ghost" style="display:inline-flex">+ Upload documents for patient<input type="file" accept=".pdf,.docx" multiple hidden onchange="addDoc('${p.id}',this)"></label>
    <span class="small muted" style="margin-left:8px">You can choose several files at once. The patient can see documents you add here.</span></div></div>`;
@@ -931,6 +937,81 @@ async function savePatient(pid){const v=readPatientForm();if(!v)return;
   await guard(async()=>{must(await sb.from("patients").update(v).eq("id",pid),"Couldn't save");await reloadPatient(pid);audit("edited_patient",{patient_id:pid});closeModal();toast("Saved.");render()})}
 
 /* =====================================================================
+   CLINIC: samples sent to the lab (tests, tracking number, lab, date, status)
+   Status moves on by itself: uploading the lab PDF = "Report received",
+   releasing it to the patient = "Results reported". Staff can also change it by hand.
+   ===================================================================== */
+const SAMPLE_STATUS={sent:["Sent","amber"],received:["Report received","teal"],reported:["Results reported","green"]};
+const SAMPLE_LABS=["Inuvi","Synlab"];
+function bySent(a,b){return (b.sent||"").localeCompare(a.sent||"")||(b.created||"").localeCompare(a.created||"")}
+function findSample(id){for(const p of db.patients){const x=p.samples.find(s=>s.id===id);if(x)return {p,x}}return {}}
+function sentAgo(x){if(x.status!=="sent"||!x.sent)return"";const n=Math.round((Date.parse(today())-Date.parse(x.sent))/864e5);return n<0?"":n===0?"today":n===1?"1 day ago":n+" days ago"}
+function sampleTable(list,withPatient){
+  return `<table class="stack-tbl"><tr>${withPatient?"<th>Patient</th>":""}<th>Tests requested</th><th>Tracking number</th><th>Lab</th><th>Date sent</th><th>Status</th><th></th></tr>
+  ${list.map(({p,x})=>`<tr class="srow" data-q="${esc([p.name,p.no,p.dob,x.tests,x.tracking,x.lab].join(" ").toLowerCase())}">
+   ${withPatient?`<td><button class="back" style="margin:0;text-align:left" onclick="go('patient',{pid:'${p.id}',navParent:'patients'})">${esc(p.name)}</button><div class="small muted">${p.no} · DOB ${p.dob}</div></td>`:""}
+   <td data-l="Tests"${withPatient?"":' style="font-weight:700"'}>${esc(x.tests)}</td><td data-l="Tracking number">${esc(x.tracking||"–")}</td><td data-l="Lab">${esc(x.lab)}</td>
+   <td data-l="Date sent" style="white-space:nowrap">${dt(x.sent)}${sentAgo(x)?` <span class="small muted">(${sentAgo(x)})</span>`:""}</td>
+   <td><select class="st-sel ${SAMPLE_STATUS[x.status][1]}" aria-label="Status" onchange="setSampleStatus('${x.id}',this.value)">${Object.entries(SAMPLE_STATUS).map(([k,v])=>`<option value="${k}"${k===x.status?" selected":""}>${v[0]}</option>`).join("")}</select></td>
+   <td><button class="btn ghost" style="padding:8px 14px" onclick="sampleModal('${p.id}','${x.id}')">Edit</button></td></tr>`).join("")}</table>`;
+}
+let sampleFilter="all", sampleSearch="";
+function filterSamples(q){sampleSearch=q.toLowerCase();document.querySelectorAll(".srow").forEach(r=>r.style.display=r.dataset.q.includes(sampleSearch)?"":"none")}
+function cSamples(V){
+  const all=[];db.patients.forEach(p=>p.samples.forEach(x=>all.push({p,x})));all.sort((a,b)=>bySent(a.x,b.x));
+  const n=k=>all.filter(o=>o.x.status===k).length, list=sampleFilter==="all"?all:all.filter(o=>o.x.status===sampleFilter);
+  V.innerHTML=`<div class="top"><div><h1>Samples</h1><p class="sub">Every sample sent to the lab, newest first. Only staff can see this.</p></div><button class="btn" onclick="sampleModal()">+ Add sample</button></div>
+  <div class="card"><div class="filters" style="margin-bottom:14px">${[["all","All",all.length],...Object.entries(SAMPLE_STATUS).map(([k,v])=>[k,v[0],n(k)])].map(f=>`<button class="${sampleFilter===f[0]?"on":""}" onclick="sampleFilter='${f[0]}';render()">${f[1]} (${f[2]})</button>`).join("")}</div>
+  <input class="inp" placeholder="Search by patient, test, tracking number or lab…" style="margin-bottom:14px" value="${esc(sampleSearch)}" oninput="filterSamples(this.value)">
+  ${list.length?sampleTable(list,true):`<p class="muted">${all.length?"No samples with this status.":"No samples logged yet."}</p>`}</div>`;
+  if(sampleSearch) filterSamples(sampleSearch);
+}
+function sampleModal(pid,sid){
+  const x=sid?findSample(sid).x:null, lab=x?x.lab:SAMPLE_LABS[0], known=SAMPLE_LABS.includes(lab), p=db.patients.find(q=>q.id===pid);
+  modal(`<h3>${x?"Edit sample":"Add sample"}</h3><form onsubmit="event.preventDefault();saveSample('${sid||""}')">
+   <div class="field"><label for="smPid">Patient</label>${p?`<input type="hidden" id="smPid" value="${p.id}"><div><b>${esc(p.name)}</b> <span class="small muted">${p.no} · DOB ${p.dob}</span></div>`:`<select class="inp" id="smPid" required><option value="">Choose patient…</option>${db.patients.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(q=>`<option value="${q.id}">${esc(q.name)} · ${q.dob}</option>`).join("")}</select>`}</div>
+   <div class="field"><label for="smTests">Tests requested</label><input class="inp" id="smTests" required value="${esc(x?x.tests:"")}" placeholder="e.g. Thyroid + thyroid antibodies"></div>
+   <div class="field"><label for="smTrack">Tracking number</label><input class="inp" id="smTrack" value="${esc(x?x.tracking:"")}" placeholder="e.g. MZ123456789GB" autocapitalize="characters" autocomplete="off"></div>
+   <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px"><div class="field"><label for="smLab">Lab</label><select class="inp" id="smLab" onchange="$('smOtherWrap').classList.toggle('hidden',this.value!=='__other')">${SAMPLE_LABS.map(l=>`<option${l===lab?" selected":""}>${l}</option>`).join("")}<option value="__other"${known?"":" selected"}>Other…</option></select></div>
+    <div class="field"><label for="smSent">Date sent</label><input class="inp" id="smSent" type="date" value="${x?x.sent||"":today()}"></div></div>
+   <div class="field${known?" hidden":""}" id="smOtherWrap"><label for="smOther">Lab name</label><input class="inp" id="smOther" value="${known?"":esc(lab)}"></div>
+   <div class="field"><label for="smStatus">Status</label><select class="inp" id="smStatus">${Object.entries(SAMPLE_STATUS).map(([k,v])=>`<option value="${k}"${x&&x.status===k?" selected":""}>${v[0]}</option>`).join("")}</select></div>
+   <div class="row"><button type="button" class="btn ghost" onclick="closeModal()">Cancel</button>${x?`<button type="button" class="btn ghost" style="color:var(--red);border-color:#f3c9c6" onclick="deleteSample('${sid}')">Delete</button>`:""}<button class="btn right">${x?"Save":"Add sample"}</button></div></form>`);
+}
+async function saveSample(sid){
+  const pid=$("smPid").value, tests=$("smTests").value.trim(), lab=$("smLab").value==="__other"?$("smOther").value.trim():$("smLab").value;
+  if(!pid) return toast("Please choose a patient."); if(!tests) return toast("Please enter the tests requested."); if(!lab) return toast("Please enter the lab's name.");
+  const v={tests,lab,tracking_no:$("smTrack").value.toUpperCase().replace(/\s+/g,"")||null,sent_on:$("smSent").value||null,status:$("smStatus").value};
+  await guard(async()=>{
+    if(sid) must(await sb.from("lab_samples").update(v).eq("id",sid),"Couldn't save sample");
+    else must(await sb.from("lab_samples").insert({patient_id:pid,...v}),"Couldn't add sample");
+    audit(sid?"edited_sample":"added_sample",{patient_id:pid,details:{tracking:v.tracking_no,lab,status:v.status}});
+    await reloadPatient(pid); closeModal(); toast(sid?"Saved.":"Sample added."); render();
+  });
+}
+async function setSampleStatus(sid,status){
+  const {p}=findSample(sid); if(!p) return;
+  await guard(async()=>{
+    must(await sb.from("lab_samples").update({status}).eq("id",sid),"Couldn't change status");
+    audit("changed_sample_status",{patient_id:p.id,details:{status}});
+    await reloadPatient(p.id); toast("Status changed to "+SAMPLE_STATUS[status][0]+".");
+  });
+  render();
+}
+async function deleteSample(sid){
+  const {p,x}=findSample(sid); if(!p) return;
+  if(!await confirmBox(`Delete this sample record for ${p.name} (${x.tests})? Any report already uploaded is kept.`)) return;
+  await guard(async()=>{must(await sb.from("lab_samples").delete().eq("id",sid),"Couldn't delete sample");audit("deleted_sample",{patient_id:p.id,details:{tests:x.tests,tracking:x.tracking||null}});await reloadPatient(p.id);toast("Sample deleted.");render()},"Deleting…");
+}
+/* upload screen: which logged sample does this PDF belong to? Picked automatically when only one is waiting. */
+function sampleSync({error}){if(error){console.error("sample status",error);setTimeout(()=>toast("The sample's status couldn't be updated – please change it on the Samples page."),3400)}}   // never blocks saving or releasing a report
+function waitingSamples(p){return p.samples.filter(x=>x.status==="sent"&&!x.reportId)}
+function uploadSample(p){const w=waitingSamples(p);return up.sampleId===undefined?(w.length===1?w[0]:null):w.find(x=>x.id===up.sampleId)||null}
+function uploadSampleField(p){const w=waitingSamples(p), sel=uploadSample(p); if(!w.length) return "";
+  return `<div class="field" style="margin:12px 0 0"><label>Which sample is this report for?</label><select class="inp" onchange="up.sampleId=this.value;render()"><option value="">${w.length>1&&up.sampleId===undefined?"Choose sample…":"None of these"}</option>${w.map(x=>`<option value="${x.id}"${sel&&sel.id===x.id?" selected":""}>${esc(x.tests)} · sent ${dt(x.sent)}</option>`).join("")}</select>
+   <p class="small muted" style="margin:6px 0 0">${sel?"It will be marked as Report received.":"Choose one to mark it as Report received."}</p></div>`}
+
+/* =====================================================================
    CLINIC: save an uploaded Inuvi report
    ===================================================================== */
 function skipThis(){ if(!nextInQueue()){up={step:1,pid:null,file:null,markers:[],meta:{}};render()} }
@@ -942,6 +1023,8 @@ async function saveUpload(){
     const rep=must(await sb.from("reports").insert({patient_id:p.id,title,specimen_no:up.meta.specimen||null,collected_on:isoFromUk(up.meta.collected),reported_on:isoFromUk(up.meta.reported),status:"awaiting"}).select().single(),"Couldn't save report");
     await saveResults(rep.id,valid);
     if(up.buf) await uploadFile(p.id,rep.id,{name:up.file.name,size:up.file.size,type:"application/pdf"},up.buf,"lab_report",rep.id,true);
+    const smp=uploadSample(p);
+    if(smp) sampleSync(await sb.from("lab_samples").update({status:"received",report_id:rep.id}).eq("id",smp.id));
     audit("uploaded_report",{patient_id:p.id,report_id:rep.id,details:{specimen:up.meta.specimen,results:valid.length}});
     await reloadPatient(p.id);
     const batch=up.total>1, total=up.total;
@@ -1045,6 +1128,7 @@ function deletePatientModal(pid){
      <ul class="small" style="margin:0;padding-left:18px">
        <li>${p.reports.length} report${p.reports.length===1?"":"s"} and all their results${rel?` (${rel} already released to the patient)`:""}</li>
        <li>${nDocs} document${nDocs===1?"":"s"} – lab PDFs and doctor's letters</li>
+       ${p.samples.length?`<li>${p.samples.length} sample tracking record${p.samples.length===1?"":"s"}</li>`:""}
        ${p.user_id?`<li>The patient will no longer see any results in their portal (their login stays, but will be empty)</li>`:""}
      </ul>
      <p class="small" style="margin:8px 0 0">Their online bookings are kept, but won't be linked to a patient record. <b>This can't be undone.</b></p>
@@ -1074,6 +1158,8 @@ async function deleteReport(pid,rid){
     if(docs.length) await sb.storage.from(BUCKET).remove(docs.map(d=>d.storage_path));
     if(docs.length) must(await sb.from("documents").delete().eq("report_id",rid),"Deleting report");
     must(await sb.from("reports").delete().eq("id",rid),"Deleting report");
+    const back=p.samples.filter(x=>x.reportId===rid).map(x=>x.id);   // its sample goes back to "Sent"
+    if(back.length) sampleSync(await sb.from("lab_samples").update({status:"sent",report_id:null}).in("id",back));
     audit("deleted_report",{patient_id:pid,report_id:rid,details:{title:r.title,specimen:r.ref||null,was_released:rel}});
     await reloadPatient(pid); toast("Report deleted."); go("clinic-home");
   },"Deleting…");
@@ -1091,6 +1177,7 @@ async function saveReview(releaseIt){
     const upd={note:note||null,doctor_name:doctor};
     if(releaseIt&&r.status!=="released"){upd.status="released";upd.released_at=new Date().toISOString();upd.released_by=(await sb.auth.getUser()).data.user.id}
     must(await sb.from("reports").update(upd).eq("id",r.id),"Couldn't save report");
+    if(releaseIt) sampleSync(await sb.from("lab_samples").update({status:"reported"}).eq("report_id",r.id));
     audit(releaseIt?"released_report":"saved_review",{patient_id:p.id,report_id:r.id});
     delete ctx.draft; const fresh=await reloadPatient(p.id);
     if(releaseIt){
