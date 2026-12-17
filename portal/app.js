@@ -797,11 +797,11 @@ function reviewTable(markers,src){
 }
 function listFor(src){if(src==="up")return up.markers;const p=db.patients.find(x=>x.id===ctx.pid);return p.reports.find(r=>r.id===ctx.rid).markers}
 function editM(src,i,k,v){const m=listFor(src)[i];
-  if(src!=="up"){const n=document.getElementById("docNote");if(n)ctx.draft=n.value}
+  if(src!=="up"){keepDraft()}
   if(k==="name")m.name=v; else if(k==="value"){v=String(v).trim();if(v===""){m.value=null;delete m.text}else if(/^-?\d+(\.\d+)?$/.test(v)){m.value=parseFloat(v);delete m.text;delete m.qual}else{m.value=null;m.text=v}}
   else if(k==="qual"){if(v)m.qual=v;else delete m.qual} else m[k]=v===""?null:parseFloat(v);
   m.flag="";render();}
-function delM(src,i){if(src!=="up"){const n=document.getElementById("docNote");if(n)ctx.draft=n.value}listFor(src).splice(i,1);render()}/* =====================================================================
+function delM(src,i){if(src!=="up"){keepDraft()}listFor(src).splice(i,1);render()}/* =====================================================================
    PATIENT: profile + view logging
    ===================================================================== */
 const viewed=new Set();
@@ -1039,12 +1039,14 @@ async function saveUpload(){
 /* =====================================================================
    CLINIC: doctor review, letter and release
    ===================================================================== */
+// doctors who can review and release results (they all use the shared Manager login)
+const REVIEW_DOCTORS=["Dr Omar Ali","Dr Zohaib Asghar"];
 function doctorOptions(r){
-  const docs=staffList.filter(s=>s.role==="doctor").map(s=>s.full_name);
+  const docs=[...new Set([...REVIEW_DOCTORS,...staffList.filter(s=>s.role==="doctor").map(s=>s.full_name)])];
   if(me.role==="doctor"&&!docs.includes(me.name))docs.unshift(me.name);
   if(r.doctor&&!docs.includes(r.doctor))docs.unshift(r.doctor);
-  const sel=r.doctor||(me.role==="doctor"?me.name:docs[0]);
-  return docs.map(n=>`<option ${n===sel?"selected":""}>${esc(n)}</option>`).join("")||`<option>${esc(me.name)}</option>`;
+  const sel=ctx.draftDoctor??(r.doctor||(me.role==="doctor"?me.name:""));   // no default: the doctor who reviewed it must be picked
+  return `<option value="" ${sel?"":"selected"}>Choose doctor…</option>`+docs.map(n=>`<option ${n===sel?"selected":""}>${esc(n)}</option>`).join("");
 }
 function cReview(V){
   const p=db.patients.find(x=>x.id===ctx.pid), r=p&&p.reports.find(x=>x.id===ctx.rid); if(!r) return go("clinic-home");
@@ -1076,7 +1078,7 @@ function cReview(V){
   wireLetterDrop();
 }
 function curReport(){const p=db.patients.find(x=>x.id===ctx.pid);return {p,r:p.reports.find(x=>x.id===ctx.rid)}}
-function keepDraft(){const n=$("docNote");if(n)ctx.draft=n.value}
+function keepDraft(){const n=$("docNote"),d=$("docName");if(n)ctx.draft=n.value;if(d)ctx.draftDoctor=d.value}
 async function attachLetter(files){
   files=(Array.isArray(files)?files:[files]).filter(Boolean); if(!files.length)return;
   if(files.some(f=>fileKind(f.name)==="doc")) toast("Old .doc files can't be opened by patients. Save them as .docx (Word: File › Save As › Word Document) or PDF.");
@@ -1168,18 +1170,19 @@ async function saveReview(releaseIt){
   const {p,r}=curReport();
   const note=$("docNote").value.trim(), doctor=$("docName").value;
   if(releaseIt){
+    if(!doctor) return toast("Please choose the doctor who reviewed these results.");
     if(!note&&!r.letter) return toast("Please attach a letter or write a short message first.");
     if(/\[Add your advice/.test(note)) return toast("Please replace the [Add your advice…] placeholder first.");
     if(!r.markers.length) return toast("This report has no results.");
   }
   await guard(async()=>{
     await saveResults(r.id,r.markers);
-    const upd={note:note||null,doctor_name:doctor};
+    const upd={note:note||null,doctor_name:doctor||null};
     if(releaseIt&&r.status!=="released"){upd.status="released";upd.released_at=new Date().toISOString();upd.released_by=(await sb.auth.getUser()).data.user.id}
     must(await sb.from("reports").update(upd).eq("id",r.id),"Couldn't save report");
     if(releaseIt) sampleSync(await sb.from("lab_samples").update({status:"reported"}).eq("report_id",r.id));
-    audit(releaseIt?"released_report":"saved_review",{patient_id:p.id,report_id:r.id});
-    delete ctx.draft; const fresh=await reloadPatient(p.id);
+    audit(releaseIt?"released_report":"saved_review",{patient_id:p.id,report_id:r.id,details:{doctor:doctor||null}});
+    delete ctx.draft; delete ctx.draftDoctor; const fresh=await reloadPatient(p.id);
     if(releaseIt){
       modal(`<h3>Report released ✓</h3><p>${esc(p.name)} can now see this report${fresh.reports.find(x=>x.id===r.id)?.letters?.length?" and your letter"+(fresh.reports.find(x=>x.id===r.id).letters.length>1?"s":""):""} when they sign in to the portal.</p>
        ${p.email?`<p class="small">We're emailing <b>${esc(p.email)}</b> now to say their results are ready, with your letter attached${p.user_id?"":", plus a link to set up their portal login"}. Tomorrow they'll get a short email asking for a Google review (no more than once a year).</p>`:`<p class="small" style="color:#a86a05">There's no email address on ${esc(p.name)}'s record, so no results email was sent. Please let them know their results are ready.</p>`}
