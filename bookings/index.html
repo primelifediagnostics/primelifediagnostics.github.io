@@ -193,6 +193,10 @@
   .nb-sum{border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-weight:800;color:var(--navy)}
   .nb-hit{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin-top:6px;cursor:pointer}
   .nb-hit:hover{border-color:var(--blue)}
+  .nb-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .nb-chip{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;font-size:13.5px;font-weight:600;color:var(--navy);cursor:pointer}
+  .nb-chip:hover{border-color:var(--blue)} .nb-chip[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .nb-tnote{margin:8px 0 0;font-size:13.5px;color:var(--muted)} .nb-tnote.warn{background:#fff4e5;border:1px solid #f5d38a;border-radius:8px;padding:8px 10px;color:#7a4b00}
   .p-staff{background:#fef3e2;color:#9a5b00}
   @media (max-width:700px){ .nb-mrow{grid-template-columns:1fr auto 90px auto} .nb-mrow input{font-size:16px} }
   @media print{ .bar,.tools,.stats,.demo{display:none} body{background:#fff} }
@@ -312,6 +316,8 @@ const api={
     const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(d.error||"Couldn't reach Square"); return d; },
   async updateBooking(id,patch){ if(DEMO){const a=demo.get();const i=a.findIndex(b=>b.id===id);Object.assign(a[i],patch);demo.set(a);return}
     const {error}=await sb.from("bookings").update(patch).eq("id",id); if(error) throw error; },
+  async editBooking(id,p){ if(DEMO) return demoEdit(id,p);
+    const {data,error}=await sb.rpc("update_booking_staff",{p_id:id,p}); if(error) throw new Error(error.message); return data; },
   async services(){ if(DEMO) return demo.cfg.services;
     const {data,error}=await sb.from("services").select("*").order("sort_order"); if(error) throw error; return data; },
   async saveService(s,isNew){ if(DEMO){const a=demo.cfg.services;const i=a.findIndex(x=>x.id===s.id);i<0?a.push(s):Object.assign(a[i],s);return}
@@ -381,7 +387,7 @@ const views={
         <td class="hide-m">${(b.services||[]).map(s=>esc(s.name)+(s.misc?` <span class="pill p-staff">misc</span>`:"")).join("<br>")}${b.source==="staff"?`<div class="muted">Booked by staff</div>`:""}</td>
         <td><span class="pill p-${b.mode}">${b.mode==="home"?"Home":"Clinic"}</span>${b.offer==="festive_free_home"?`<div style="color:#b91c1c;font-weight:700;font-size:12px">🎄 Free home visit</div>`:""}${b.mode==="home"?`<div class="muted">${esc(b.postcode||"")}</div>`:""}</td>
         <td><span class="pill p-${b.status}">${SL[b.status]}</span></td>
-        <td class="hide-m">${money(b.total)}<div><span class="pill p-${b.paid?"paid":"unpaid"}">${b.paid?(b.payment_method==="online"?"Paid online":"Paid"):(b.payment_method==="online"?"Online – not paid":b.mode==="home"?"Pay at visit":"Pay at clinic")}</span></div></td>
+        <td class="hide-m">${money(b.total)}<div><span class="pill p-${b.paid?"paid":"unpaid"}">${b.paid?(b.payment_method==="online"?"Paid online":"Paid"):(b.payment_method==="online"?"Online – not paid":b.mode==="home"?"Pay at visit":"Pay at clinic")}</span></div>${balance(b)?`<div style="color:var(--warn);font-weight:700;font-size:12.5px">${balanceText(b)}</div>`:""}</td>
         <td class="hide-m muted">${esc(b.phone)}</td></tr>`);
     });
     return `<h1>Bookings</h1>
@@ -466,12 +472,17 @@ const views={
   }
 };
 
+// paid bookings whose tests were changed afterwards: >0 still to collect, <0 to refund
+const balance=b=>b.paid&&b.amount_paid!=null?Math.round((Number(b.total)-Number(b.amount_paid))*100)/100:0;
+const balanceText=b=>{const x=balance(b);return x>0?`${money(x)} still to pay`:x<0?`${money(-x)} to refund`:""};
+
 function drawer(b){
   if(!b) return "";
   const addr=[b.address_line1,b.address_line2,b.town,b.postcode].filter(Boolean).map(esc).join(", ");
   return `<div class="modal" data-act="close-bg"><div class="drawer" role="dialog" aria-label="Booking ${esc(b.ref)}">
     <button class="x" data-act="close" aria-label="Close">×</button>
     <h2>${esc(b.first_name)} ${esc(b.last_name)}</h2><div class="muted">${b.source==="staff"?`<span class="pill p-staff">Booked by staff</span> `:""}${esc(b.ref)} · booked ${new Date(b.created_at).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})}</div>
+    ${b.status==="cancelled"?"":`<div class="row-actions"><button class="btn" data-edit-bk="${esc(b.id)}">✎ Edit booking</button></div>`}
     <dl class="kv">
       <dt>When</dt><dd>${b.appt_date?niceDate(b.appt_date)+(b.appt_time?" at "+ampm(b.appt_time.slice(0,5)):""):(b.offer==="festive_free_home"?"To be arranged – we call the patient":"To be arranged by the home collection service")}</dd>
       <dt>Type</dt><dd>${b.mode==="home"?(b.offer==="festive_free_home"?"Home visit – <b style=\"color:#b91c1c\">FREE festive offer (South Yorkshire)</b>":"Home collection"):"In clinic"}</dd>
@@ -482,7 +493,7 @@ function drawer(b){
       ${addr?`<dt>Address</dt><dd>${addr}<br><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([b.address_line1,b.town,b.postcode].filter(Boolean).join(", "))}" target="_blank" rel="noopener">Open in Maps</a></dd>`:""}
       ${b.referral_code?`<dt>Referral code</dt><dd><b>${esc(b.referral_code)}</b></dd>`:""}
       <dt>Tests</dt><dd>${(b.services||[]).map(s=>`${esc(s.name)}${s.misc?` <span class="pill p-staff">misc</span>`:""} <span class="muted">${money(s.price)}</span>`).join("<br>")}</dd>
-      <dt>Price</dt><dd>${(Number(b.discount)||Number(b.home_fee))?`${money(b.subtotal)}${Number(b.discount)?` − ${money(b.discount)} (promo ${esc(b.discount_code)})`:""}${Number(b.home_fee)?` + ${money(b.home_fee)} home collection`:""} = `:""}<b>${money(b.total)}</b> </dd>
+      <dt>Price</dt><dd>${(Number(b.discount)||Number(b.home_fee))?`${money(b.subtotal)}${Number(b.discount)?` − ${money(b.discount)} (promo ${esc(b.discount_code)})`:""}${Number(b.home_fee)?` + ${money(b.home_fee)} home collection`:""} = `:""}<b>${money(b.total)}</b>${balance(b)?`<br><b style="color:var(--warn)">${balanceText(b)}</b> <span class="muted">(paid ${money(b.amount_paid)} before the change${balance(b)<0?" – refund in Square or at the clinic":""})</span> <button class="btn sec sm" data-settle="${esc(b.id)}">${balance(b)>0?"Balance paid":"Refund done"}</button>`:""}</dd>
       <dt>Date of birth</dt><dd>${b.dob?b.dob.split("-").reverse().join("/"):""} (${age(b.dob)}) ${b.sex?"· "+(b.sex==="male"?"Male":"Female"):""}</dd>
       <dt>Email</dt><dd><a href="mailto:${esc(b.email)}">${esc(b.email)}</a></dd>
       <dt>Phone</dt><dd><a href="tel:${esc(String(b.phone).replace(/\s/g,""))}">${esc(b.phone)}</a></dd>
@@ -493,18 +504,19 @@ function drawer(b){
     <form class="form" id="bk" onsubmit="return false">
       <label>Status<select name="status">${STATUSES.map(s=>`<option value="${s}" ${b.status===s?"selected":""}>${SL[s]}</option>`).join("")}</select></label>
       <label>Payment<select name="paid"><option value="false" ${!b.paid?"selected":""}>Not paid yet</option><option value="true" ${b.paid?"selected":""}>Paid</option></select></label>
-      <label>Date${b.mode==="home"?" (optional – once arranged)":""}<input type="date" name="appt_date" value="${b.appt_date||""}"></label>
-      <label>Time${b.mode==="home"?" (optional)":""}<input type="time" name="appt_time" value="${b.appt_time?b.appt_time.slice(0,5):""}" step="300"></label>
+      ${b.mode==="home"?`<label>Date (optional – once arranged)<input type="date" name="appt_date" value="${b.appt_date||""}"></label>
+      <label>Time (optional)<input type="time" name="appt_time" value="${b.appt_time?b.appt_time.slice(0,5):""}"></label>`:""}
       <label class="full">Staff notes (not shown to patient)<textarea name="staff_notes">${esc(b.staff_notes||"")}</textarea></label>
     </form>
-    <p class="muted">${b.mode==="home"?"Home collections: the collection service arranges the date with the patient. You can record it here for reference – no email is sent. Cancelling emails the patient (refunds are done in Square).":"Changing the date/time here doesn't check availability – it's for changes agreed with the patient, who is emailed automatically. Cancelling also emails the patient (refund online payments in Square)."}</p>
-    <div class="row-actions"><button class="btn" data-save-bk="${esc(b.id)}">Save changes</button>${b.status==="requested"?`<button class="btn sec" data-confirm-bk="${esc(b.id)}">Mark as arranged</button>`:""}<button class="btn sec" data-act="close">Close</button></div>
+    <p class="muted">${b.mode==="home"?"Home collections: the collection service arranges the date with the patient. You can record it here for reference – no email is sent. Cancelling emails the patient (refunds are done in Square).":"To change the date, time, tests or patient details, use Edit booking above. Cancelling emails the patient (refund online payments in Square)."}</p>
+    <div class="row-actions"><button class="btn" data-save-bk="${esc(b.id)}">Save status & notes</button>${b.status==="requested"?`<button class="btn sec" data-confirm-bk="${esc(b.id)}">Mark as arranged</button>`:""}<button class="btn sec" data-act="close">Close</button></div>
   </div></div>`;
 }
 
 /* ===================== staff booking (phone / email bookings, incl. miscellaneous tests) ===================== */
 // Only signed-in staff can use this: the database function create_booking_staff checks the staff login itself.
-const NB={open:false,svc:new Set(),misc:[],patients:null,found:[]};
+// The same form edits an existing booking (NB.edit) through update_booking_staff.
+const NB={open:false,edit:null,svc:new Set(),misc:[],patients:null,found:[]};
 const SITE_URL="https://www.primelifediagnostics.co.uk";
 // free festive home visit (South Yorkshire) – same rules as the public booking page
 const nbFestiveOn=()=>{const st=S.settings||{}; return !!(st.festive_home_free && (!st.festive_home_until || londonToday()<=st.festive_home_until));};
@@ -543,20 +555,28 @@ function nbSlots(date){
     out.push({t:hhmm,full:taken>=cap,past:date===today&&t<=nowMin}); }
   return out;
 }
-async function openNewBooking(){
+// price shown for a price-list test: tests already on the booking keep the price they were booked at
+const nbOrig=id=>(NB.edit?.services||[]).find(x=>!x.misc&&x.id===id);
+const nbList=()=>[...S.services,...(NB.edit?.services||[]).filter(x=>!x.misc&&!S.services.some(s=>s.id===x.id)).map(x=>({...x,category:"",sort_order:999,active:false}))];
+const nbPrice=s=>Number((nbOrig(s.id)||s).price);
+const nbPct=()=>{const b=NB.edit; return b&&Number(b.subtotal)>0?Math.round(Number(b.discount)/Number(b.subtotal)*1000)/10:0};
+async function openNewBooking(ed=null){
   try{ if(!S.services.length) S.services=(await api.services()).map(s=>({...s,price:Number(s.price)}));
     if(!S.settings){ const r=await api.settings(); S.settings=r.settings; S.hours=r.hours; }
     if(!S.blocked.length) S.blocked=await api.blocked();
   }catch(e){ toast(e.message||"Couldn't load tests and opening hours",true); return; }
-  NB.svc=new Set(); NB.misc=[]; NB.open=true;
-  const fee=Number(S.settings.home_visit_fee||0);
-  const svcRows=S.services.slice().sort((a,b)=>(a.category||"").localeCompare(b.category||"")||a.sort_order-b.sort_order).map(s=>`<label class="nb-svc" data-name="${esc((s.name+" "+(s.category||"")).toLowerCase())}"><input type="checkbox" data-nb-svc="${esc(s.id)}"> <span>${esc(s.name)}${s.active?"":` <span class="muted">(hidden online)</span>`}</span><b>${money(s.price)}</b></label>`).join("");
-  document.body.insertAdjacentHTML("beforeend",`<div class="modal nb-modal" data-nb="bg"><div class="drawer nb" role="dialog" aria-label="New booking">
+  NB.edit=ed; NB.open=true;
+  NB.svc=new Set((ed?.services||[]).filter(x=>!x.misc).map(x=>x.id)); NB.misc=(ed?.services||[]).filter(x=>x.misc).map(x=>({name:x.name,price:x.price}));
+  const past=ed&&(["completed","no_show"].includes(ed.status)||(ed.appt_date&&ed.appt_date<londonToday()));
+  const fee=Number(ed?ed.home_fee:S.settings.home_visit_fee||0);
+  const svcRows=nbList().sort((a,b)=>NB.svc.has(b.id)-NB.svc.has(a.id)||(a.category||"").localeCompare(b.category||"")||a.sort_order-b.sort_order).map(s=>`<label class="nb-svc" data-name="${esc((s.name+" "+(s.category||"")).toLowerCase())}"><input type="checkbox" data-nb-svc="${esc(s.id)}" ${NB.svc.has(s.id)?"checked":""}> <span>${esc(s.name)}${s.active?"":` <span class="muted">(hidden online)</span>`}</span><b>${money(nbPrice(s))}</b></label>`).join("");
+  document.body.insertAdjacentHTML("beforeend",`<div class="modal nb-modal" data-nb="bg"><div class="drawer nb" role="dialog" aria-label="${ed?"Edit booking":"New booking"}">
     <button class="x" data-nb="close" aria-label="Close">×</button>
-    <h2>New booking</h2><div class="muted">For patients booking by phone or email. They get the same confirmation emails as an online booking.</div>
+    <h2>${ed?"Edit booking":"New booking"}</h2><div class="muted">${ed?`${esc(ed.ref)} · ${esc(ed.first_name)} ${esc(ed.last_name)} · ${ed.mode==="home"?"Home visit":"In clinic"}`:"For patients booking by phone or email. They get the same confirmation emails as an online booking."}</div>
     <form id="nbf" onsubmit="return false" autocomplete="off">
+    <div style="display:flex;flex-direction:column"><section ${ed?'style="order:3"':""}>
     <h3 class="nb-h">Patient</h3>
-    <div class="nb-find"><input id="nb-find" class="s" type="search" placeholder="Find an existing patient – name, email or phone…" style="width:100%"><div id="nb-found"></div></div>
+    <div class="nb-find" ${ed?"hidden":""}><input id="nb-find" class="s" type="search" placeholder="Find an existing patient – name, email or phone…" style="width:100%"><div id="nb-found"></div></div>
     <div class="form">
       <label>First name<input name="first_name"></label><label>Last name<input name="last_name"></label>
       <label>Date of birth<input name="dob" type="date"></label><label>Sex<select name="sex"><option value="">–</option><option value="male">Male</option><option value="female">Female</option></select></label>
@@ -564,56 +584,70 @@ async function openNewBooking(){
       <label class="full">Address line 1<input name="address_line1"></label><label class="full">Address line 2 (optional)<input name="address_line2"></label>
       <label>Town<input name="town"></label><label>Postcode<input name="postcode"></label>
     </div>
-    <h3 class="nb-h">Appointment</h3>
-    <div class="seg nb-seg" role="group"><button type="button" data-nb-mode="clinic" aria-pressed="true">In clinic</button><button type="button" data-nb-mode="home" aria-pressed="false">Home collection</button>${nbFestiveOn()?`<button type="button" data-nb-mode="festive" aria-pressed="false">🎄 Free home visit</button>`:""}</div>
+    </section><section style="order:1"><h3 class="nb-h">Appointment</h3>
+    <div class="seg nb-seg" role="group" ${ed?"hidden":""}><button type="button" data-nb-mode="clinic" aria-pressed="true">In clinic</button><button type="button" data-nb-mode="home" aria-pressed="false">Home collection</button>${nbFestiveOn()?`<button type="button" data-nb-mode="festive" aria-pressed="false">🎄 Free home visit</button>`:""}</div>
     <div class="form" id="nb-when" style="margin-top:10px">
-      <label>Date<input name="appt_date" type="date" min="${londonToday()}"></label>
-      <label>Time<select name="appt_time"><option value="">Choose a date first</option></select></label>
+      <label>Date<input name="appt_date" type="date" ${ed?"":`min="${londonToday()}"`}></label>
+      <label>Time – any time<input name="appt_time" type="time"></label>
+      <div class="full" style="grid-column:1/-1;margin-top:-6px" id="nb-times"></div>
     </div>
     <p class="muted" id="nb-home-note" hidden>The home collection service arranges the date with the patient once it's paid. The patient pays online through the link in their email.</p>
     <p class="muted" id="nb-festive-note" hidden>🎄 <b>Free festive home visit</b> – no home visit fee. Meant for South Yorkshire postcodes (S and DN1–DN12), but staff can make exceptions. We call the patient to arrange the date. The address entered above is where we'll visit.</p>
     <p id="nb-sy-warn" hidden style="background:#fff4e5;border:1px solid #f5d38a;border-radius:8px;padding:8px 10px;font-size:13px;margin:8px 0 0">⚠️ This postcode is outside South Yorkshire. You can still book the free home visit as an exception – it will be noted on the booking.</p>
-    <h3 class="nb-h">Tests</h3>
+    </section><section style="order:2"><h3 class="nb-h">Tests</h3>
     <input id="nb-svc-q" class="s" type="search" placeholder="Search the price list…" style="width:100%;margin-bottom:8px">
     <div class="nb-svcs">${svcRows}</div>
     <div class="nb-misc"><div id="nb-misc-rows"></div><button type="button" class="btn sec sm" data-nb="add-misc">+ Add miscellaneous test</button>
       <div class="muted" style="margin-top:6px">For a test that isn't on the price list. It's only added to this booking and never shown on the website.</div></div>
     <div class="form" style="margin-top:12px">
       <label id="nb-fee-l" hidden>Home visit fee (£)<input name="home_fee" type="number" min="0" step="0.01" value="${fee}"></label>
-      <label>Promo code (optional)<input name="discount_code" style="text-transform:uppercase"></label>
-      <label>Referral code (optional)<input name="referral_code" style="text-transform:uppercase"></label>
+      <label ${ed?"hidden":""}>Promo code (optional)<input name="discount_code" style="text-transform:uppercase"></label>
+      <label ${ed?"hidden":""}>Referral code (optional)<input name="referral_code" style="text-transform:uppercase"></label>
     </div>
-    <h3 class="nb-h">Payment</h3>
-    <div class="nb-pay">
+    </section></div>
+    <h3 class="nb-h">${ed?"Price":"Payment"}</h3>
+    <div class="nb-pay" ${ed?"hidden":""}>
       <label class="nb-opt" id="nb-pay-clinic"><input type="radio" name="payment_method" value="clinic"> <span id="nb-pay-clinic-t"><b>Pay in clinic</b><br><span class="muted">The patient pays on the day.</span></span></label>
       <label class="nb-opt"><input type="radio" name="payment_method" value="online"> <span><b>Email a payment link</b><br><span class="muted">A secure Square "Pay online now" button goes in their confirmation email.</span></span></label>
     </div>
     <div class="nb-total" id="nb-total"></div>
     <div class="form" style="margin-top:12px">
       <label class="full">Staff notes (not shown to the patient)<textarea name="staff_notes" placeholder="e.g. Requested by phone – GP asked for active B12"></textarea></label>
-      <label class="full chk"><input type="checkbox" name="consent_terms"> The patient has agreed to our terms and privacy policy (by phone or email)</label>
+      ${ed?`<label class="full chk"><input type="checkbox" name="notify" ${past?"":"checked"}> Email the patient the updated booking</label>`:""}
+      <label class="full chk" ${ed?"hidden":""}><input type="checkbox" name="consent_terms"> The patient has agreed to our terms and privacy policy (by phone or email)</label>
     </div>
     <p class="err" id="nb-err" role="alert"></p>
-    <div class="row-actions"><button type="button" class="btn" data-nb="save">Book and email the patient</button><button type="button" class="btn sec" data-nb="close">Cancel</button>
-      <a class="muted right" style="align-self:center" href="${esc(CONFIG.BOOKING_PAGE)}" target="_blank" rel="noopener">Open the public booking page ↗</a></div>
+    <div class="row-actions"><button type="button" class="btn" data-nb="save">${ed?"Save changes":"Book and email the patient"}</button><button type="button" class="btn sec" data-nb="close">Cancel</button>
+      <a class="muted right" style="align-self:center" ${ed?"hidden":""} href="${esc(CONFIG.BOOKING_PAGE)}" target="_blank" rel="noopener">Open the public booking page ↗</a></div>
     </form></div></div>`);
-  nbMode("clinic"); nbTotal();
+  if(ed){ ["first_name","last_name","dob","sex","email","phone","address_line1","address_line2","town","postcode","staff_notes"].forEach(k=>{ nbF(k).value=ed[k]||""; });
+    nbF("appt_date").value=ed.appt_date||""; nbF("appt_time").value=(ed.appt_time||"").slice(0,5); nbMiscRows(); }
+  nbMode(ed?(ed.mode!=="home"?"clinic":ed.offer==="festive_free_home"?"festive":"home"):"clinic"); nbTimes();
 }
 function nbF(n){ return document.querySelector(`#nbf [name="${n}"]`); }
 function nbMode(m){
+  setTimeout(nbTimes);
   document.querySelectorAll("[data-nb-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.nbMode===m)));
-  $("#nbf").dataset.mode=m; $("#nb-when").hidden=m!=="clinic"; $("#nb-home-note").hidden=m!=="home"; $("#nb-festive-note").hidden=m!=="festive"; $("#nb-fee-l").hidden=m!=="home";
+  $("#nbf").dataset.mode=m; $("#nb-when").hidden=m!=="clinic"&&!NB.edit; $("#nb-home-note").hidden=m!=="home"||!!NB.edit; $("#nb-festive-note").hidden=m!=="festive"||!!NB.edit; $("#nb-fee-l").hidden=m!=="home";
   const cl=$("#nb-pay-clinic"), r=cl.querySelector("input"); r.disabled=m==="home"; cl.classList.toggle("off",m==="home"); if(m==="home"&&r.checked) r.checked=false;
   $("#nb-pay-clinic-t").innerHTML=m==="festive"?`<b>Pay when we visit</b><br><span class="muted">The patient pays for their tests at the home visit.</span>`:`<b>Pay in clinic</b><br><span class="muted">The patient pays on the day.</span>`;
   nbTotal();
 }
+// Staff can use any day and time. Free standard slots are shortcuts; closed days, out-of-hours and clashes only show a note.
 function nbTimes(){
-  const date=nbF("appt_date").value, sel=nbF("appt_time"), keep=sel.value;
-  if(!date){ sel.innerHTML=`<option value="">Choose a date first</option>`; return; }
-  if(S.blocked.some(b=>b.day===date)){ sel.innerHTML=`<option value="">Closed that day (see Closed dates)</option>`; return; }
-  const slots=nbSlots(date);
-  if(!slots){ sel.innerHTML=`<option value="">Clinic closed that day</option>`; return; }
-  sel.innerHTML=`<option value="">Choose a time</option>`+slots.map(s=>`<option value="${s.t}" ${s.full||s.past?"disabled":""} ${keep===s.t&&!s.full&&!s.past?"selected":""}>${ampm(s.t)}${s.full?" – booked":s.past?" – passed":""}</option>`).join("");
+  const box=$("#nb-times"), date=nbF("appt_date").value, time=nbF("appt_time").value; if(!box) return;
+  if(!date||$("#nbf").dataset.mode!=="clinic"){ box.innerHTML=""; return; }
+  const toMin=x=>{const [a,b]=x.split(":").map(Number);return a*60+b}, len=+(S.settings?.slot_minutes||30), cap=+(S.settings?.clinic_capacity||1);
+  const day=S.list.filter(b=>b.id!==NB.edit?.id&&b.mode==="clinic"&&b.appt_date===date&&b.appt_time&&["confirmed","requested"].includes(b.status));
+  const hits=x=>day.filter(b=>Math.abs(toMin(b.appt_time.slice(0,5))-toMin(x))<len);
+  const closed=S.blocked.find(b=>b.day===date), slots=closed?null:nbSlots(date);
+  const free=(slots||[]).filter(s=>!s.past&&hits(s.t).length<cap), notes=[]; let warn=false;
+  if(closed) notes.push(`Marked as a closed date${closed.reason?` (${esc(closed.reason)})`:""} – you can still book it.`);
+  else if(!slots) notes.push("The clinic is normally closed that day – you can still book it.");
+  else if(time&&!(slots.length&&toMin(time)>=toMin(slots[0].t)&&toMin(time)<=toMin(slots[slots.length-1].t))) notes.push("Outside normal opening hours – you can still book it.");
+  if(time){ const h=hits(time); if(h.length>=cap){ warn=true; notes.push("⚠️ Overlaps "+h.map(b=>`${esc(b.first_name)} ${esc(b.last_name)} at ${ampm(b.appt_time.slice(0,5))}`).join(", ")+"."); } }
+  box.innerHTML=(free.length?`<span class="muted">Free standard times (or type any time above):</span><div class="nb-chips">${free.map(s=>`<button type="button" class="nb-chip" data-nb-time="${s.t}" aria-pressed="${s.t===time}">${ampm(s.t)}</button>`).join("")}</div>`:"")
+    +(notes.length?`<p class="nb-tnote ${warn?"warn":""}">${notes.join(" ")}</p>`:"");
 }
 function nbMiscRows(){
   $("#nb-misc-rows").innerHTML=NB.misc.map((m,i)=>`<div class="nb-mrow"><input placeholder="Test name, e.g. Active B12" data-nb-mname="${i}" value="${esc(m.name)}"><span class="nb-gbp">£</span><input type="number" min="0" step="0.01" placeholder="Price" data-nb-mprice="${i}" value="${m.price===""?"":esc(m.price)}"><button type="button" class="btn danger sm" data-nb-mdel="${i}" aria-label="Remove">✕</button></div>`).join("");
@@ -621,11 +655,44 @@ function nbMiscRows(){
 function nbSyWarn(){ const w=$("#nb-sy-warn"); if(!w) return; const pc=(nbF("postcode")?.value||"").trim(); w.hidden=!($("#nbf").dataset.mode==="festive" && /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i.test(pc) && !nbSouthYorks(pc)); }
 function nbTotal(){ nbSyWarn();
   const home=$("#nbf").dataset.mode==="home", festive=$("#nbf").dataset.mode==="festive";
-  const items=[...S.services.filter(s=>NB.svc.has(s.id)).map(s=>({name:s.name,price:Number(s.price)})), ...NB.misc.filter(m=>m.name||m.price!=="").map(m=>({name:(m.name||"Miscellaneous test")+" (misc)",price:Number(m.price)||0}))];
-  const sub=items.reduce((a,x)=>a+x.price,0), fee=home?Number(nbF("home_fee").value)||0:0;
-  $("#nb-total").innerHTML=items.length?`${items.map(x=>`<div class="nb-line"><span>${esc(x.name)}</span><span>${money(x.price)}</span></div>`).join("")}${home?`<div class="nb-line"><span>Home visit</span><span>${money(fee)}</span></div>`:""}${festive?`<div class="nb-line"><span>🎄 Home visit (festive offer)</span><span><s class="muted">${money(S.settings?.home_visit_fee||59)}</s> <b style="color:#15803d">FREE</b></span></div>`:""}<div class="nb-line nb-sum"><span>Total${nbF("discount_code").value.trim()?" (before promo)":""}</span><span>${money(sub+fee)}</span></div>`:`<span class="muted">No tests added yet.</span>`;
+  const items=[...nbList().filter(s=>NB.svc.has(s.id)).map(s=>({name:(nbOrig(s.id)||s).name,price:nbPrice(s)})), ...NB.misc.filter(m=>m.name||m.price!=="").map(m=>({name:(m.name||"Miscellaneous test")+" (misc)",price:Number(m.price)||0}))];
+  const sub=items.reduce((a,x)=>a+x.price,0), fee=home?Number(nbF("home_fee").value)||0:0, ed=NB.edit;
+  const disc=ed?Math.round(sub*nbPct())/100:0, total=sub-disc+fee, diff=ed?Math.round((total-Number(ed.paid&&ed.amount_paid!=null?ed.amount_paid:ed.total))*100)/100:0;
+  $("#nb-total").innerHTML=items.length?`${items.map(x=>`<div class="nb-line"><span>${esc(x.name)}</span><span>${money(x.price)}</span></div>`).join("")}${home?`<div class="nb-line"><span>Home visit</span><span>${money(fee)}</span></div>`:""}${festive?`<div class="nb-line"><span>🎄 Home visit (festive offer)</span><span><s class="muted">${money(S.settings?.home_visit_fee||59)}</s> <b style="color:#15803d">FREE</b></span></div>`:""}${disc?`<div class="nb-line"><span>Promo ${esc(ed.discount_code||"")} (${nbPct()}% off)</span><span>−${money(disc)}</span></div>`:""}<div class="nb-line nb-sum"><span>Total${nbF("discount_code").value.trim()?" (before promo)":""}</span><span>${money(total)}</span></div>${diff?`<div class="nb-line" style="color:var(--warn);font-weight:700"><span>${ed.paid?(diff>0?"Still to collect (already paid "+money(ed.amount_paid??ed.total)+")":"To refund (already paid "+money(ed.amount_paid??ed.total)+")"):"Was "+money(ed.total)}</span><span>${ed.paid?money(Math.abs(diff)):(diff>0?"+":"−")+money(Math.abs(diff))}</span></div>`:""}`:`<span class="muted">No tests added yet.</span>`;
+}
+const isClash=e=>/overlaps another appointment/.test(e.message||"");
+async function nbSaveEdit(btn){
+  const err=$("#nb-err"), g=n=>(nbF(n)?.value||"").trim(), ed=NB.edit; err.textContent="";
+  const misc=NB.misc.filter(m=>m.name.trim()||m.price!=="").map(m=>({name:m.name.trim(),price:m.price===""?null:Number(m.price)}));
+  const p={notify:nbF("notify").checked,service_ids:[...NB.svc],misc,updated_at:ed.updated_at,home_fee:g("home_fee")};
+  ["first_name","last_name","dob","sex","email","phone","address_line1","address_line2","town","postcode","appt_date","appt_time","staff_notes"].forEach(k=>p[k]=g(k));
+  const miss=[];
+  if(ed.mode==="clinic"&&(!p.appt_date||!p.appt_time)) miss.push("date and time");
+  if(!p.service_ids.length&&!misc.length) miss.push("at least one test");
+  if(misc.some(m=>!m.name||m.price==null||!(m.price>=0))) miss.push("a name and price for each miscellaneous test");
+  if(miss.length){ err.textContent="Please add: "+miss.join(", ")+"."; return; }
+  btn.disabled=true; btn.textContent="Saving…";
+  const done=()=>{ btn.disabled=false; btn.textContent="Save changes"; };
+  try{
+    if(!ed.paid&&ed.square_order_id){   // they may have paid the old price online in the last few minutes
+      const c=await api.checkSquare(ed.id);
+      if(c.paid){ S.list=await api.bookings(); NB.edit=S.list.find(x=>x.id===ed.id); nbTotal(); done(); err.textContent="This patient has just paid online. Check the price below, then save again."; return; } }
+    let r; try{ r=await api.editBooking(ed.id,p); }
+    catch(e){ if(!isClash(e)) throw e; if(!confirm("That time overlaps another appointment. Book it anyway?")){ done(); return; } r=await api.editBooking(ed.id,{...p,allow_overlap:true}); }
+    document.querySelector(".nb-modal")?.remove(); NB.open=false; NB.edit=null; NB.patients=null;
+    S.list=await api.bookings(); S.open=ed.id; render(); toast(r.emailed?`Booking updated – emailed to ${p.email}`:"Booking updated");
+  }catch(e){ err.textContent=e.message||"Couldn't save the changes"; done(); }
+}
+async function demoEdit(id,p){
+  const b=demo.get().find(x=>x.id===id), toMin=x=>{const [a,c]=x.split(":").map(Number);return a*60+c};
+  if(b.mode==="clinic"&&!p.allow_overlap&&demo.get().some(x=>x.id!==id&&x.mode==="clinic"&&x.status==="confirmed"&&x.appt_date===p.appt_date&&Math.abs(toMin(x.appt_time)-toMin(p.appt_time))<30)) throw new Error("That time overlaps another appointment");
+  const services=[...p.service_ids.map(i=>(b.services.find(x=>x.id===i&&!x.misc)||(({id,name,price})=>({id,name,price}))(S.services.find(x=>x.id===i)))),...p.misc.map((m,i)=>({id:"misc-"+(i+1),...m,misc:true}))];
+  const subtotal=services.reduce((a,x)=>a+Number(x.price),0), pct=b.subtotal?b.discount/b.subtotal:0, discount=Math.round(subtotal*pct*100)/100, {notify,service_ids,misc,updated_at,allow_overlap,home_fee,...rest}=p;
+  await api.updateBooking(id,{...rest,appt_date:p.appt_date||null,appt_time:p.appt_time||null,services,subtotal,discount,total:subtotal-discount+Number(b.home_fee||0),amount_paid:b.paid?(b.amount_paid??b.total):null});
+  return {ok:true,emailed:notify};
 }
 async function nbSave(btn){
+  if(NB.edit) return nbSaveEdit(btn);
   const err=$("#nb-err"); err.textContent="";
   const g=n=>(nbF(n)?.value||"").trim(), festive=$("#nbf").dataset.mode==="festive", mode=festive?"home":$("#nbf").dataset.mode, pay=document.querySelector('#nbf [name="payment_method"]:checked');
   const misc=NB.misc.filter(m=>m.name.trim()||m.price!=="");
@@ -642,19 +709,21 @@ async function nbSave(btn){
   if(!p.consent_terms) miss.push("confirmation that the patient agreed to the terms");
   if(miss.length){ err.textContent="Please add: "+miss.join(", ")+"."; return; }
   btn.disabled=true; btn.textContent="Booking…";
-  try{ const r=await api.createStaffBooking(p);
+  try{ let r; try{ r=await api.createStaffBooking(p); }
+    catch(e){ if(!isClash(e)) throw e; if(!confirm("That time overlaps another appointment. Book it anyway?")){ btn.disabled=false; btn.textContent="Book and email the patient"; return; } r=await api.createStaffBooking({...p,allow_overlap:true}); }
     document.querySelector(".nb-modal")?.remove(); NB.open=false; NB.patients=null;
     S.list=await api.bookings(); S.open=r.id; render();
     toast(`Booked ${r.ref} – confirmation emailed to ${p.email}`);
   }catch(e){ err.textContent=e.message||"Couldn't make the booking"; btn.disabled=false; btn.textContent="Book and email the patient"; }
 }
 document.addEventListener("click",async e=>{
-  const t=e.target.closest("[data-nb],[data-nb-mode],[data-nb-mdel],[data-nb-pick],[data-act='new-booking'],[data-copy-pay]"); if(!t) return;
+  const t=e.target.closest("[data-nb-time],[data-nb],[data-nb-mode],[data-nb-mdel],[data-nb-pick],[data-act='new-booking'],[data-copy-pay]"); if(!t) return;
   const d=t.dataset;
   if(d.act==="new-booking"){ openNewBooking(); return; }
   if(d.copyPay){ try{ await navigator.clipboard.writeText(d.copyPay); toast("Payment link copied – you can paste it into a text or WhatsApp"); }catch(_){ prompt("Copy this payment link:",d.copyPay); } return; }
   if(d.nb==="bg"&&e.target!==t) return;
-  if(d.nb==="close"||d.nb==="bg"){ if(!confirm("Close without booking? Anything you've typed will be lost.")) return; t.closest(".nb-modal").remove(); NB.open=false; return; }
+  if(d.nb==="close"||d.nb==="bg"){ if(!confirm(NB.edit?"Close without saving your changes?":"Close without booking? Anything you've typed will be lost.")) return; t.closest(".nb-modal").remove(); NB.open=false; NB.edit=null; return; }
+  if(d.nbTime){ nbF("appt_time").value=d.nbTime; nbTimes(); return; }
   if(d.nbMode){ nbMode(d.nbMode); return; }
   if(d.nb==="add-misc"){ NB.misc.push({name:"",price:""}); nbMiscRows(); document.querySelector(`[data-nb-mname="${NB.misc.length-1}"]`).focus(); nbTotal(); return; }
   if(d.nbMdel!=null){ NB.misc.splice(+d.nbMdel,1); nbMiscRows(); nbTotal(); return; }
@@ -676,7 +745,7 @@ document.addEventListener("input",async e=>{
 document.addEventListener("change",e=>{
   const el=e.target; if(!el.closest||!el.closest(".nb")) return;
   if(el.dataset.nbSvc){ el.checked?NB.svc.add(el.dataset.nbSvc):NB.svc.delete(el.dataset.nbSvc); nbTotal(); return; }
-  if(el.name==="appt_date") nbTimes();
+  if(el.name==="appt_date"||el.name==="appt_time") nbTimes();
 });
 
 function render(){ $("#app").innerHTML=shell(views[S.tab]()); }
@@ -701,7 +770,7 @@ document.addEventListener("click", async e=>{
     try{ if(act==="alerts-on") await alertsOn(); else if(act==="alerts-off") await alertsOff(); else await alertsTest(); }
     catch(err){ toast(err.message||"Something went wrong",true); }
     document.querySelector('[aria-label="Booking alerts"]')?.closest(".modal").remove(); render(); return; }
-  const t=e.target.closest("[data-check-sq],[data-tab],[data-range],[data-act],[data-open],[data-save-svc],[data-save-bk],[data-confirm-bk],[data-del-blocked],[data-toggle-promo],[data-del-promo]"); if(!t) return;
+  const t=e.target.closest("[data-edit-bk],[data-settle],[data-check-sq],[data-tab],[data-range],[data-act],[data-open],[data-save-svc],[data-save-bk],[data-confirm-bk],[data-del-blocked],[data-toggle-promo],[data-del-promo]"); if(!t) return;
   const d=t.dataset;
   if(d.act==="close-bg" && e.target!==t) return;
   if(d.tab){ S.open=null; await load(d.tab); return; }
@@ -714,11 +783,14 @@ document.addEventListener("click", async e=>{
   if(d.checkSq){ t.disabled=true; t.textContent="Checking…";
     try{ const r=await api.checkSquare(d.checkSq); S.list=await api.bookings(); render(); toast(r.paid?"Payment found – booking marked as paid":"No completed payment in Square yet", !r.paid); }
     catch(err){ toast(err.message,true); t.disabled=false; t.textContent="Check Square payment"; } return; }
+  if(d.editBk){ openNewBooking(S.list.find(x=>x.id===d.editBk)); return; }
+  if(d.settle){ const b=S.list.find(x=>x.id===d.settle); if(!confirm(balance(b)>0?`Record that the patient has paid the remaining ${money(balance(b))}?`:`Record that ${money(-balance(b))} has been refunded?`)) return;
+    try{ await api.updateBooking(b.id,{amount_paid:Number(b.total)}); S.list=await api.bookings(); render(); toast("Payment updated"); }catch(err){ toast(err.message,true); } return; }
   if(d.saveBk||d.confirmBk){
     const id=d.saveBk||d.confirmBk, f=new FormData($("#bk"));
-    const patch={status:f.get("status"),paid:f.get("paid")==="true",appt_date:f.get("appt_date")||null,appt_time:f.get("appt_time")||null,staff_notes:f.get("staff_notes")};
+    const patch={status:f.get("status"),paid:f.get("paid")==="true",staff_notes:f.get("staff_notes")};
     const cur=S.list.find(x=>x.id===id);
-    if(cur.mode==="clinic" && (!patch.appt_date||!patch.appt_time)){ toast("Clinic appointments need a date and time",true); return; }
+    if(cur.mode==="home"){ patch.appt_date=f.get("appt_date")||null; patch.appt_time=f.get("appt_time")||null; }
     if(d.confirmBk) patch.status="confirmed";
     try{ t.disabled=true; await api.updateBooking(id,patch); S.list=await api.bookings(); S.open=null; render(); toast("Booking saved"); }
     catch(err){ t.disabled=false; toast(err.message,true); }
@@ -775,7 +847,7 @@ document.addEventListener("change",e=>{ if(e.target.id==="status"){ S.status=e.t
 document.addEventListener("input",e=>{ if(e.target.id==="q"){ S.q=e.target.value; const p=e.target.selectionStart; render(); const q=$("#q"); q.focus(); q.setSelectionRange(p,p); } });
 
 function exportCsv(){
-  const cols=["ref","appt_date","appt_time","home_window","mode","status","first_name","last_name","dob","sex","email","phone","address_line1","address_line2","town","postcode","tests","subtotal","discount","discount_code","referral_code","home_fee","total","payment_method","paid","patient_notes","staff_notes","created_at"];
+  const cols=["ref","appt_date","appt_time","home_window","mode","status","first_name","last_name","dob","sex","email","phone","address_line1","address_line2","town","postcode","tests","subtotal","discount","discount_code","referral_code","home_fee","total","payment_method","paid","amount_paid","patient_notes","staff_notes","created_at"];
   const rows=filtered().map(b=>cols.map(c=>{ let v=c==="tests"?(b.services||[]).map(s=>s.name).join("; "):b[c]; v=v==null?"":String(v); if(/^[=+\-@]/.test(v)) v="'"+v; return `"${v.replace(/"/g,'""')}"`; }).join(","));
   const blob=new Blob(["﻿"+cols.join(",")+"\n"+rows.join("\n")],{type:"text/csv"});
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`bookings-${londonToday()}.csv`; a.click();
