@@ -487,7 +487,7 @@ function drawer(b){
       <dt>When</dt><dd>${b.appt_date?niceDate(b.appt_date)+(b.appt_time?" at "+ampm(b.appt_time.slice(0,5)):""):(b.offer==="festive_free_home"?"To be arranged – we call the patient":"To be arranged by the home collection service")}</dd>
       <dt>Type</dt><dd>${b.mode==="home"?(b.offer==="festive_free_home"?"Home visit – <b style=\"color:#b91c1c\">FREE festive offer (South Yorkshire)</b>":"Home collection"):"In clinic"}</dd>
       <dt>Payment</dt><dd>${b.paid?`<span class="pill p-paid">Paid</span> ${b.payment_method==="online"?"online by card (Square)":"at clinic"}${b.paid_at?` <span class="muted">${new Date(b.paid_at).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})}</span>`:""}`
-        :b.payment_method==="online"&&b.source==="staff"?`<span class="pill p-unpaid">Not paid</span> payment link emailed${b.square_order_id?` <button class="btn sec sm" data-check-sq="${esc(b.id)}">Check Square payment</button>`:" (not opened yet)"} <button class="btn sec sm" data-copy-pay="${esc(payLink(b))}">Copy payment link</button>`
+        :b.payment_method==="online"&&b.source==="staff"?`<span class="pill p-unpaid">Not paid</span> paying by payment link${b.square_order_id?` <button class="btn sec sm" data-check-sq="${esc(b.id)}">Check Square payment</button>`:" (not opened yet)"} <button class="btn sec sm" data-copy-pay="${esc(payLink(b))}">Copy payment link</button>`
         :b.payment_method==="online"?`<span class="pill p-unpaid">Not paid</span> chose to pay online${b.square_order_id?` <button class="btn sec sm" data-check-sq="${esc(b.id)}">Check Square payment</button>`:" (didn't reach the card page)"}`
         :`<span class="pill p-unpaid">Not paid</span> ${b.mode==="home"?"paying at the home visit – take payment then":"paying at the clinic"}`}</dd>
       ${addr?`<dt>Address</dt><dd>${addr}<br><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([b.address_line1,b.town,b.postcode].filter(Boolean).join(", "))}" target="_blank" rel="noopener">Open in Maps</a></dd>`:""}
@@ -573,7 +573,7 @@ async function openNewBooking(ed=null){
   const svcRows=nbList().sort((a,b)=>NB.svc.has(b.id)-NB.svc.has(a.id)||(a.category||"").localeCompare(b.category||"")||a.sort_order-b.sort_order).map(s=>`<label class="nb-svc" data-name="${esc((s.name+" "+(s.category||"")).toLowerCase())}"><input type="checkbox" data-nb-svc="${esc(s.id)}" ${NB.svc.has(s.id)?"checked":""}> <span>${esc(s.name)}${s.active?"":` <span class="muted">(hidden online)</span>`}</span><b>${money(nbPrice(s))}</b></label>`).join("");
   document.body.insertAdjacentHTML("beforeend",`<div class="modal nb-modal" data-nb="bg"><div class="drawer nb" role="dialog" aria-label="${ed?"Edit booking":"New booking"}">
     <button class="x" data-nb="close" aria-label="Close">×</button>
-    <h2>${ed?"Edit booking":"New booking"}</h2><div class="muted">${ed?`${esc(ed.ref)} · ${esc(ed.first_name)} ${esc(ed.last_name)} · ${ed.mode==="home"?"Home visit":"In clinic"}`:"For patients booking by phone or email. They get the same confirmation emails as an online booking."}</div>
+    <h2>${ed?"Edit booking":"New booking"}</h2><div class="muted">${ed?`${esc(ed.ref)} · ${esc(ed.first_name)} ${esc(ed.last_name)} · ${ed.mode==="home"?"Home visit":"In clinic"}`:"For patients booking by phone or email. They get the same confirmation email as an online booking, unless you untick it below."}</div>
     <form id="nbf" onsubmit="return false" autocomplete="off">
     <div style="display:flex;flex-direction:column"><section ${ed?'style="order:3"':""}>
     <h3 class="nb-h">Patient</h3>
@@ -615,7 +615,7 @@ async function openNewBooking(ed=null){
     <div class="nb-total" id="nb-total"></div>
     <div class="form" style="margin-top:12px">
       <label class="full">Staff notes (not shown to the patient)<textarea name="staff_notes" placeholder="e.g. Requested by phone – GP asked for active B12"></textarea></label>
-      ${ed?`<label class="full chk"><input type="checkbox" name="notify" ${past?"":"checked"}> Email the patient the updated booking</label>`:""}
+      ${ed?`<label class="full chk"><input type="checkbox" name="notify" ${past?"":"checked"}> Email the patient the updated booking</label>`:`<label class="full chk"><input type="checkbox" name="notify" checked> Email the patient their booking confirmation</label><p class="nb-tnote" id="nb-quiet" style="grid-column:1/-1;margin-top:0" hidden></p>`}
       <label class="full chk" ${ed?"hidden":""}><input type="checkbox" name="consent_terms"> The patient has agreed to our terms and privacy policy (by phone or email)</label>
     </div>
     <p class="err" id="nb-err" role="alert"></p>
@@ -629,7 +629,7 @@ async function openNewBooking(ed=null){
 }
 function nbF(n){ return document.querySelector(`#nbf [name="${n}"]`); }
 function nbMode(m){
-  setTimeout(nbTimes);
+  setTimeout(nbTimes); setTimeout(nbQuiet);
   document.querySelectorAll("[data-nb-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.nbMode===m)));
   $("#nbf").dataset.mode=m; $("#nb-when").hidden=m!=="clinic"&&!NB.edit; $("#nb-home-note").hidden=m!=="home"||!!NB.edit; $("#nb-festive-note").hidden=m!=="festive"||!!NB.edit; $("#nb-fee-l").hidden=m!=="home";
   const cl=$("#nb-pay-clinic"), r=cl.querySelector("input"); r.disabled=m==="home"; cl.classList.toggle("off",m==="home"); if(m==="home"&&r.checked) r.checked=false;
@@ -672,6 +672,14 @@ function nbTotal(){ nbSyWarn();
   const disc=ed?Math.round(sub*nbPct())/100:0, total=sub-disc+fee, diff=ed?Math.round((total-Number(ed.paid&&ed.amount_paid!=null?ed.amount_paid:ed.total))*100)/100:0;
   $("#nb-total").innerHTML=items.length?`${items.map(x=>`<div class="nb-line"><span>${esc(x.name)}</span><span>${money(x.price)}</span></div>`).join("")}${home?`<div class="nb-line"><span>Home visit</span><span>${money(fee)}</span></div>`:""}${festive?`<div class="nb-line"><span>🎄 Home visit (festive offer)</span><span><s class="muted">${money(S.settings?.home_visit_fee||59)}</s> <b style="color:#15803d">FREE</b></span></div>`:""}${disc?`<div class="nb-line"><span>Promo ${esc(ed.discount_code||"")} (${nbPct()}% off)</span><span>−${money(disc)}</span></div>`:""}<div class="nb-line nb-sum"><span>Total${nbF("discount_code").value.trim()?" (before promo)":""}</span><span>${money(total)}</span></div>${diff?`<div class="nb-line" style="color:var(--warn);font-weight:700"><span>${ed.paid?(diff>0?"Still to collect (already paid "+money(ed.amount_paid??ed.total)+")":"To refund (already paid "+money(ed.amount_paid??ed.total)+")"):"Was "+money(ed.total)}</span><span>${ed.paid?money(Math.abs(diff)):(diff>0?"+":"−")+money(Math.abs(diff))}</span></div>`:""}`:`<span class="muted">No tests added yet.</span>`;
 }
+const nbBookLabel=()=>nbF("notify")?.checked===false?"Book without emailing":"Book and email the patient";
+// new bookings: say what happens when the confirmation email is switched off
+function nbQuiet(){
+  if(NB.edit) return; const off=!nbF("notify").checked, n=$("#nb-quiet"), online=document.querySelector('#nbf [name="payment_method"]:checked')?.value==="online";
+  n.hidden=!off; n.classList.toggle("warn",online);
+  n.textContent=online?"No email will be sent, so the patient won't get the payment link. After booking, use Copy payment link and send it to them yourself.":"No confirmation email, appointment links or results portal link will be sent, and the clinic won't get its usual new-booking alert.";
+  document.querySelector('[data-nb="save"]').textContent=nbBookLabel();
+}
 const isClash=e=>/overlaps another appointment/.test(e.message||"");
 async function nbSaveEdit(btn){
   const err=$("#nb-err"), g=n=>(nbF(n)?.value||"").trim(), ed=NB.edit; err.textContent="";
@@ -712,7 +720,7 @@ async function nbSave(btn){
   const misc=NB.misc.filter(m=>m.name.trim()||m.price!=="");
   const p={mode,festive_home:festive,first_name:g("first_name"),last_name:g("last_name"),dob:g("dob"),sex:g("sex"),email:g("email"),phone:g("phone"),address_line1:g("address_line1"),address_line2:g("address_line2"),town:g("town"),postcode:g("postcode"),
     appt_date:mode==="clinic"?g("appt_date"):null,appt_time:mode==="clinic"?g("appt_time"):null,service_ids:[...NB.svc],misc:misc.map(m=>({name:m.name.trim(),price:m.price===""?null:Number(m.price)})),
-    home_fee:mode==="home"&&!festive?g("home_fee"):null,discount_code:g("discount_code"),referral_code:g("referral_code"),payment_method:pay?pay.value:null,staff_notes:g("staff_notes"),consent_terms:nbF("consent_terms").checked};
+    home_fee:mode==="home"&&!festive?g("home_fee"):null,discount_code:g("discount_code"),referral_code:g("referral_code"),payment_method:pay?pay.value:null,staff_notes:g("staff_notes"),consent_terms:nbF("consent_terms").checked,notify:nbF("notify").checked};
   const miss=[];
   if(!p.first_name||!p.last_name) miss.push("name"); if(!p.dob) miss.push("date of birth"); if(!p.email) miss.push("email"); if(!p.phone) miss.push("phone");
   if(!p.address_line1||!p.town||!p.postcode) miss.push(festive?"the home visit address":"address");
@@ -724,11 +732,11 @@ async function nbSave(btn){
   if(miss.length){ err.textContent="Please add: "+miss.join(", ")+"."; return; }
   btn.disabled=true; btn.textContent="Booking…";
   try{ let r; try{ r=await api.createStaffBooking(p); }
-    catch(e){ if(!isClash(e)) throw e; if(!confirm("That time overlaps another appointment. Book it anyway?")){ btn.disabled=false; btn.textContent="Book and email the patient"; return; } r=await api.createStaffBooking({...p,allow_overlap:true}); }
+    catch(e){ if(!isClash(e)) throw e; if(!confirm("That time overlaps another appointment. Book it anyway?")){ btn.disabled=false; btn.textContent=nbBookLabel(); return; } r=await api.createStaffBooking({...p,allow_overlap:true}); }
     document.querySelector(".nb-modal")?.remove(); NB.open=false; NB.patients=null;
     S.list=await api.bookings(); S.open=r.id; render();
-    toast(`Booked ${r.ref} – confirmation emailed to ${p.email}`);
-  }catch(e){ err.textContent=e.message||"Couldn't make the booking"; btn.disabled=false; btn.textContent="Book and email the patient"; }
+    toast(p.notify?`Booked ${r.ref} – confirmation emailed to ${p.email}`:`Booked ${r.ref} – no email sent`);
+  }catch(e){ err.textContent=e.message||"Couldn't make the booking"; btn.disabled=false; btn.textContent=nbBookLabel(); }
 }
 document.addEventListener("click",async e=>{
   const t=e.target.closest("[data-nb-time],[data-nb],[data-nb-mode],[data-nb-mdel],[data-nb-pick],[data-act='new-booking'],[data-copy-pay]"); if(!t) return;
@@ -759,6 +767,7 @@ document.addEventListener("input",async e=>{
 document.addEventListener("change",e=>{
   const el=e.target; if(!el.closest||!el.closest(".nb")) return;
   if(el.dataset.nbSvc){ el.checked?NB.svc.add(el.dataset.nbSvc):NB.svc.delete(el.dataset.nbSvc); nbTotal(); return; }
+  if(el.name==="notify"||el.name==="payment_method") nbQuiet();
   if(el.name==="appt_date"||el.name==="appt_time") nbTimes();
 });
 
