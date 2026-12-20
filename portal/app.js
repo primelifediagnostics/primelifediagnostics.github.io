@@ -9,6 +9,7 @@ const NB = (window.NativeBridge && window.NativeBridge.isNative) ? window.Native
 const CLINIC_EMAIL = "info@primelifediagnostics.co.uk";
 const CLINIC_PHONE = "01302 203565";
 const IDLE_MINUTES = 30;               // automatic sign-out after inactivity
+const LINK_HASH = location.hash;       // read now: Supabase clears the email-link details from the address as it starts
 let sb = null;
 if (CFG.supabaseUrl && CFG.supabaseKey && window.supabase) {
   sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
@@ -86,6 +87,10 @@ async function doReset(e){
   await guard(async()=>{must(await sb.auth.updateUser({password:pw}),"Couldn't update password");toast("Password updated.");await afterSignIn()},"Updating…");
 }
 
+function showReset(){$("rsPw").value="";showLogin();showScreen("scrReset")}
+// Supabase refuses a password change until the code has been entered, so ask for it first.
+async function startReset(){if(await needsMfaCode()) return startMfa(showReset);showReset()}
+
 /* ---------- "Set up your results portal" link from the booking email (?setup=<token>) ---------- */
 let setupToken=null;
 async function setupCall(body){
@@ -128,9 +133,12 @@ async function doSetup(e){
   },"Creating your account…");
 }
 
-/* ---------- two-factor (required for staff) ---------- */
+/* ---------- two-factor (required for staff, and for any login that has it set up) ---------- */
 let mfaFactorId=null;
-async function startMfa(){
+let mfaNext=null;          // what to open once the code is accepted (default: the portal)
+async function needsMfaCode(){const a=must(await sb.auth.mfa.getAuthenticatorAssuranceLevel(),"2FA");return a.nextLevel==="aal2"&&a.currentLevel!=="aal2"}
+async function startMfa(next){
+  mfaNext=next||null;
   const f=must(await sb.auth.mfa.listFactors(),"2FA");
   const verified=(f.totp||[]).filter(x=>x.status==="verified");
   if(verified.length){
@@ -151,7 +159,7 @@ async function startMfa(){
 async function doMfa(e){
   e.preventDefault();
   const code=$("mfaCode").value.replace(/\s/g,"");
-  await guard(async()=>{must(await sb.auth.mfa.challengeAndVerify({factorId:mfaFactorId,code}),"That code didn't work");await afterSignIn()},"Checking…");
+  await guard(async()=>{must(await sb.auth.mfa.challengeAndVerify({factorId:mfaFactorId,code}),"That code didn't work");const next=mfaNext||afterSignIn;mfaNext=null;await next()},"Checking…");
 }
 
 /* ---------- after sign-in: work out who this is ---------- */
@@ -167,6 +175,7 @@ async function afterSignIn(){
     try{await loadClinicData()}finally{busy(false)}
     showApp(); go("clinic-home");
   } else {
+    if(await needsMfaCode()) return startMfa();
     role="patient";
     busy(true,"Loading your results…");
     try{
@@ -271,12 +280,13 @@ function modal(html){$("modalRoot").innerHTML=`<div class="modal-bg" onclick="if
    ===================================================================== */
 async function boot(){
   if(!sb){showLogin();return loginMsg("Portal not configured yet","Add the Supabase Project URL and publishable key to <b>config.js</b>.",false)}
-  sb.auth.onAuthStateChange((ev)=>{ if(ev==="PASSWORD_RECOVERY"){showLogin();showScreen("scrReset")} });
   const setup=new URLSearchParams(location.search).get("setup");
   if(setup){ history.replaceState(null,"",location.pathname); return startSetup(setup.trim()); }
   const {data}=await sb.auth.getSession();
-  if(/type=recovery/.test(location.hash)) return; // handled by the event above
-  if(data.session){ if(NB && !(await nativeUnlockGate())){ await logout(); return } await guard(afterSignIn,"Loading…") } else { showLogin(); setTab("in") }
+  if(data.session && /type=recovery/.test(LINK_HASH)){ history.replaceState(null,"",location.pathname); await guard(startReset,"Loading…"); return }
+  const badLink=/error_code=|error=/.test(LINK_HASH);
+  if(data.session){ if(NB && !(await nativeUnlockGate())){ await logout(); return } await guard(afterSignIn,"Loading…") } else { showLogin(); setTab("in");
+    if(badLink) loginMsg("This link has expired or been used","Links in our emails only work once. If you were resetting your password, go back to sign in, choose <b>Forgotten your password?</b> and use the newest email.") }
   history.replaceState(null,"",location.pathname);
 }
 /* ============================================================
@@ -843,7 +853,8 @@ function changePwModal(){
 }
 async function savePw(){
   const a=$("np1").value,b=$("np2").value; if(a.length<10)return toast("Please use at least 10 characters."); if(a!==b)return toast("The two passwords don't match.");
-  await guard(async()=>{must(await sb.auth.updateUser({password:a}),"Couldn't change password");closeModal();toast("Password changed.")});
+  await guard(async()=>{if(await needsMfaCode()){closeModal();return startMfa(()=>{showApp();changePwModal()})}
+    must(await sb.auth.updateUser({password:a}),"Couldn't change password");closeModal();toast("Password changed.")});
 }
 
 /* =====================================================================
