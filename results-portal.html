@@ -1,0 +1,1808 @@
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Your Results Portal | Prime Life Diagnostics</title>
+
+    <meta
+        name="description"
+        content="See how your blood test results look in the Prime Life Diagnostics patient portal: every test explained in plain English, colour-coded against the normal range, with your doctor's comments.">
+
+    <meta name="robots" content="index, follow">
+
+    <link
+        rel="canonical"
+        href="https://primelifediagnostics.co.uk/results-portal.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Prime Life Diagnostics">
+    <meta property="og:title" content="Your Results Portal | Prime Life Diagnostics">
+    <meta property="og:description" content="See how your blood test results look in the Prime Life Diagnostics patient portal: every test explained in plain English, colour-coded against the normal range, with your doctor's comments.">
+    <meta property="og:url" content="https://primelifediagnostics.co.uk/results-portal.html">
+    <meta property="og:image" content="https://primelifediagnostics.co.uk/images/portal-preview/portal-desktop-dashboard.webp">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link
+        rel="icon"
+        type="image/png"
+        href="/favicon-32x32.png">
+
+    <link
+        rel="icon"
+        type="image/png"
+        sizes="96x96"
+        href="/favicon-96x96.png">
+
+    <link
+        rel="icon"
+        type="image/png"
+        sizes="16x16"
+        href="/favicon-16x16.png">
+
+    <link
+        rel="icon"
+        type="image/x-icon"
+        href="/favicon.ico">
+
+
+    <!-- =========================================================
+         TAILWIND
+    ========================================================== -->
+
+
+    <!-- =========================================================
+         AOS
+    ========================================================== -->
+
+    <link
+        href="https://unpkg.com/aos@2.3.1/dist/aos.css"
+        rel="stylesheet">
+
+    <script
+        src="https://unpkg.com/aos@2.3.1/dist/aos.js">
+    </script>
+
+
+    <!-- =========================================================
+         FEATHER ICONS
+    ========================================================== -->
+
+    <script
+        src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js">
+    </script>
+
+
+    <!-- =========================================================
+         GOOGLE ANALYTICS / ADS
+    ========================================================== -->
+
+    <!-- Cookie consent + Google Analytics / Google Ads (loads only after consent) -->
+    <script src="/tracking.js"></script>
+
+    
+
+
+    <!-- =========================================================
+         PAGE STYLES
+    ========================================================== -->
+
+    <style>
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+
+        body {
+
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+
+            color: #172033;
+
+            background: #ffffff;
+        }
+
+
+        /* =====================================================
+           PROMOTION BAR
+        ===================================================== */
+
+        .promo-banner {
+
+            position: fixed;
+
+            top: 0;
+
+            left: 0;
+
+            width: 100%;
+
+            z-index: 9999;
+
+            background: #102a43;
+
+            color: white;
+
+            text-align: center;
+
+            padding: 9px 15px;
+
+            font-size: 13px;
+
+            letter-spacing: .2px;
+        }
+
+
+        .promo-code {
+
+            display: inline-block;
+
+            background: #ffffff;
+
+            color: #102a43;
+
+            padding: 3px 9px;
+
+            border-radius: 4px;
+
+            font-weight: 700;
+
+            margin-left: 5px;
+        }
+
+
+        /* =====================================================
+           NAVIGATION
+        ===================================================== */
+
+        .main-nav {
+
+            position: fixed;
+
+            top: 38px;
+
+            left: 0;
+
+            width: 100%;
+
+            z-index: 9998;
+
+            background:
+                rgba(255,255,255,.97);
+
+            backdrop-filter:
+                blur(12px);
+
+            border-bottom:
+                1px solid #edf1f5;
+        }
+
+
+        /* =====================================================
+           BUTTONS
+        ===================================================== */
+
+        .btn-primary {
+
+            display: inline-flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            background: #1769aa;
+
+            color: white;
+
+            padding: 14px 24px;
+
+            border-radius: 5px;
+
+            font-weight: 600;
+
+            transition:
+                background .2s ease,
+                transform .2s ease;
+        }
+
+
+        .btn-primary:hover {
+
+            background: #12568d;
+
+            transform: translateY(-1px);
+        }
+
+
+        .btn-secondary {
+
+            display: inline-flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            background: white;
+
+            border: 1px solid #d7e1e9;
+
+            color: #102a43;
+
+            padding: 14px 24px;
+
+            border-radius: 5px;
+
+            font-weight: 600;
+
+            transition: all .2s ease;
+        }
+
+
+        .btn-secondary:hover {
+
+            background: #f7f9fb;
+
+            border-color: #bdcedb;
+        }
+
+
+        /* =====================================================
+           HERO
+        ===================================================== */
+
+        .page-hero {
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #f4f8fb 0%,
+                    #ffffff 70%
+                );
+
+            border-bottom:
+                1px solid #e6edf2;
+        }
+
+
+        .hero-image {
+
+            min-height: 500px;
+
+            width: 100%;
+
+            object-fit: cover;
+        }
+
+
+        .eyebrow {
+
+            color: #1769aa;
+
+            font-size: 12px;
+
+            font-weight: 700;
+
+            letter-spacing: 1.6px;
+
+            text-transform: uppercase;
+        }
+
+
+        /* =====================================================
+           BREADCRUMBS
+        ===================================================== */
+
+        .breadcrumbs a {
+
+            color: #718096;
+
+            transition: color .2s ease;
+        }
+
+
+        .breadcrumbs a:hover {
+
+            color: #1769aa;
+        }
+
+
+        /* =====================================================
+           SECTION TITLES
+        ===================================================== */
+
+        .section-title {
+
+            font-size: 34px;
+
+            line-height: 1.2;
+
+            font-weight: 600;
+
+            color: #102a43;
+        }
+
+
+        .content-copy {
+
+            color: #617285;
+
+            line-height: 1.8;
+
+            font-size: 16px;
+        }
+
+
+        /* =====================================================
+           BENEFIT CARDS
+        ===================================================== */
+
+        .benefit-card {
+
+            background: white;
+
+            border:
+                1px solid #e2e9ef;
+
+            border-radius: 8px;
+
+            padding: 28px;
+
+            transition:
+                transform .2s ease,
+                box-shadow .2s ease,
+                border-color .2s ease;
+        }
+
+
+        .benefit-card:hover {
+
+            transform: translateY(-3px);
+
+            border-color: #d5e0e8;
+
+            box-shadow:
+                0 12px 35px
+                rgba(16,42,67,.07);
+        }
+
+
+        .benefit-icon {
+
+            width: 48px;
+
+            height: 48px;
+
+            border-radius: 50%;
+
+            background: #edf5fa;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            color: #1769aa;
+
+            margin-bottom: 20px;
+        }
+
+
+        /* =====================================================
+           FEATURE STRIP
+        ===================================================== */
+
+        .feature {
+
+            display: flex;
+
+            gap: 15px;
+
+            align-items: flex-start;
+        }
+
+
+        .feature-icon {
+
+            width: 42px;
+
+            height: 42px;
+
+            flex-shrink: 0;
+
+            border-radius: 50%;
+
+            background: #edf5fa;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            color: #1769aa;
+        }
+
+
+        /* =====================================================
+           TRUST BOX
+        ===================================================== */
+
+        .trust-box {
+
+            background: #f7f9fb;
+
+            border:
+                1px solid #e2e9ef;
+
+            border-radius: 8px;
+
+            padding: 30px;
+        }
+
+
+        /* =====================================================
+           PROCESS
+        ===================================================== */
+
+        .step-number {
+
+            width: 50px;
+
+            height: 50px;
+
+            border-radius: 50%;
+
+            background: #102a43;
+
+            color: white;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            font-weight: 700;
+
+            margin-bottom: 18px;
+        }
+
+
+        /* =====================================================
+           FAQ
+        ===================================================== */
+
+        .faq-item {
+
+            border-bottom:
+                1px solid #e1e8ed;
+        }
+
+
+        .faq-button {
+
+            width: 100%;
+
+            display: flex;
+
+            justify-content: space-between;
+
+            gap: 25px;
+
+            align-items: center;
+
+            text-align: left;
+
+            padding: 22px 0;
+
+            color: #102a43;
+
+            font-weight: 600;
+        }
+
+
+        .faq-answer {
+
+            color: #617285;
+
+            line-height: 1.7;
+
+            padding-bottom: 23px;
+        }
+
+
+        /* =====================================================
+           FINAL CTA
+        ===================================================== */
+
+        .final-cta {
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #102a43,
+                    #174d73
+                );
+
+            position: relative;
+
+            overflow: hidden;
+        }
+
+
+        .final-cta::after {
+
+            content: "";
+
+            position: absolute;
+
+            width: 500px;
+
+            height: 500px;
+
+            border-radius: 50%;
+
+            right: -180px;
+
+            top: -200px;
+
+            background:
+                rgba(255,255,255,.035);
+        }
+
+
+        /* =====================================================
+           MOBILE
+        ===================================================== */
+
+        @media (max-width: 768px) {
+
+            .promo-banner {
+
+                font-size: 12px;
+
+                padding: 8px;
+            }
+
+
+            .main-nav {
+
+                top: 35px;
+            }
+
+
+            .hero-image {
+
+                min-height: 330px;
+
+                height: 330px;
+            }
+
+
+            .section-title {
+
+                font-size: 29px;
+            }
+
+        }
+
+    </style>
+
+ <style>
+/* ==========================================
+   PRIME LIFE DIAGNOSTICS
+   MOBILE RESPONSIVE FIX
+   Prevent horizontal scrolling
+========================================== */
+
+html,
+body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+/* Prevent images from being wider than the screen */
+img,
+video,
+iframe {
+    max-width: 100%;
+}
+
+/* Prevent long text / links from forcing the page wider */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p,
+a,
+span {
+    overflow-wrap: break-word;
+}
+
+/* Make sections stay inside the viewport */
+section,
+header,
+footer,
+main,
+nav {
+    max-width: 100%;
+}
+
+/* Mobile adjustments */
+@media (max-width: 768px) {
+
+    html,
+    body {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    .container {
+        width: 100%;
+        max-width: 100%;
+    }
+
+    /* Prevent fixed-width elements creating overflow */
+    .w-screen {
+        width: 100%;
+    }
+
+    /* Make buttons fit smaller screens */
+    button,
+    .btn {
+        max-width: 100%;
+    }
+
+}
+</style>
+
+  <link rel="stylesheet" href="/assets/tailwind.css">
+    <script src="/festive-offer.js" defer></script>
+</head>
+    
+<body>
+
+<!-- ============================================================
+     PROMOTION BAR
+============================================================ -->
+
+
+
+
+<!-- ============================================================
+     NAVIGATION
+============================================================ -->
+
+<nav class="main-nav">
+
+    <div class="max-w-7xl mx-auto px-5">
+
+        <div
+            class="flex items-center justify-between h-20">
+
+
+            <!-- Logo -->
+
+            <a
+                href="index.html"
+                class="flex items-center">
+
+                <img
+                    src="/images/prime-life-diagnostics-logo.webp"
+                    alt="Prime Life Diagnostics"
+                    class="h-14 md:h-16 w-auto">
+
+                <span class="text-[#1a237e]">Prime</span>
+                <span class="text-[#2196f3]"> Life</span>
+                <span class="text-[#757575]"> Diagnostics</span>
+
+            </a>
+
+
+            <!-- Desktop Navigation -->
+
+            <div
+                class="hidden lg:flex items-center gap-7">
+
+                <a
+                    href="index.html"
+                    class="text-sm text-gray-600 hover:text-blue-700">
+
+                    Home
+
+                </a>
+
+
+                <a
+                    href="bloodtestspanels.html"
+                    class="text-sm text-gray-600 hover:text-blue-700">
+
+                    Blood Tests
+
+                </a>
+
+
+                <a
+                    href="chooseus.html"
+                    class="text-sm text-gray-600 hover:text-blue-700">
+
+
+                    Why Us
+
+                </a>
+
+
+                <a
+                    href="ourmission.html"
+                    class="text-sm text-gray-600 hover:text-blue-700">
+
+                    About
+
+                </a>
+
+
+                <a
+                    href="FAQs.html"
+                    class="text-sm text-gray-600 hover:text-blue-700">
+
+                    FAQs
+
+                </a>
+
+
+                <a
+                    href="appointment.html"
+                    class="btn-primary text-sm">
+
+                    Book Now
+
+                </a>
+
+            </div>
+
+
+            <!-- Mobile Button -->
+
+            <button
+                id="menu-btn"
+                class="lg:hidden text-gray-700"
+                aria-label="Open menu">
+
+                <i data-feather="menu"></i>
+
+            </button>
+
+        </div>
+
+    </div>
+
+</nav>
+
+
+
+<!-- ============================================================
+     MOBILE MENU
+============================================================ -->
+
+<div
+    id="mobile-menu"
+    class="hidden fixed inset-0 z-[10000] bg-white">
+
+    <button
+        id="close-menu"
+        class="absolute top-6 right-6 text-gray-700"
+        aria-label="Close menu">
+
+        <i data-feather="x"></i>
+
+    </button>
+
+
+    <div
+        class="flex flex-col items-center justify-center h-full gap-8">
+
+        <a
+            href="index.html"
+            class="text-xl text-gray-700">
+
+            Home
+
+        </a>
+
+
+        <a
+            href="bloodtestspanels.html"
+            class="text-xl text-gray-700">
+
+            Blood Tests
+
+        </a>
+
+
+        <a
+            href="chooseus.html"
+           class="text-xl text-gray-700">
+
+            Why Us
+
+        </a>
+
+
+        <a
+            href="ourmission.html"
+            class="text-xl text-gray-700">
+
+            About
+
+        </a>
+
+
+        <a
+            href="FAQs.html"
+            class="text-xl text-gray-700">
+
+            FAQs
+
+        </a>
+
+
+        <a
+            href="appointment.html"
+            class="btn-primary">
+
+            Book Appointment
+
+        </a>
+
+    </div>
+
+</div>
+
+
+
+<!-- ============================================================
+     RESULTS PORTAL PAGE STYLES
+============================================================ -->
+
+<style>
+    .rp-frame {
+        background: #fff;
+        border-radius: 18px;
+        box-shadow: 0 2px 6px rgba(16, 42, 67, .06), 0 30px 70px rgba(16, 42, 67, .14);
+        overflow: hidden;
+        border: 1px solid #e6eaf1;
+    }
+    .rp-frame-bar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 10px 14px;
+        background: #f3f5f9;
+        border-bottom: 1px solid #e6eaf1;
+    }
+    .rp-frame-bar i {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #d7dce5;
+        display: block;
+    }
+    .rp-frame-bar span {
+        margin-left: 10px;
+        font-size: 12px;
+        color: #6b7187;
+        background: #fff;
+        border-radius: 8px;
+        padding: 3px 12px;
+        flex: 1;
+        max-width: 340px;
+    }
+    .rp-frame img,
+    .rp-phone img {
+        display: block;
+        width: 100%;
+        height: auto;
+    }
+    .rp-phone {
+        background: #1e2440;
+        border-radius: 38px;
+        padding: 10px;
+        box-shadow: 0 30px 70px rgba(16, 42, 67, .25);
+        max-width: 290px;
+    }
+    .rp-phone img {
+        border-radius: 29px;
+    }
+    .rp-hero-visual {
+        position: relative;
+        padding-bottom: 40px;
+    }
+    .rp-hero-visual .rp-phone {
+        position: absolute;
+        right: -10px;
+        bottom: 0;
+        width: 34%;
+    }
+    @media (max-width: 767px) {
+        .rp-hero-visual .rp-phone {
+            right: 0;
+            width: 40%;
+            border-radius: 26px;
+            padding: 6px;
+        }
+        .rp-hero-visual .rp-phone img {
+            border-radius: 21px;
+        }
+        .rp-hero-visual .rp-sample {
+            max-width: 56%;
+        }
+    }
+    .rp-sample {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12.5px;
+        color: #6b7187;
+        background: #f3f5f9;
+        border-radius: 999px;
+        padding: 4px 12px;
+        margin-top: 14px;
+    }
+    .rp-tick {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        margin-bottom: 14px;
+        color: #4a5568;
+        line-height: 1.6;
+    }
+    .rp-tick b {
+        color: #102a43;
+    }
+    .rp-tick::before {
+        content: "";
+        flex: none;
+        width: 22px;
+        height: 22px;
+        margin-top: 2px;
+        border-radius: 50%;
+        background: #e6f6ee url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f9d63' stroke-width='3'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center / 13px no-repeat;
+    }
+    .rp-key {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin: 6px 0 18px;
+    }
+    .rp-key span {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 14px;
+        font-weight: 600;
+        border-radius: 999px;
+        padding: 5px 13px;
+    }
+    .rp-key .g { background: #e6f6ee; color: #1f9d63; }
+    .rp-key .a { background: #fdf3df; color: #a86a05; }
+    .rp-key .r { background: #fcebea; color: #d64545; }
+    .rp-step {
+        background: #fff;
+        border: 1px solid #e6eaf1;
+        border-radius: 18px;
+        padding: 26px;
+        height: 100%;
+    }
+    .rp-step .n {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: #2f3660;
+        color: #fff;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 14px;
+    }
+</style>
+
+
+
+<!-- ============================================================
+     HERO
+============================================================ -->
+
+<section class="page-hero pt-32 md:pt-36 pb-20">
+    <div class="max-w-7xl mx-auto px-6">
+
+        <!-- Breadcrumbs -->
+
+        <div class="breadcrumbs flex flex-wrap items-center gap-2 text-sm mb-10">
+            <a href="index.html">Home</a>
+            <span class="text-gray-400">/</span>
+            <span class="text-gray-700">Your Results Portal</span>
+        </div>
+
+        <div class="grid lg:grid-cols-2 gap-14 items-center">
+
+            <div data-aos="fade-up">
+
+                <p class="eyebrow mb-3">
+                    Your results portal
+                </p>
+
+                <h1 class="text-4xl md:text-5xl font-semibold leading-tight text-[#102a43] mb-5">
+                    See your blood test results the way you'll see them
+                </h1>
+
+                <p class="content-copy text-lg mb-6">
+                    Every Prime Life patient gets a secure online portal. Once one of
+                    our doctors has reviewed your blood test, your results appear
+                    there with every test explained in plain English, colour-coded
+                    against the normal range, alongside your doctor's comments.
+                </p>
+
+                <div class="flex flex-wrap gap-4">
+                    <a href="appointment.html" class="btn-primary">
+                        Book a blood test
+                    </a>
+                    <a href="/portal/" class="btn-secondary">
+                        Patient login
+                    </a>
+                </div>
+
+            </div>
+
+            <div class="rp-hero-visual" data-aos="fade-up" data-aos-delay="100">
+
+                <div class="rp-frame">
+                    <div class="rp-frame-bar"><i></i><i></i><i></i><span>primelifediagnostics.co.uk/portal</span></div>
+                    <img
+                        src="/images/portal-preview/portal-desktop-dashboard.webp"
+                        alt="Example of the Prime Life patient portal overview, showing test counts, results to look at and a note from the doctor"
+                        width="1600"
+                        height="1000"
+                        decoding="async">
+                </div>
+
+                <div class="rp-phone">
+                    <img
+                        src="/images/portal-preview/portal-mobile-report.webp"
+                        alt="Example of a blood test report in the patient portal on a phone"
+                        width="780"
+                        height="1688"
+                        decoding="async">
+                </div>
+
+                <p class="rp-sample">Example shown with sample data, not a real patient</p>
+
+            </div>
+
+        </div>
+
+    </div>
+</section>
+
+
+
+<!-- ============================================================
+     YOUR RESULTS AT A GLANCE
+============================================================ -->
+
+<section class="py-20 bg-white">
+    <div class="max-w-7xl mx-auto px-6">
+
+        <div class="grid lg:grid-cols-2 gap-14 items-center">
+
+            <div data-aos="fade-up">
+
+                <p class="eyebrow mb-3">Step 1 · Overview</p>
+
+                <h2 class="section-title mb-5">
+                    Your results at a glance
+                </h2>
+
+                <p class="content-copy mb-6">
+                    When you sign in, the first thing you see is a summary of your
+                    latest report: how many tests are in range, which are borderline
+                    and which are outside the normal range.
+                </p>
+
+                <div class="rp-tick"><div><b>Results to look at.</b> Anything borderline or out of range is listed first, so you don't have to search for it.</div></div>
+                <div class="rp-tick"><div><b>From your doctor.</b> A short note from the doctor who reviewed your results, plus any letter they wrote for you.</div></div>
+                <div class="rp-tick"><div><b>All your reports.</b> Every past test is kept in one place.</div></div>
+
+            </div>
+
+            <div data-aos="fade-up" data-aos-delay="100">
+                <div class="rp-frame">
+                    <div class="rp-frame-bar"><i></i><i></i><i></i><span>Overview</span></div>
+                    <img
+                        src="/images/portal-preview/portal-desktop-dashboard.webp"
+                        alt="Example portal overview with 17 tests: 13 in range, 1 borderline and 3 out of range"
+                        width="1600"
+                        height="1000"
+                        loading="lazy"
+                        decoding="async">
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+</section>
+
+
+
+<!-- ============================================================
+     EVERY TEST EXPLAINED
+============================================================ -->
+
+<section class="py-20" style="background:#f7f9fc">
+    <div class="max-w-7xl mx-auto px-6">
+
+        <div class="grid lg:grid-cols-2 gap-14 items-center">
+
+            <div class="order-2 lg:order-1" data-aos="fade-up">
+                <div class="rp-frame">
+                    <div class="rp-frame-bar"><i></i><i></i><i></i><span>My results</span></div>
+                    <img
+                        src="/images/portal-preview/portal-desktop-marker.webp"
+                        alt="Example of a testosterone result opened up, showing what the test is, what the result means and a trend chart"
+                        width="1600"
+                        height="1000"
+                        loading="lazy"
+                        decoding="async">
+                </div>
+            </div>
+
+            <div class="order-1 lg:order-2" data-aos="fade-up" data-aos-delay="100">
+
+                <p class="eyebrow mb-3">Step 2 · Your full report</p>
+
+                <h2 class="section-title mb-5">
+                    Every test explained in plain English
+                </h2>
+
+                <p class="content-copy mb-4">
+                    Each result is shown on a simple colour bar, so you can see at a
+                    glance where you sit against the normal range.
+                </p>
+
+                <div class="rp-key">
+                    <span class="g">● In range</span>
+                    <span class="a">● Near the edge</span>
+                    <span class="r">● Outside the range</span>
+                </div>
+
+                <div class="rp-tick"><div><b>What is it?</b> Tap any test to read what it measures, in everyday language.</div></div>
+                <div class="rp-tick"><div><b>What does my result mean?</b> A short explanation of a high, low or normal result.</div></div>
+                <div class="rp-tick"><div><b>Your trend.</b> If you've tested with us before, a chart shows how each result has changed over time.</div></div>
+                <div class="rp-tick"><div><b>Original lab report.</b> The laboratory's PDF is always there if you or your GP want it.</div></div>
+
+            </div>
+
+        </div>
+
+    </div>
+</section>
+
+
+
+<!-- ============================================================
+     ON YOUR PHONE
+============================================================ -->
+
+<section class="py-20 bg-white">
+    <div class="max-w-7xl mx-auto px-6">
+
+        <div class="text-center max-w-2xl mx-auto mb-14" data-aos="fade-up">
+
+            <p class="eyebrow mb-3">Step 3 · Anywhere</p>
+
+            <h2 class="section-title mb-5">
+                Made for your phone
+            </h2>
+
+            <p class="content-copy">
+                The portal works on any phone, tablet or computer. You can add it to
+                your Home Screen like an app and get a notification when your results
+                are ready. The notification never includes the results themselves.
+            </p>
+
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-8 max-w-4xl mx-auto">
+
+            <figure class="text-center" data-aos="fade-up">
+                <div class="rp-phone mx-auto"><img src="/images/portal-preview/portal-mobile-dashboard.webp" alt="Example portal overview on a phone" width="780" height="1688" loading="lazy" decoding="async"></div>
+                <figcaption class="mt-4 text-sm text-gray-600">Overview</figcaption>
+            </figure>
+
+            <figure class="text-center" data-aos="fade-up" data-aos-delay="100">
+                <div class="rp-phone mx-auto"><img src="/images/portal-preview/portal-mobile-report.webp" alt="Example report with a note and letter from the doctor on a phone" width="780" height="1688" loading="lazy" decoding="async"></div>
+                <figcaption class="mt-4 text-sm text-gray-600">Your doctor's comments</figcaption>
+            </figure>
+
+            <figure class="text-center" data-aos="fade-up" data-aos-delay="200">
+                <div class="rp-phone mx-auto"><img src="/images/portal-preview/portal-mobile-marker.webp" alt="Example of one test explained, with a trend chart, on a phone" width="780" height="1688" loading="lazy" decoding="async"></div>
+                <figcaption class="mt-4 text-sm text-gray-600">Each test explained</figcaption>
+            </figure>
+
+        </div>
+
+        <p class="text-center"><span class="rp-sample">Example shown with sample data, not a real patient</span></p>
+
+    </div>
+</section>
+
+
+
+<!-- ============================================================
+     HOW YOUR RESULTS REACH YOU
+============================================================ -->
+
+<section class="py-20" style="background:#f7f9fc">
+    <div class="max-w-7xl mx-auto px-6">
+
+        <div class="text-center max-w-2xl mx-auto mb-14" data-aos="fade-up">
+
+            <p class="eyebrow mb-3">How it works</p>
+
+            <h2 class="section-title mb-5">
+                How your results reach you
+            </h2>
+
+        </div>
+
+        <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+
+            <div class="rp-step" data-aos="fade-up">
+                <div class="n">1</div>
+                <h3 class="text-lg font-semibold text-[#102a43] mb-2">We take your sample</h3>
+                <p class="text-gray-600 text-sm leading-relaxed">In clinic or at home. It goes to our UKAS-accredited partner laboratory.</p>
+            </div>
+
+            <div class="rp-step" data-aos="fade-up" data-aos-delay="100">
+                <div class="n">2</div>
+                <h3 class="text-lg font-semibold text-[#102a43] mb-2">A doctor reviews them</h3>
+                <p class="text-gray-600 text-sm leading-relaxed">Every report is checked by one of our doctors before you can see it.</p>
+            </div>
+
+            <div class="rp-step" data-aos="fade-up" data-aos-delay="200">
+                <div class="n">3</div>
+                <h3 class="text-lg font-semibold text-[#102a43] mb-2">We email you</h3>
+                <p class="text-gray-600 text-sm leading-relaxed">You get an email when your results are ready, with a link to set up your portal if it's your first test.</p>
+            </div>
+
+            <div class="rp-step" data-aos="fade-up" data-aos-delay="300">
+                <div class="n">4</div>
+                <h3 class="text-lg font-semibold text-[#102a43] mb-2">Sign in securely</h3>
+                <p class="text-gray-600 text-sm leading-relaxed">Only you can see your results. You'll be signed out automatically if you leave the portal open.</p>
+            </div>
+
+        </div>
+
+        <div class="text-center mt-14" data-aos="fade-up">
+            <a href="appointment.html" class="btn-primary">Book your blood test</a>
+            <p class="text-sm text-gray-500 mt-4">Already a patient? <a href="/portal/" class="text-[#1769aa] font-semibold">Log in to your portal</a></p>
+        </div>
+
+    </div>
+</section>
+
+
+
+<!-- ============================================================
+     FOOTER
+============================================================ -->
+
+<footer
+    class="bg-[#0b1c2b] text-white">
+
+    <div
+        class="max-w-7xl mx-auto px-5 py-16">
+
+
+        <div
+            class="grid md:grid-cols-3 gap-12">
+
+
+            <!-- Brand -->
+
+            <div>
+
+                <img
+                    src="/images/prime-life-diagnostics-logo.webp"
+                    alt="Prime Life Diagnostics"
+                    class="h-16 w-auto mb-6 brightness-0 invert">
+
+                <p
+                    class="text-gray-400 leading-relaxed">
+
+                    Private blood testing and health checks
+                    designed to make understanding your health
+                    simpler.
+
+                </p>
+
+            </div>
+
+
+
+            <!-- Links -->
+
+            <div>
+
+                <h3
+                    class="font-semibold text-lg mb-5">
+
+                    Quick Links
+
+                </h3>
+
+
+                <div class="space-y-3">
+
+                    <a
+                        href="index.html"
+                        class="block text-gray-400 hover:text-white">
+
+                        Home
+
+                    </a>
+
+
+                    <a
+                        href="bloodtestspanels.html"
+                        class="block text-gray-400 hover:text-white">
+
+                        Blood Tests
+
+                    </a>
+
+                    <a href="private-blood-tests-doncaster.html"
+                        class="block text-gray-400 hover:text-white">
+                        Doncaster Clinic
+                    </a>
+
+
+                    <a
+                        href="ourmission.html"
+                        class="block text-gray-400 hover:text-white">
+
+                        Our Mission
+
+                    </a>
+
+
+                    <a
+                        href="chooseus.html"
+                        class="block text-gray-400 hover:text-white">
+
+                        Why Us
+
+                    </a>
+
+
+                    <a
+                        href="FAQs.html"
+                        class="block text-gray-400 hover:text-white">
+
+                        FAQs
+
+                    </a>
+
+
+                    <a
+                        href="appointment.html"
+                        class="block text-gray-400 hover:text-white">
+
+                        Book Appointment
+
+                    </a>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- Contact -->
+
+            <div>
+
+                <h3
+                    class="font-semibold text-lg mb-5">
+
+                    Contact
+
+                </h3>
+
+
+                <div
+                    class="space-y-3 text-gray-400">
+
+                    <p>
+                        info@primelifediagnostics.co.uk
+                    </p>
+
+                    <p>
+                        01302 203565
+                    </p>
+
+                    <p>
+                        105 Scrooby Road,<br>
+                        Bircotes,<br>
+                        Doncaster,<br>
+                        DN11 8JN
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+
+        <!-- Footer bottom -->
+
+        <div
+            class="border-t border-white/10 mt-14 pt-8">
+
+
+            <!-- Social icons -->
+
+            <div
+                class="flex justify-center gap-5 mb-8">
+
+
+                <!-- TikTok -->
+
+                <a
+                    href="https://www.tiktok.com/@prime.life.diagnostics"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="TikTok"
+                    class="text-gray-400 hover:text-white">
+
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        class="w-6 h-6">
+
+                        <path
+                            d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.68h-3.4v13.76a2.9 2.9 0 1 1-2.9-2.9c.2 0 .39.02.58.06V9.5a6.34 6.34 0 1 0 5.72 6.27V8.69a8.16 8.16 0 0 0 4.77 1.53V6.69z">
+                        </path>
+
+                    </svg>
+
+                </a>
+
+
+                <!-- Instagram -->
+
+                <a
+                    href="https://www.instagram.com/prime.life.diagnostics/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Instagram"
+                    class="text-gray-400 hover:text-white">
+
+                    <i
+                        data-feather="instagram">
+                    </i>
+
+                </a>
+
+
+                <!-- Facebook -->
+
+                <a
+                    href="https://www.facebook.com/profile.php?id=61581186570303&sk=about"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Facebook"
+                    class="text-gray-400 hover:text-white">
+
+                    <i
+                        data-feather="facebook">
+                    </i>
+
+                </a>
+
+            </div>
+
+
+
+            <!-- Copyright -->
+
+            <div
+                class="text-center">
+
+                <p
+                    class="text-sm text-gray-500">
+
+                    © 2026 Prime Life Diagnostics.
+                    All rights reserved.
+
+                </p>
+
+
+
+                <!-- CQC / UKAS -->
+
+                <div
+                    class="flex justify-center items-center gap-7 mt-7">
+
+
+                    <a
+                        href="https://www.cqc.org.uk/provider/1-24970013163"
+                        target="_blank"
+                        rel="noopener noreferrer">
+
+                        <img
+                            src="/images/cqc-care-quality-commission-logo.webp"
+                            alt="CQC Regulated"
+                            class="h-14">
+
+                    </a>
+
+
+                    <img
+                        src="/images/ukas-medical-accreditation-logo.webp"
+                        alt="UKAS Accredited"
+                        class="h-14">
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</footer>
+
+
+
+
+<style>
+/* =================================
+   DOCTOR VIDEO
+================================= */
+.pld-video-card{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:56px;align-items:center;background:#fff;border:1px solid #e7edf2;border-radius:16px;padding:36px;box-shadow:0 1px 2px rgba(16,42,67,.04)}
+.pld-video-wrap{position:relative;border-radius:12px;overflow:hidden;background:#dfe5ea;box-shadow:0 18px 40px rgba(16,42,67,.14);aspect-ratio:9/16}
+.pld-video{display:block;width:100%;height:100%;object-fit:cover;background:#dfe5ea}
+.pld-video-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#1769aa;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 26px rgba(16,42,67,.25);cursor:pointer;transition:transform .2s ease}
+.pld-video-play:hover{transform:translate(-50%,-50%) scale(1.06)}
+.pld-video-play svg{width:34px;height:34px;margin-left:4px}
+.pld-video-wrap.is-playing .pld-video-play{display:none}
+@media (max-width:768px){
+  .pld-video-card{grid-template-columns:minmax(0,1fr);gap:28px;padding:20px}
+  .pld-video-wrap{max-width:320px;width:100%;margin:0 auto}
+}
+</style>
+
+<!-- ============================================================
+     JAVASCRIPT
+============================================================ -->
+
+<script>
+
+
+    /* =========================================================
+       AOS
+    ========================================================= */
+
+    AOS.init({
+
+        duration: 700,
+
+        once: true,
+
+        offset: 70
+
+    });
+
+
+
+    /* =========================================================
+       FEATHER ICONS
+    ========================================================= */
+
+    feather.replace();
+
+
+
+    /* =========================================================
+       DOCTOR VIDEO: hide the big play button while playing
+    ========================================================= */
+
+    (function () {
+        var v = document.getElementById("pldDoctorVideo");
+        if (!v) return;
+        var wrap = v.parentNode;
+        v.addEventListener("play", function () { wrap.classList.add("is-playing"); });
+        v.addEventListener("pause", function () { if (!v.seeking) wrap.classList.remove("is-playing"); });
+        v.addEventListener("ended", function () { wrap.classList.remove("is-playing"); });
+    })();
+
+
+
+    /* =========================================================
+       MOBILE MENU
+    ========================================================= */
+
+    const menuBtn =
+        document.getElementById("menu-btn");
+
+    const closeMenu =
+        document.getElementById("close-menu");
+
+    const mobileMenu =
+        document.getElementById("mobile-menu");
+
+
+    menuBtn.addEventListener(
+        "click",
+        function () {
+
+            mobileMenu.classList.remove("hidden");
+
+        }
+    );
+
+
+    closeMenu.addEventListener(
+        "click",
+        function () {
+
+            mobileMenu.classList.add("hidden");
+
+        }
+    );
+
+
+    document
+        .querySelectorAll("#mobile-menu a")
+        .forEach(function (link) {
+
+            link.addEventListener(
+                "click",
+                function () {
+
+                    mobileMenu.classList.add("hidden");
+
+                }
+            );
+
+        });
+
+
+
+    /* =========================================================
+       FAQ
+    ========================================================= */
+
+    function toggleFAQ(button) {
+
+        const answer =
+            button.nextElementSibling;
+
+        const icon =
+            button.querySelector(
+                ".faq-icon"
+            );
+
+
+        answer.classList.toggle(
+            "hidden"
+        );
+
+
+        if (
+            answer.classList.contains(
+                "hidden"
+            )
+        ) {
+
+            icon.textContent = "+";
+
+        } else {
+
+            icon.textContent = "−";
+
+        }
+
+    }
+
+
+
+    /* =========================================================
+       DYNAMIC FIXED HEADER SPACING
+    ========================================================= */
+
+    function updateSpacing() {
+
+        const banner =
+            document.querySelector(
+                ".promo-banner"
+            );
+
+        const nav =
+            document.querySelector(
+                ".main-nav"
+            );
+
+
+        if (banner && nav) {
+
+            const totalHeight =
+                banner.offsetHeight +
+                nav.offsetHeight;
+
+
+            document.body.style.paddingTop =
+                totalHeight + "px";
+
+        }
+
+    }
+
+
+    window.addEventListener(
+        "load",
+        updateSpacing
+    );
+
+
+    window.addEventListener(
+        "resize",
+        updateSpacing
+    );
+
+
+</script>
+
+
+
+<!-- Promo banner removed: keep the fixed navigation at the top and space the page below it -->
+<style>.main-nav{top:0 !important}</style>
+<script>
+(function () {
+    function fitNav() {
+        var nav = document.querySelector('.main-nav');
+        if (nav && getComputedStyle(nav).position === 'fixed') {
+            document.body.style.paddingTop = nav.offsetHeight + 'px';
+        }
+    }
+    fitNav();
+    window.addEventListener('load', fitNav);
+    window.addEventListener('resize', fitNav);
+})();
+</script>
+</body>
+
+</html>
+   
