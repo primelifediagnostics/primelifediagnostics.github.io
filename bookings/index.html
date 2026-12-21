@@ -157,6 +157,8 @@
     /* promo codes */
     .promo-form{grid-template-columns:1fr 1fr}
     .promo-form label:first-child, .promo-form label.full{grid-column:1/-1}
+    table.code-t .hide-m{display:none}
+    table.code-t td{white-space:nowrap}
     table.promo-t thead{display:none}
     table.promo-t, table.promo-t tbody{display:block}
     table.promo-t tr{display:grid;grid-template-columns:1fr auto;gap:4px 10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
@@ -303,6 +305,8 @@ const demo={
       mk({mode:"clinic",appt_date:t,appt_time:"11:30",status:"confirmed",services:[{id:"fatigue-screen",name:"Fatigue Screen",price:139}],subtotal:139,referral_code:"PHARM-DONC",first_name:"Sarah",last_name:"Patel",dob:"1991-06-22",sex:"female",email:"sarah@example.com",phone:"07700 900102",patient_notes:"A bit nervous with needles"}),
       mk({mode:"home",appt_date:null,status:"requested",paid:true,payment_method:"online",services:[{id:"comprehensive-female",name:"Comprehensive Female Package",price:199}],subtotal:199,home_fee:59,first_name:"Emma",last_name:"Clarke",dob:"1978-09-03",sex:"female",email:"emma@example.com",phone:"07700 900103",address_line1:"12 Station Road",town:"Retford",postcode:"DN22 6AA"}),
       mk({mode:"home",appt_date:null,status:"awaiting_payment",payment_method:"online",services:[{id:"vitamin-d",name:"Vitamin D",price:58.5}],subtotal:58.5,home_fee:59,first_name:"Tom",last_name:"Price",dob:"1990-03-03",sex:"male",email:"tom@example.com",phone:"07700 900105",address_line1:"4 Mill Lane",town:"Worksop",postcode:"S80 1AA"}),
+      mk({mode:"clinic",appt_date:t.slice(0,8)+"01",appt_time:"10:30",status:"completed",services:[{id:"male-hormone-gold",name:"Male Hormone Screen Gold",price:99}],subtotal:99,discount:9.9,discount_code:"BAWTRY10",first_name:"Liam",last_name:"Shaw",dob:"1995-04-14",sex:"male",email:"liam@example.com",phone:"07700 900106",paid:true}),
+      mk({mode:"clinic",appt_date:t.slice(0,8)+"02",appt_time:"12:00",status:"completed",services:[{id:"comprehensive-male",name:"Comprehensive Male Package",price:199}],subtotal:199,discount:19.9,discount_code:"IGNITE10",first_name:"Ryan",last_name:"Cole",dob:"1988-01-20",sex:"male",email:"ryan@example.com",phone:"07700 900107",paid:true}),
       mk({mode:"clinic",appt_date:addDays(t,1),appt_time:"10:00",status:"confirmed",services:[{id:"iron-screen",name:"Iron Screen",price:49},{id:"vitamin-d",name:"Vitamin D",price:65}],subtotal:114,first_name:"Mark",last_name:"Wilson",dob:"1969-12-30",sex:"male",email:"mark@example.com",phone:"07700 900104",paid:true,payment_method:"online"})
     ]);
   }
@@ -334,6 +338,17 @@ const api={
     const {data,error}=await sb.from("promo_codes").select("*").order("created_at",{ascending:false}); if(error) throw error; return data; },
   async savePromo(p,isNew){ if(DEMO){const a=demo.cfg.promos;const i=a.findIndex(x=>x.code===p.code);i<0?a.unshift(p):Object.assign(a[i],p);return}
     const {error}=isNew? await sb.from("promo_codes").insert(p) : await sb.from("promo_codes").update(p).eq("code",p.code); if(error) throw error; },
+  async codeBookings(from,to){ if(DEMO) return demo.get();
+    const end=addDays(to,1);
+    const {data,error}=await sb.from("bookings").select("appt_date,created_at,status,discount_code,referral_code,subtotal,discount,paid")
+      .or(`and(appt_date.gte.${from},appt_date.lte.${to}),and(appt_date.is.null,created_at.gte.${from},created_at.lt.${end})`).limit(5000);
+    if(error) throw error; return data; },
+  async payouts(){ if(DEMO){ try{return JSON.parse(localStorage.getItem("pld_demo_payouts")||"[]")}catch(e){return[]} }
+    const {data,error}=await sb.from("code_payouts").select("*").order("month",{ascending:false}).limit(1000); if(error) throw error; return data; },
+  async markPaid(p){ if(DEMO){ const a=await api.payouts(); a.unshift({...p,paid_on:londonToday()}); lsSet("pld_demo_payouts",JSON.stringify(a)); return }
+    const {error}=await sb.from("code_payouts").upsert(p); if(error) throw error; },
+  async unmarkPaid(code,month){ if(DEMO){ lsSet("pld_demo_payouts",JSON.stringify((await api.payouts()).filter(x=>!(x.code===code&&x.month===month)))); return }
+    const {error}=await sb.from("code_payouts").delete().eq("code",code).eq("month",month); if(error) throw error; },
   async delPromo(code){ if(DEMO){demo.cfg.promos=demo.cfg.promos.filter(x=>x.code!==code);return}
     const {error}=await sb.from("promo_codes").delete().eq("code",code); if(error) throw error; },
   async blocked(){ if(DEMO) return demo.cfg.blocked.slice().sort((a,b)=>a.day<b.day?-1:1);
@@ -345,7 +360,7 @@ const api={
 };
 
 /* ===================== state & views ===================== */
-const S={promos:[],tab:"bookings",range:"upcoming",status:"active",q:"",list:[],open:null,services:[],settings:null,hours:[],blocked:[]};
+const S={codeMonth:londonToday().slice(0,7),codeRate:Number(lsGet("pld_code_rate")||10),codeRows:[],payouts:[],promos:[],tab:"bookings",range:"upcoming",status:"active",q:"",list:[],open:null,services:[],settings:null,hours:[],blocked:[]};
 
 function shell(inner){
   return `<header class="bar"><div class="in"><div class="brand"><b>Prime Life Diagnostics</b><br><small>Bookings manager</small></div>
@@ -462,7 +477,8 @@ const views={
       <td><b>${esc(p.code)}</b></td><td>${Number(p.percent_off)}% off</td><td>${AP[p.applies_to]}</td>
       <td class="hide-m muted">${p.valid_from?p.valid_from.split("-").reverse().join("/"):"Now"} – ${p.valid_until?p.valid_until.split("-").reverse().join("/"):"no end"}</td>
       <td><span class="pill p-${state(p)==="Live"?"confirmed":"cancelled"}">${state(p)}</span></td><td class="hide-m muted">${esc(p.note||"")}</td>
-      <td style="text-align:right;white-space:nowrap"><button class="btn sec sm" data-toggle-promo="${esc(p.code)}">${p.active?"Switch off":"Switch on"}</button> <button class="btn danger sm" data-del-promo="${esc(p.code)}">Delete</button></td></tr>`).join("")}</tbody></table>`:`<div class="empty">No promo codes yet. Add one above when you run a promotion.</div>`}</div>`;
+      <td style="text-align:right;white-space:nowrap"><button class="btn sec sm" data-toggle-promo="${esc(p.code)}">${p.active?"Switch off":"Switch on"}</button> <button class="btn danger sm" data-del-promo="${esc(p.code)}">Delete</button></td></tr>`).join("")}</tbody></table>`:`<div class="empty">No promo codes yet. Add one above when you run a promotion.</div>`}</div>
+    ${codeTotalsView()}`;
   },
   closed(){
     return `<h1>Closed dates</h1><p class="muted" style="margin-top:-8px">Patients can't book on these days (clinic or home visits). Add bank holidays and leave here.</p>
@@ -474,6 +490,64 @@ const views={
 
 // paid bookings whose tests were changed afterwards: >0 still to collect, <0 to refund
 const balance=b=>b.paid&&b.amount_paid!=null?Math.round((Number(b.total)-Number(b.amount_paid))*100)/100:0;
+// per-code monthly totals (gym referral commission)
+function monthRange(m){ const [y,mo]=m.split("-").map(Number); const last=new Date(Date.UTC(y,mo,0)).getUTCDate(); return [`${m}-01`,`${m}-${String(last).padStart(2,"0")}`]; }
+function codeTotals(){
+  const [from,to]=monthRange(S.codeMonth), g={};
+  S.codeRows.forEach(b=>{
+    const day=b.appt_date||String(b.created_at||"").slice(0,10);
+    if(!(day>=from&&day<=to)) return;
+    if(["cancelled","no_show","awaiting_payment"].includes(b.status)) return;
+    const code=String(b.discount_code||b.referral_code||"").trim().toUpperCase(); if(!code) return;
+    const r=g[code]||(g[code]={code,done:0,upcoming:0,value:0,discount:0,upValue:0});
+    const v=Math.max(0,Number(b.subtotal||0)-Number(b.discount||0));
+    if(b.status==="completed"){ r.done++; r.value+=v; r.discount+=Number(b.discount||0); } else { r.upcoming++; r.upValue+=v; }
+  });
+  return Object.values(g).map(r=>({...r,commission:Math.round(r.value*S.codeRate)/100})).sort((a,b)=>b.value-a.value||a.code.localeCompare(b.code));
+}
+function codeTotalsView(){
+  const rows=codeTotals(), sum=k=>rows.reduce((a,r)=>a+r[k],0);
+  const label=new Date(S.codeMonth+"-01T12:00:00Z").toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+  return `<div class="card" style="margin-top:16px"><h3>Totals by code (for gym and partner commission)</h3>
+    <p class="muted" style="margin-top:-6px">Bookings in the month that used a promo or referral code. Commission is worked out on <b>completed</b> bookings only, on the test price after the discount (home visit fees not included). Cancelled, no-show and unpaid bookings are left out. Only totals are shown, so you can share them with a partner without any patient details.</p>
+    <div class="tools" style="margin-bottom:10px"><label>Month <input class="s" type="month" id="code-month" value="${esc(S.codeMonth)}" max="${londonToday().slice(0,7)}"></label>
+      <label>Commission % <input class="s" type="number" id="code-rate" min="0" max="100" step="0.5" value="${S.codeRate}" style="width:90px" inputmode="decimal"></label>
+      <span class="right"></span><button class="btn sec sm" data-act="code-csv" ${rows.length?"":"disabled"}>Export CSV</button></div>
+    ${rows.length?`<div style="overflow-x:auto"><table class="code-t"><thead><tr><th>Code</th><th>Completed</th><th class="hide-m">Upcoming</th><th>Tests value</th><th class="hide-m">Discount given</th><th>Commission</th><th>Paid to partner</th></tr></thead><tbody>${rows.map(r=>`<tr>
+      <td><b>${esc(r.code)}</b></td><td data-label="Completed">${r.done}</td><td class="hide-m">${r.upcoming}${r.upcoming?` <span class="muted">(${money(r.upValue)})</span>`:""}</td>
+      <td data-label="Tests value">${money(r.value)}</td><td class="hide-m">${money(r.discount)}</td><td data-label="Commission"><b>${money(r.commission)}</b></td><td data-label="Paid">${paidCell(r)}</td></tr>`).join("")}
+      <tr class="tot"><td><b>Total</b></td><td><b>${sum("done")}</b></td><td class="hide-m">${sum("upcoming")}</td><td><b>${money(sum("value"))}</b></td><td class="hide-m">${money(sum("discount"))}</td><td><b>${money(sum("commission"))}</b></td><td>${payoutSummary(rows)}</td></tr></tbody></table></div>`
+      :`<div class="empty">No bookings used a code in ${esc(label)}.</div>`}</div>
+  ${payoutHistoryView()}`;
+}
+const payoutFor=(code,month)=>S.payouts.find(x=>x.code===code&&x.month===month);
+const ddmm=d=>d?d.split("-").reverse().join("/"):"";
+function paidCell(r){
+  const p=payoutFor(r.code,S.codeMonth);
+  if(p) return `<span class="pill p-paid">Paid ${money(p.amount)}</span> <span class="muted">${ddmm(p.paid_on)}</span>${Math.abs(Number(p.amount)-r.commission)>=0.01?`<div style="color:var(--warn);font-size:12.5px;font-weight:700">Now owed ${money(r.commission)}</div>`:""} <button class="btn sec sm" data-unpay="${esc(r.code)}">Undo</button>`;
+  return r.commission>0?`<span class="pill p-unpaid">Not paid</span> <button class="btn sm" data-pay="${esc(r.code)}" data-amt="${r.commission}">Mark paid</button>`:`<span class="muted">Nothing due</span>`;
+}
+function payoutSummary(rows){
+  const due=rows.filter(r=>r.commission>0), paid=due.filter(r=>payoutFor(r.code,S.codeMonth));
+  return due.length?`${paid.length} of ${due.length} paid`:"";
+}
+function payoutHistoryView(){
+  const months=[...new Set(S.payouts.map(p=>p.month))].sort().reverse().slice(0,12);
+  const ml=m=>new Date(m+"-01T12:00:00Z").toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+  return `<div class="card" style="margin-top:16px"><h3>Commission payments made</h3>
+    ${months.length?`<div style="overflow-x:auto"><table class="code-t"><thead><tr><th>Month</th><th>Partner code</th><th>Amount</th><th>Paid on</th></tr></thead><tbody>${months.map(m=>{const ps=S.payouts.filter(p=>p.month===m);
+      return ps.map((p,i)=>`<tr><td>${i?"":`<b>${esc(ml(m))}</b>`}</td><td>${esc(p.code)}</td><td>${money(p.amount)}</td><td>${ddmm(p.paid_on)}</td></tr>`).join("")+
+      `<tr class="tot"><td></td><td class="muted">Month total</td><td><b>${money(ps.reduce((a,p)=>a+Number(p.amount),0))}</b></td><td></td></tr>`}).join("")}</tbody></table></div>`
+    :`<div class="empty">No commission payments recorded yet. Use “Mark paid” above once you've paid a partner.</div>`}</div>`;
+}
+async function loadCodeRows(){ const [f,t]=monthRange(S.codeMonth); try{ const [a,b]=await Promise.all([api.codeBookings(f,t),api.payouts()]); S.codeRows=a; S.payouts=b; }catch(e){ S.codeRows=[]; toast(e.message||"Couldn't load code totals",true); } }
+function exportCodeCsv(){
+  const rows=codeTotals(), cols=["code","completed_bookings","upcoming_bookings","tests_value","discount_given","commission_percent","commission"];
+  const lines=rows.map(r=>[r.code,r.done,r.upcoming,r.value.toFixed(2),r.discount.toFixed(2),S.codeRate,r.commission.toFixed(2)].map(v=>{ v=String(v); if(/^[=+\-@]/.test(v)) v="'"+v; return `"${v.replace(/"/g,'""')}"`; }).join(","));
+  const blob=new Blob(["\ufeff"+cols.join(",")+"\n"+lines.join("\n")],{type:"text/csv"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`code-totals-${S.codeMonth}.csv`; a.click();
+}
+
 const balanceText=b=>{const x=balance(b);return x>0?`${money(x)} still to pay`:x<0?`${money(-x)} to refund`:""};
 
 function drawer(b){
@@ -779,7 +853,7 @@ async function load(tab){
     if(tab==="tests") S.services=(await api.services()).map(s=>({...s,price:Number(s.price),was_price:s.was_price==null?null:Number(s.was_price)}));
     if(tab==="settings"){ const r=await api.settings(); S.settings=r.settings; S.hours=r.hours; }
     if(tab==="closed") S.blocked=await api.blocked();
-    if(tab==="promos") S.promos=await api.promos();
+    if(tab==="promos"){ S.promos=await api.promos(); await loadCodeRows(); }
   }catch(e){ toast(e.message||"Couldn't load data",true); }
   S.tab=tab; render();
 }
@@ -793,7 +867,7 @@ document.addEventListener("click", async e=>{
     try{ if(act==="alerts-on") await alertsOn(); else if(act==="alerts-off") await alertsOff(); else await alertsTest(); }
     catch(err){ toast(err.message||"Something went wrong",true); }
     document.querySelector('[aria-label="Booking alerts"]')?.closest(".modal").remove(); render(); return; }
-  const t=e.target.closest("[data-edit-bk],[data-settle],[data-check-sq],[data-tab],[data-range],[data-act],[data-open],[data-save-svc],[data-save-bk],[data-confirm-bk],[data-del-blocked],[data-toggle-promo],[data-del-promo]"); if(!t) return;
+  const t=e.target.closest("[data-edit-bk],[data-settle],[data-check-sq],[data-tab],[data-range],[data-act],[data-open],[data-save-svc],[data-save-bk],[data-confirm-bk],[data-del-blocked],[data-toggle-promo],[data-del-promo],[data-pay],[data-unpay]"); if(!t) return;
   const d=t.dataset;
   if(d.act==="close-bg" && e.target!==t) return;
   if(d.tab){ S.open=null; await load(d.tab); return; }
@@ -803,6 +877,9 @@ document.addEventListener("click", async e=>{
   if(d.act==="refresh"){ await load("bookings"); toast("Updated"); return; }
   if(d.act==="logout"){ if(sb) await sb.auth.signOut(); location.reload(); return; }
   if(d.act==="csv"){ exportCsv(); return; }
+  if(d.act==="code-csv"){ exportCodeCsv(); return; }
+  if(d.pay){ t.disabled=true; try{ await api.markPaid({code:d.pay,month:S.codeMonth,amount:Number(d.amt)}); await loadCodeRows(); render(); toast(`${d.pay} marked as paid for ${S.codeMonth.split("-").reverse().join("/")}`); }catch(err){ t.disabled=false; toast(err.message,true); } return; }
+  if(d.unpay){ t.disabled=true; try{ await api.unmarkPaid(d.unpay,S.codeMonth); await loadCodeRows(); render(); toast("Payment record removed"); }catch(err){ t.disabled=false; toast(err.message,true); } return; }
   if(d.checkSq){ t.disabled=true; t.textContent="Checking…";
     try{ const r=await api.checkSquare(d.checkSq); S.list=await api.bookings(); render(); toast(r.paid?"Payment found – booking marked as paid":"No completed payment in Square yet", !r.paid); }
     catch(err){ toast(err.message,true); t.disabled=false; t.textContent="Check Square payment"; } return; }
@@ -866,7 +943,9 @@ document.addEventListener("click", async e=>{
   if(d.delBlocked){ try{ await api.delBlocked(d.delBlocked); await load("closed"); }catch(err){ toast(err.message,true); } return; }
 });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&S.open){S.open=null;render()} if(e.key==="Enter"&&e.target.dataset?.open){S.open=e.target.dataset.open;render()} });
-document.addEventListener("change",e=>{ if(e.target.id==="status"){ S.status=e.target.value; render(); } });
+document.addEventListener("change",async e=>{ if(e.target.id==="status"){ S.status=e.target.value; render(); }
+  if(e.target.id==="code-month" && /^\d{4}-\d{2}$/.test(e.target.value)){ S.codeMonth=e.target.value; await loadCodeRows(); render(); }
+  if(e.target.id==="code-rate"){ const v=Number(e.target.value); if(v>=0&&v<=100){ S.codeRate=v; lsSet("pld_code_rate",String(v)); render(); } } });
 document.addEventListener("input",e=>{ if(e.target.id==="q"){ S.q=e.target.value; const p=e.target.selectionStart; render(); const q=$("#q"); q.focus(); q.setSelectionRange(p,p); } });
 
 function exportCsv(){
