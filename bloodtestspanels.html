@@ -1055,6 +1055,23 @@
         .panel-measures li{font-size:13px;line-height:1.3;color:#174d73;background:#eef5fa;border-radius:4px;padding:5px 9px}
         .panel-footer{margin-top:auto}
         .panel-measures{padding-bottom:24px}
+        /* Flagship packages and all other tests */
+        .tier{margin-bottom:40px}
+        .tier-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+        .panel-measures .cnt{font-size:14px;font-weight:400;color:#425466;margin-bottom:10px}.panel-measures .cnt b{font-size:22px;font-weight:600;color:#102a43;margin-right:3px}
+        .dots{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:16px}.dots i{width:9px;height:9px;border-radius:50%;background:#1769aa}
+        .metal{display:inline-block;font-size:15px;line-height:1.2;font-weight:600;border-radius:4px;padding:4px 10px;vertical-align:2px}
+        .metal.gold{background:#f3e3b8;color:#5f430a}.metal.silver{background:#dfe5ea;color:#35424f}
+        .tier-1{background:#102a43;border:1px solid #c9a45c}.tier-1:hover,.tier-1:focus-within{border-color:#e7cb8b}
+        .tier-1 .panel-content{padding:34px}
+        .tier-1 .panel-category{color:#e3cb96}.tier-1 .panel-title{color:#fff;font-size:28px}.tier-1 .panel-description{color:#d3e0ea;font-size:15px}
+        .tier-1 .cnt{color:#d3e0ea}.tier-1 .cnt b{color:#e7cb8b;font-size:34px}.tier-1 .dots i{background:#d8b56d}
+        .tier-1 .panel-measures li{background:#24405a;color:#eaf2f8}
+        .tier-1 .panel-footer{border-color:#3a546b}.tier-1 .panel-price small,.tier-1 .old-price{color:#b3c3d0}.tier-1 .new-price{color:#fff;font-size:30px}
+        .tier-1 .learn-link{color:#e7cb8b}.tier-1 .learn-link:hover{color:#fff}.tier-1 .book-link{background:#d8b56d;color:#102a43}.tier-1 .book-link:hover{background:#e7cb8b}
+        @media (min-width:768px){.tier-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+        @media (min-width:1024px){.g2{grid-template-columns:repeat(6,minmax(0,1fr))}.g2>*{grid-column:span 2}.g2>.half{grid-column:span 3}}
+        @media (max-width:640px){.tier-1 .panel-content{padding:26px 22px}.tier-1 .panel-title{font-size:24px}.tier{margin-bottom:32px}}
     </style>
 
 
@@ -1506,17 +1523,9 @@
              PANEL GRID
         ====================================================== -->
 
-        <div
-            id="panelGrid"
-            class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
-
-
-            <!-- =================================================
-                 1. COMPREHENSIVE MALE
-            ================================================== -->
-
+        <div id="panelGrid"><section class="tier" data-tier="1"><div class="tier-grid g1">
             <article
-                class="panel-card"
+                class="panel-card tier-1"
                 id="comprehensive"
                 data-aos="fade-up"
                 data-category="comprehensive male men's health health">
@@ -1524,7 +1533,6 @@
                 
 
                 <div class="panel-content">
-                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /> <circle cx="12" cy="7" r="4" /> </svg></div>
 
                     <div class="panel-category">
                         Men's Health
@@ -1541,7 +1549,7 @@
                         causes for hair thinning or hair loss.
                     </p>
 
-                    <div class="panel-measures"><p>What it measures</p><ul><li>50+ biomarkers</li><li>Male hormones</li><li>Full blood count</li><li>Liver &amp; kidney</li><li>Cholesterol</li><li>HbA1c</li><li>Thyroid</li><li>Iron &amp; vitamins</li></ul></div>
+                    <div class="panel-measures"><p class="cnt"><b>50+</b> biomarkers</p><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><ul><li>Male hormones</li><li>Full blood count</li><li>Liver &amp; kidney</li><li>Cholesterol</li><li>HbA1c</li><li>Thyroid</li><li>Iron &amp; vitamins</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -1572,21 +1580,14 @@
 
             </article>
 
-
-
-            <!-- =================================================
-                 2. COMPREHENSIVE FEMALE
-            ================================================== -->
-
             <article
-                class="panel-card"
+                class="panel-card tier-1"
                 data-aos="fade-up"
                 data-category="comprehensive female women's health health">
 
                 
 
                 <div class="panel-content">
-                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /> <circle cx="12" cy="7" r="4" /> </svg></div>
 
                     <div class="panel-category">
                         Women's Health
@@ -1604,7 +1605,7 @@
                         hair thinning, hair loss and menopause.
                     </p>
 
-                    <div class="panel-measures"><p>What it measures</p><ul><li>50+ biomarkers</li><li>Female hormones</li><li>Full blood count</li><li>Liver &amp; kidney</li><li>Cholesterol</li><li>HbA1c</li><li>Thyroid</li><li>Iron &amp; vitamins</li></ul></div>
+                    <div class="panel-measures"><p class="cnt"><b>50+</b> biomarkers</p><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><ul><li>Female hormones</li><li>Full blood count</li><li>Liver &amp; kidney</li><li>Cholesterol</li><li>HbA1c</li><li>Thyroid</li><li>Iron &amp; vitamins</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -1634,22 +1635,15 @@
                 </div>
 
             </article>
-
-
-
-            <!-- =================================================
-                 3. WEIGHT LOSS
-            ================================================== -->
-
+</div></section><section class="tier" data-tier="2"><div class="tier-grid g2">
             <article
-                class="panel-card"
+                class="panel-card tier-2"
                 data-aos="fade-up"
                 data-category="weight loss metabolic health">
 
                 
 
                 <div class="panel-content">
-                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="5" r="1" /> <path d="m9 20 3-6 3 6" /> <path d="m6 8 6 2 6-2" /> <path d="M12 10v4" /> </svg></div>
 
                     <div class="panel-category">
                         Metabolic Health
@@ -1668,7 +1662,7 @@
                         of weight gain.
                     </p>
 
-                    <div class="panel-measures"><p>What it measures</p><ul><li>Cholesterol</li><li>HbA1c</li><li>Thyroid</li><li>Liver</li><li>Kidney</li><li>Vitamin D</li></ul></div>
+                    <div class="panel-measures"><p class="cnt"><b>24</b> biomarkers</p><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><ul><li>Cholesterol</li><li>HbA1c</li><li>Thyroid</li><li>Liver</li><li>Kidney</li><li>Vitamin D</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -1699,21 +1693,14 @@
 
             </article>
 
-
-
-            <!-- =================================================
-                 4. FATIGUE
-            ================================================== -->
-
             <article
-                class="panel-card"
+                class="panel-card tier-2"
                 data-aos="fade-up"
                 data-category="fatigue vitamins thyroid iron general health">
 
                 
 
                 <div class="panel-content">
-                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <rect width="16" height="10" x="2" y="7" rx="2" ry="2" /> <line x1="22" x2="22" y1="11" y2="13" /> <line x1="6" x2="6" y1="11" y2="13" /> </svg></div>
 
                     <div class="panel-category">
                         General Health
@@ -1730,7 +1717,7 @@
                         vitamin B12 and vitamin D.
                     </p>
 
-                    <div class="panel-measures"><p>What it measures</p><ul><li>Full blood count</li><li>Iron</li><li>TSH &amp; Free T4</li><li>B12</li><li>Folate</li><li>Vitamin D</li><li>Kidney</li><li>HbA1c</li></ul></div>
+                    <div class="panel-measures"><p class="cnt"><b>32</b> biomarkers</p><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><ul><li>Full blood count</li><li>Iron</li><li>TSH &amp; Free T4</li><li>B12</li><li>Folate</li><li>Vitamin D</li><li>Kidney</li><li>HbA1c</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -1761,14 +1748,8 @@
 
             </article>
 
-
-
-            <!-- =================================================
-                 5. MALE HORMONE GOLD
-            ================================================== -->
-
             <article
-                class="panel-card"
+                class="panel-card tier-2"
                 id="hormones"
                 data-aos="fade-up"
                 data-category="male hormone testosterone hormones">
@@ -1776,14 +1757,13 @@
                 
 
                 <div class="panel-content">
-                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2" /> <path d="M8.5 2h7" /> <path d="M7 16h10" /> </svg></div>
 
                     <div class="panel-category">
                         Hormones
                     </div>
 
                     <h3 class="panel-title">
-                        Male Hormone Screen Gold
+                        Male Hormone Screen <span class="metal gold">Gold</span>
                     </h3>
 
                     <p class="panel-description">
@@ -1793,7 +1773,7 @@
                         energy and overall wellbeing.
                     </p>
 
-                    <div class="panel-measures"><p>What it measures</p><ul><li>Total &amp; free testosterone</li><li>SHBG</li><li>LH</li><li>FSH</li><li>Albumin</li><li>FAI</li></ul></div>
+                    <div class="panel-measures"><p class="cnt"><b>7</b> biomarkers</p><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><ul><li>Total &amp; free testosterone</li><li>SHBG</li><li>LH</li><li>FSH</li><li>Albumin</li><li>FAI</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -1824,28 +1804,21 @@
 
             </article>
 
-
-
-            <!-- =================================================
-                 6. MALE HORMONE SILVER
-            ================================================== -->
-
             <article
-                class="panel-card"
+                class="panel-card tier-2"
                 data-aos="fade-up"
                 data-category="male hormone testosterone">
 
                 
 
                 <div class="panel-content">
-                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2" /> <path d="M8.5 2h7" /> <path d="M7 16h10" /> </svg></div>
 
                     <div class="panel-category">
                         Hormones
                     </div>
 
                     <h3 class="panel-title">
-                        Male Hormone Screen Silver
+                        Male Hormone Screen <span class="metal silver">Silver</span>
                     </h3>
 
                     <p class="panel-description">
@@ -1854,7 +1827,7 @@
                         hormone levels.
                     </p>
 
-                    <div class="panel-measures"><p>What it measures</p><ul><li>Total &amp; free testosterone</li><li>SHBG</li><li>Albumin</li><li>FAI</li></ul></div>
+                    <div class="panel-measures"><p class="cnt"><b>5</b> biomarkers</p><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><ul><li>Total &amp; free testosterone</li><li>SHBG</li><li>Albumin</li><li>FAI</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -1885,28 +1858,21 @@
 
             </article>
 
-
-
-            <!-- =================================================
-                 7. FEMALE HORMONE GOLD
-            ================================================== -->
-
             <article
-                class="panel-card"
+                class="panel-card tier-2"
                 data-aos="fade-up"
                 data-category="female hormone women's health hormones">
 
                 
 
                 <div class="panel-content">
-                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2" /> <path d="M8.5 2h7" /> <path d="M7 16h10" /> </svg></div>
 
                     <div class="panel-category">
                         Women's Health
                     </div>
 
                     <h3 class="panel-title">
-                        Female Hormone Screen Gold
+                        Female Hormone Screen <span class="metal gold">Gold</span>
                     </h3>
 
                     <p class="panel-description">
@@ -1915,7 +1881,7 @@
                         overview of your hormone levels.
                     </p>
 
-                    <div class="panel-measures"><p>What it measures</p><ul><li>FSH</li><li>LH</li><li>Oestradiol</li><li>Testosterone</li><li>SHBG</li><li>FAI</li></ul></div>
+                    <div class="panel-measures"><p class="cnt"><b>6</b> biomarkers</p><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><ul><li>FSH</li><li>LH</li><li>Oestradiol</li><li>Testosterone</li><li>SHBG</li><li>FAI</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -1946,21 +1912,14 @@
 
             </article>
 
-
-
-            <!-- =================================================
-                 8. IRON
-            ================================================== -->
-
             <article
-                class="panel-card"
+                class="panel-card tier-2"
                 data-aos="fade-up"
                 data-category="iron anaemia fatigue general health">
 
                 
 
                 <div class="panel-content">
-                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z" /> </svg></div>
 
                     <div class="panel-category">
                         Vitamins & Minerals
@@ -1977,7 +1936,7 @@
                         and low energy.
                     </p>
 
-                    <div class="panel-measures"><p>What it measures</p><ul><li>Ferritin</li><li>Serum iron</li><li>Transferrin</li><li>TIBC</li><li>Transferrin saturation</li><li>UIBC</li></ul></div>
+                    <div class="panel-measures"><p class="cnt"><b>6</b> biomarkers</p><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><ul><li>Ferritin</li><li>Serum iron</li><li>Transferrin</li><li>TIBC</li><li>Transferrin saturation</li><li>UIBC</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -2008,14 +1967,8 @@
 
             </article>
 
-
-
-            <!-- =================================================
-                 9. VITAMINS
-            ================================================== -->
-
             <article
-                class="panel-card"
+                class="panel-card tier-2"
                 id="vitamins"
                 data-aos="fade-up"
                 data-category="vitamins vitamin d b12 folate">
@@ -2023,7 +1976,6 @@
                 
 
                 <div class="panel-content">
-                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" /> <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" /> </svg></div>
 
                     <div class="panel-category">
                         Vitamins
@@ -2040,7 +1992,7 @@
                         Vitamin D, B12 and Folate.
                     </p>
 
-                    <div class="panel-measures"><p>What it measures</p><ul><li>Vitamin D</li><li>Vitamin B12</li><li>Folate</li></ul></div>
+                    <div class="panel-measures"><p class="cnt"><b>3</b> biomarkers</p><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><ul><li>Vitamin D</li><li>Vitamin B12</li><li>Folate</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -2071,21 +2023,14 @@
 
             </article>
 
-
-
-            <!-- =================================================
-                 10. VITAMIN D
-            ================================================== -->
-
             <article
-                class="panel-card"
+                class="panel-card tier-2"
                 data-aos="fade-up"
                 data-category="vitamin vitamins vitamin d">
 
                 
 
                 <div class="panel-content">
-                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /> </svg></div>
 
                     <div class="panel-category">
                         Vitamins
@@ -2101,7 +2046,7 @@
                         health, immune function and overall wellbeing.
                     </p>
 
-                    <div class="panel-measures"><p>What it measures</p><ul><li>Vitamin D</li></ul></div>
+                    <div class="panel-measures"><p class="cnt"><b>1</b> biomarker</p><span class="dots" aria-hidden="true"><i></i></span><ul><li>Vitamin D</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -2132,21 +2077,14 @@
 
             </article>
 
-
-
-            <!-- =================================================
-                 11. B12
-            ================================================== -->
-
             <article
-                class="panel-card"
+                class="panel-card tier-2"
                 data-aos="fade-up"
                 data-category="vitamin vitamins b12 fatigue">
 
                 
 
                 <div class="panel-content">
-                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z" /> <path d="m8.5 8.5 7 7" /> </svg></div>
 
                     <div class="panel-category">
                         Vitamins
@@ -2162,7 +2100,7 @@
                         that your body's cells can absorb and use.
                     </p>
 
-                    <div class="panel-measures"><p>What it measures</p><ul><li>Active vitamin B12</li></ul></div>
+                    <div class="panel-measures"><p class="cnt"><b>1</b> biomarker</p><span class="dots" aria-hidden="true"><i></i></span><ul><li>Active vitamin B12</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -2193,14 +2131,8 @@
 
             </article>
 
-
-
-            <!-- =================================================
-                 12. HEART HEALTH
-            ================================================== -->
-
             <article
-                class="panel-card"
+                class="panel-card tier-2"
                 id="heart"
                 data-aos="fade-up"
                 data-category="heart cholesterol diabetes kidney cardiovascular">
@@ -2208,7 +2140,6 @@
                 
 
                 <div class="panel-content">
-                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" /> <path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27" /> </svg></div>
 
                     <div class="panel-category">
                         Heart Health
@@ -2225,7 +2156,7 @@
                         cardiovascular risk.
                     </p>
 
-                    <div class="panel-measures"><p>What it measures</p><ul><li>Cholesterol</li><li>Blood sugar</li><li>Kidney function</li><li>Inflammation</li></ul></div>
+                    <div class="panel-measures"><p class="cnt"><b>13</b> biomarkers</p><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><ul><li>Cholesterol</li><li>Blood sugar</li><li>Kidney function</li><li>Inflammation</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -2256,21 +2187,14 @@
 
             </article>
 
-
-
-            <!-- =================================================
-                 13. CHOLESTEROL
-            ================================================== -->
-
             <article
-                class="panel-card"
+                class="panel-card tier-2"
                 data-aos="fade-up"
                 data-category="cholesterol lipids heart cardiovascular">
 
                 
 
                 <div class="panel-content">
-                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /> </svg></div>
 
                     <div class="panel-category">
                         Heart Health
@@ -2287,7 +2211,7 @@
                         conditions.
                     </p>
 
-                    <div class="panel-measures"><p>What it measures</p><ul><li>Total cholesterol</li><li>HDL</li><li>LDL</li><li>Triglycerides</li></ul></div>
+                    <div class="panel-measures"><p class="cnt"><b>6</b> biomarkers</p><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><ul><li>Total cholesterol</li><li>HDL</li><li>LDL</li><li>Triglycerides</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -2318,21 +2242,14 @@
 
             </article>
 
-
-
-            <!-- =================================================
-                 14. ABDOMINAL
-            ================================================== -->
-
             <article
-                class="panel-card"
+                class="panel-card tier-2"
                 data-aos="fade-up"
                 data-category="abdominal liver kidney inflammation">
 
                 
 
                 <div class="panel-content">
-                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M11 2v2" /> <path d="M5 2v2" /> <path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1" /> <path d="M8 15a6 6 0 0 0 12 0v-3" /> <circle cx="20" cy="10" r="2" /> </svg></div>
 
                     <div class="panel-category">
                         General Health
@@ -2348,7 +2265,7 @@
                         function, and can also look for inflammatory markers.
                     </p>
 
-                    <div class="panel-measures"><p>What it measures</p><ul><li>Liver function</li><li>Kidney function</li><li>Inflammation</li></ul></div>
+                    <div class="panel-measures"><p class="cnt"><b>14</b> biomarkers</p><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><ul><li>Liver function</li><li>Kidney function</li><li>Inflammation</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -2379,21 +2296,14 @@
 
             </article>
 
-
-
-            <!-- =================================================
-                 15. THYROID
-            ================================================== -->
-
             <article
-                class="panel-card"
+                class="panel-card tier-2 half"
                 data-aos="fade-up"
                 data-category="thyroid tsh t4 hormones fatigue">
 
                 
 
                 <div class="panel-content">
-                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /> </svg></div>
 
                     <div class="panel-category">
                         Hormones
@@ -2409,7 +2319,7 @@
                         gland is working.
                     </p>
 
-                    <div class="panel-measures"><p>What it measures</p><ul><li>TSH</li><li>Free T4</li></ul></div>
+                    <div class="panel-measures"><p class="cnt"><b>2</b> biomarkers</p><span class="dots" aria-hidden="true"><i></i><i></i></span><ul><li>TSH</li><li>Free T4</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -2440,21 +2350,14 @@
 
             </article>
 
-
-
-            <!-- =================================================
-                 16. OVARIAN MARKER
-            ================================================== -->
-
             <article
-                class="panel-card"
+                class="panel-card tier-2 half"
                 data-aos="fade-up"
                 data-category="ovarian female women's health ca125">
 
                 
 
                 <div class="panel-content">
-                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M14.5 2v17.5c0 1.4-1.1 2.5-2.5 2.5c-1.4 0-2.5-1.1-2.5-2.5V2" /> <path d="M8.5 2h7" /> <path d="M14.5 16h-5" /> </svg></div>
 
                     <div class="panel-category">
                         Women's Health
@@ -2469,7 +2372,7 @@
                         CA-125.
                     </p>
 
-                    <div class="panel-measures"><p>What it measures</p><ul><li>CA-125</li></ul></div>
+                    <div class="panel-measures"><p class="cnt"><b>1</b> biomarker</p><span class="dots" aria-hidden="true"><i></i></span><ul><li>CA-125</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -2500,21 +2403,14 @@
 
             </article>
 
-
-
-            <!-- =================================================
-                 17. PROSTATE MARKER
-            ================================================== -->
-
             <article
-                class="panel-card"
+                class="panel-card tier-2 half"
                 data-aos="fade-up"
                 data-category="prostate male men's health psa">
 
                 
 
                 <div class="panel-content">
-                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M14.5 2v17.5c0 1.4-1.1 2.5-2.5 2.5c-1.4 0-2.5-1.1-2.5-2.5V2" /> <path d="M8.5 2h7" /> <path d="M14.5 16h-5" /> </svg></div>
 
                     <div class="panel-category">
                         Men's Health
@@ -2530,7 +2426,7 @@
                         detect potential prostate issues early.
                     </p>
 
-                    <div class="panel-measures"><p>What it measures</p><ul><li>PSA</li></ul></div>
+                    <div class="panel-measures"><p class="cnt"><b>1</b> biomarker</p><span class="dots" aria-hidden="true"><i></i></span><ul><li>PSA</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -2561,21 +2457,14 @@
 
             </article>
 
-
-
-            <!-- =================================================
-                 18. DIABETES
-            ================================================== -->
-
             <article
-                class="panel-card"
+                class="panel-card tier-2 half"
                 data-aos="fade-up"
                 data-category="diabetes hba1c glucose metabolic">
 
                 
 
                 <div class="panel-content">
-                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z" /> <path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97" /> </svg></div>
 
                     <div class="panel-category">
                         Metabolic Health
@@ -2592,7 +2481,7 @@
                         prediabetes and diabetes early.
                     </p>
 
-                    <div class="panel-measures"><p>What it measures</p><ul><li>HbA1c</li></ul></div>
+                    <div class="panel-measures"><p class="cnt"><b>1</b> biomarker</p><span class="dots" aria-hidden="true"><i></i></span><ul><li>HbA1c</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -2622,9 +2511,8 @@
                 </div>
 
             </article>
+</div></section></div>
 
-
-        </div>
         <!-- end #panelGrid -->
 
 
@@ -3536,6 +3424,10 @@
             }
 
         });
+        document.querySelectorAll(".tier").forEach(function (tier) {
+            tier.style.display = [].some.call(tier.querySelectorAll(".panel-card"), function (c) { return c.style.display !== "none"; }) ? "" : "none";
+        });
+
 
 
         /* Result count */

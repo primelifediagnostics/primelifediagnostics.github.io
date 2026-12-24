@@ -32,3 +32,10 @@
 .tg-slide{height:470px}.tg-panel{padding:24px 20px 20px}.tg-count{font-size:44px}.tg-count small{font-size:17px}
 .tg-list{margin:18px 0 14px}.tg-list.two li{font-size:13px;padding:8px 9px;gap:6px}.tg-list li{font-size:14px}.tg-list.few li{font-size:17px;padding:13px 14px}.tg-one strong{font-size:40px}.tg-results img{width:240px}.tg-tabs{gap:6px}.tg-tabs button{font-size:13px}
 }
+
+/* Biomarker dots, Gold and Silver tags, flagship styling */
+.tg-top{display:flex;justify-content:space-between;align-items:center;gap:20px}.tg-top .tg-count{flex:none}
+.tg .dots{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;max-width:275px}.tg .dots i{width:9px;height:9px;border-radius:50%;background:#7fbbe6}
+.metal{font-size:15px;font-weight:600;border-radius:4px;padding:5px 12px;margin-left:12px;display:inline-block;vertical-align:6px}.metal.gold{background:#f3e3b8;color:#5f430a}.metal.silver{background:#dfe5ea;color:#35424f}
+.tg.flag .tg-panel{background:#102a43;border:1px solid #c9a45c;border-radius:10px;padding-top:28px;padding-bottom:22px}.tg.flag .tg-count,.tg.flag .tg-list b{color:#e7cb8b}.tg.flag .dots i{background:#d8b56d}.tg.flag .tg-foot{border-color:#c9a45c}.tg.flag .tg-list li{background:#24405a}
+@media(max-width:640px){.tg .dots{gap:4px;max-width:150px}.tg .dots i{width:6px;height:6px}.metal{font-size:13px;padding:4px 9px;margin-left:8px;vertical-align:4px}.tg.flag .tg-panel{padding-top:20px;padding-bottom:16px}}
