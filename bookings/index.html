@@ -23,6 +23,7 @@
   .bar b{font-size:16px} .bar small{color:#9fb6cc}
   .bar nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
   .bar nav button{background:none;border:0;color:#cfe0ee;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:600}
+  .bar nav a{color:#cfe0ee;padding:8px 12px;border-radius:8px;font-weight:600;text-decoration:none;white-space:nowrap}
   .bar nav button[aria-current="page"]{background:rgba(255,255,255,.14);color:#fff}
   .bar .out{background:none;border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:8px;padding:7px 12px;cursor:pointer}
   main{max-width:1280px;margin:0 auto;padding:22px 20px 60px}
@@ -59,6 +60,18 @@
   .pa-box{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0}.pa-box.on{border-color:#f3c9c6;background:#fdf3f2}
   .pa-row{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:8px}.pa-row input{flex:1;min-width:0;border:1px solid var(--line);border-radius:9px;padding:9px 10px;font:inherit;font-size:16px}
   @media print{.pa-line,.pa-box{display:none!important}}
+  .dy-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:4px 0 14px}.dy-head h2{margin:0;font-size:19px;color:var(--navy);flex:1 1 200px}
+  .dy-day{display:grid;grid-template-columns:78px 1fr;border-bottom:1px solid var(--line);min-height:50px}.dy-day:last-child{border:0}.dy-day>b{padding:14px 12px;color:var(--navy);font-size:14px}.dy-day>div{padding:5px;display:grid;gap:5px}
+  .dy-b{display:block;width:100%;text-align:left;border:0;border-radius:9px;background:var(--sky);padding:8px 11px;cursor:pointer;overflow-wrap:anywhere}.dy-b:hover{outline:2px solid var(--focus)}.dy-b b{color:var(--navy)}.dy-b span{display:block;font-size:13px}.dy-b.home{background:#efeafc}.dy-b.completed{background:#e7f6ef}.dy-b.no_show{background:#f1f3f6;color:var(--muted)}
+  .dy-free{border:1px dashed var(--line);background:none;border-radius:9px;color:var(--muted);text-align:left;padding:8px 11px;cursor:pointer;min-height:40px}.dy-free:hover{border-color:var(--blue);color:var(--blue)}
+  .dy-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.dy-week>div{border-left:1px solid var(--line);padding:8px;display:grid;gap:6px;align-content:start}.dy-week>div:first-child{border:0}
+  .dy-dh{border:0;background:none;font-weight:700;color:var(--navy);text-align:left;cursor:pointer;padding:8px;border-radius:8px;min-height:40px}.dy-dh:hover{background:var(--sky)}.dy-now>.dy-dh{background:var(--navy);color:#fff}
+  .dy-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;padding:10px}.dy-month i{font-style:normal;font-size:13px;font-weight:600;color:var(--muted);padding:2px 6px}
+  .dy-cell{border:1px solid var(--line);border-radius:9px;background:#fff;min-height:104px;padding:7px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:3px}.dy-cell:hover{border-color:var(--blue)}.dy-cell.shut{background:#f1f4f8}.dy-cell.now{border:2px solid var(--navy)}
+  .dy-cell .n{display:flex;justify-content:space-between;font-weight:700;color:var(--navy)}.dy-cell em{font-style:normal;background:var(--navy);color:#fff;border-radius:20px;padding:0 7px;font-size:12.5px;line-height:19px}.dy-cell span.l{font-size:12.5px;background:var(--sky);border-radius:5px;padding:1px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dy-cell span.l.home{background:#efeafc}
+  .rp{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 40px;gap:10px;align-items:center;margin-bottom:8px}.rp i{height:15px;border-radius:4px;background:var(--blue);display:block}.rp-g{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  @media (max-width:900px){.dy-week{grid-template-columns:1fr}.dy-week>div{border-left:0;border-top:1px solid var(--line)}.rp-g{grid-template-columns:1fr}}
+  @media (max-width:700px){.dy-cell{min-height:54px;align-items:center;padding:5px 2px}.dy-cell .l{display:none}.dy-cell .n{flex-direction:column;align-items:center}.dy-month{padding:6px;gap:3px}.dy-month i{text-align:center;padding:0}.dy-wrap{background:#fff!important;border:1px solid var(--line)!important}}
   .pill{display:inline-block;font-size:12.5px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap}
   .p-confirmed{background:#e7f6ef;color:var(--ok)} .p-requested{background:#fff4e5;color:var(--warn)}
   .p-completed{background:#eef2f6;color:#3d4f63} .p-cancelled{background:#fef3f2;color:var(--err)} .p-no_show{background:#f4ebff;color:#6941c6}
@@ -98,6 +111,7 @@
   .closed-form{grid-template-columns:200px 1fr auto;align-items:end}
   .hdr-btns{display:flex;gap:8px}
   @media (max-width:860px){ .stats{grid-template-columns:1fr 1fr} .hide-m{display:none} input.s{min-width:0;flex:1 1 100%;order:-1} .form{grid-template-columns:1fr} }
+  [hidden]{display:none!important}
 
   /* ---------- phones ---------- */
   @media (max-width:700px){
@@ -390,12 +404,12 @@ const api={
 };
 
 /* ===================== state & views ===================== */
-const S={codeMonth:londonToday().slice(0,7),codeRate:Number(lsGet("pld_code_rate")||10),codeRows:[],payouts:[],promos:[],tab:"bookings",range:"upcoming",status:"active",q:"",list:[],open:null,services:[],settings:null,hours:[],blocked:[]};
+const S={codeMonth:londonToday().slice(0,7),codeRate:Number(lsGet("pld_code_rate")||10),codeRows:[],payouts:[],promos:[],tab:"bookings",layout:["list","day","week","month"].includes(lsGet("pld_layout"))?lsGet("pld_layout"):"list",day:londonToday(),repMonth:londonToday().slice(0,7),rep:null,range:"upcoming",status:"active",q:"",list:[],open:null,services:[],settings:null,hours:[],blocked:[]};
 
 function shell(inner){
   return `<header class="bar"><div class="in"><div class="brand"><b>Prime Life Diagnostics</b><br><small>Bookings manager</small></div>
-  <nav>${[["bookings","Bookings"],["tests","Tests & prices"],["settings","Hours & settings"],["promos","Promo codes"],["closed","Closed dates"]].map(([k,l])=>`<button data-tab="${k}" ${S.tab===k?'aria-current="page"':""}>${l}</button>`).join("")}
-  <button data-act="new-booking">+ New booking</button></nav>
+  <nav>${[["bookings","Bookings"],["tests","Tests & prices"],["settings","Hours & settings"],["promos","Promo codes"],["closed","Closed dates"],["reports","Reports"]].map(([k,l])=>`<button data-tab="${k}" ${S.tab===k?'aria-current="page"':""}>${l}</button>`).join("")}
+  <button data-act="new-booking">+ New booking</button><a href="/portal/">Patients & results</a></nav>
   <div class="hdr-btns"><button class="out" data-act="alerts" title="Booking alerts on this device">🔔<span class="lbl"> ${alertState()==="on"?"Alerts on":"Booking alerts"}</span></button>
   <button class="out" data-act="logout">Sign out</button></div></div></header>
   <main>${DEMO?`<div class="demo"><b>Demo mode:</b> showing sample data stored in this browser. Connect Supabase (see setup guide) to manage real bookings.</div>`:""}${inner}</main>`;
@@ -439,12 +453,13 @@ const views={
     <div class="stats"><div class="stat"><span>Today</span><b>${todayN}</b></div><div class="stat"><span>Next 7 days</span><b>${weekN}</b></div>
       <div class="stat ${toConfirm?"warn":""}"><span>Home collections to arrange</span><b>${toConfirm}</b></div><div class="stat"><span>Value next 7 days</span><b>${money(weekVal)}</b></div></div>
     <div class="tools">
-      <div class="seg" role="group">${[["today","Today"],["week","7 days"],["upcoming","Upcoming"],["past","Past"],["all","All"]].map(([k,l])=>`<button data-range="${k}" aria-pressed="${S.range===k}">${l}</button>`).join("")}</div>
-      <select class="s" id="status" aria-label="Status"><option value="active" ${S.status==="active"?"selected":""}>Active bookings</option><option value="all" ${S.status==="all"?"selected":""}>Everything</option>${STATUSES.map(s=>`<option value="${s}" ${S.status===s?"selected":""}>${SL[s]}</option>`).join("")}</select>
+      <div class="seg" role="group" aria-label="View">${[["list","List"],["day","Day"],["week","Week"],["month","Month"]].map(([k,l])=>`<button data-dy="layout" data-v="${k}" aria-pressed="${S.layout===k}">${l}</button>`).join("")}</div>
+      ${S.layout!=="list"?"":`<div class="seg" role="group">${[["today","Today"],["week","7 days"],["upcoming","Upcoming"],["past","Past"],["all","All"]].map(([k,l])=>`<button data-range="${k}" aria-pressed="${S.range===k}">${l}</button>`).join("")}</div>`}
+      <select class="s" id="status" aria-label="Status" ${S.layout!=="list"?"hidden":""}><option value="active" ${S.status==="active"?"selected":""}>Active bookings</option><option value="all" ${S.status==="all"?"selected":""}>Everything</option>${STATUSES.map(s=>`<option value="${s}" ${S.status===s?"selected":""}>${SL[s]}</option>`).join("")}</select>
       <input class="s" id="q" type="search" placeholder="Search name, email, phone, ref…" value="${esc(S.q)}">
       <span class="right"></span><button class="btn sec sm" data-act="refresh">↻ Refresh</button><button class="btn sec sm" data-act="csv">Export CSV</button><button class="btn sec sm" onclick="print()">Print</button>
     </div>
-    <div class="panel">${rows.length?`<table class="bk"><thead><tr><th>Time</th><th>Patient</th><th class="hide-m">Tests</th><th>Type</th><th>Status</th><th class="hide-m">Total</th><th class="hide-m">Phone</th></tr></thead><tbody>${body.join("")}</tbody></table>`:`<div class="empty">No bookings match these filters.</div>`}</div>
+    ${S.layout!=="list"?diaryView():`<div class="panel">${rows.length?`<table class="bk"><thead><tr><th>Time</th><th>Patient</th><th class="hide-m">Tests</th><th>Type</th><th>Status</th><th class="hide-m">Total</th><th class="hide-m">Phone</th></tr></thead><tbody>${body.join("")}</tbody></table>`:`<div class="empty">No bookings match these filters.</div>`}</div>`}
     ${S.open?drawer(S.list.find(b=>b.id===S.open)):""}`;
   },
   tests(){
@@ -588,7 +603,7 @@ function drawer(b){
     <button class="x" data-act="close" aria-label="Close">×</button>
     <h2>${esc(b.first_name)} ${esc(b.last_name)}</h2><div class="muted">${b.source==="staff"?`<span class="pill p-staff">${b.booked_by?"Booked":"Changed"} by staff</span> `:""}${esc(b.ref)} · booked ${new Date(b.created_at).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})}</div>
     ${paBox(b)}
-    ${b.status==="cancelled"?"":`<div class="row-actions"><button class="btn" data-edit-bk="${esc(b.id)}">✎ Edit booking</button></div>`}
+    <div class="row-actions" style="flex-wrap:wrap">${b.status==="cancelled"?"":`<button class="btn" data-edit-bk="${esc(b.id)}">✎ Edit booking</button><button class="btn sec" data-dy="invoice">${invDue(b)>0?"Invoice":"Receipt"}</button>`}${b.patient_id?`<a class="btn sec" style="text-decoration:none" href="/portal/?patient=${encodeURIComponent(b.patient_id)}">Patient record</a>`:""}</div>
     <dl class="kv">
       <dt>When</dt><dd>${b.appt_date?niceDate(b.appt_date)+(b.appt_time?" at "+ampm(b.appt_time.slice(0,5)):""):(b.offer==="festive_free_home"?"To be arranged – we call the patient":"To be arranged by the home collection service")}</dd>
       <dt>Type</dt><dd>${b.mode==="home"?(b.offer==="festive_free_home"?"Home visit – <b style=\"color:#b91c1c\">FREE festive offer (South Yorkshire)</b>":"Home collection"):"In clinic"}</dd>
@@ -612,12 +627,103 @@ function drawer(b){
       <label>Payment<select name="paid"><option value="false" ${!b.paid?"selected":""}>Not paid yet</option><option value="true" ${b.paid?"selected":""}>Paid</option></select></label>
       ${b.mode==="home"?`<label>Date (optional – once arranged)<input type="date" name="appt_date" value="${b.appt_date||""}"></label>
       <label>Time (optional)<input type="time" name="appt_time" value="${b.appt_time?b.appt_time.slice(0,5):""}"></label>`:""}
+      <label class="full" id="why-l" ${b.status==="cancelled"&&b.cancelled_by!=="patient"?"":"hidden"}>Reason for cancelling<select name="why"><option value="">Choose a reason</option>${[...new Set([...WHY,...(b.cancelled_by!=="patient"&&b.cancel_reason?[b.cancel_reason]:[])])].map(w=>`<option ${b.cancelled_by!=="patient"&&b.cancel_reason===w?"selected":""}>${esc(w)}</option>`).join("")}</select></label>
       <label class="full">Staff notes (not shown to patient)<textarea name="staff_notes">${esc(b.staff_notes||"")}</textarea></label>
     </form>
     <p class="muted">${b.mode==="home"?"Home collections: the collection service arranges the date with the patient. You can record it here for reference – no email is sent. Cancelling emails the patient (refunds are done in Square).":"To change the place, date, time, tests or patient details, use Edit booking above. Cancelling emails the patient (refund online payments in Square)."}</p>
     <div class="row-actions"><button class="btn" data-save-bk="${esc(b.id)}">Save status & notes</button>${b.status==="requested"?`<button class="btn sec" data-confirm-bk="${esc(b.id)}">Mark as arranged</button>`:""}<button class="btn sec" data-act="close">Close</button></div>
   </div></div>`;
 }
+
+/* ===================== diary: day, week and month ===================== */
+const WHY=["Unwell","Work or travel","Cost","Booked elsewhere","Changed their mind","Clinic cancelled","Duplicate booking","Other"];
+const dyWd=d=>{const [y,m,x]=d.split("-").map(Number);return new Date(Date.UTC(y,m-1,x)).getUTCDay()};
+const dyFmt=(d,o)=>{const [y,m,x]=d.split("-").map(Number);return new Date(Date.UTC(y,m-1,x)).toLocaleDateString("en-GB",{...o,timeZone:"UTC"})};
+const dyMon=d=>addDays(d,-((dyWd(d)+6)%7));
+const dyShut=d=>S.blocked.find(b=>b.day===d)?.reason||(S.blocked.some(b=>b.day===d)?"Closed date":(S.hours.length&&!S.hours.find(h=>+h.weekday===dyWd(d))?.is_open?"Clinic closed":""));
+function dyList(d){ const q=S.q.trim().toLowerCase();
+  return S.list.filter(b=>b.appt_date===d&&!["cancelled","awaiting_payment"].includes(b.status)&&(!q||`${b.first_name} ${b.last_name} ${b.email} ${b.phone} ${b.ref} ${b.postcode||""}`.toLowerCase().includes(q)))
+    .sort((a,b)=>(a.appt_time||"99").localeCompare(b.appt_time||"99")); }
+const dyFree=d=>d<londonToday()||S.blocked.some(b=>b.day===d)?[]:(nbSlots(d)||[]).filter(x=>!x.full&&!x.past).map(x=>x.t);
+const dyTests=b=>(b.services||[]).map(x=>x.name).join(", ");
+const dyBtn=(b,time)=>`<button class="dy-b ${b.mode} ${b.status}" data-open="${esc(b.id)}"><b>${time&&b.appt_time?ampm(b.appt_time.slice(0,5))+" ":""}${esc(b.first_name)} ${esc(b.last_name)}</b><span>${b.mode==="home"?(b.offer==="festive_free_home"?"Free home visit":"Home visit")+(b.postcode?" · "+esc(b.postcode):"")+" · ":""}${esc(dyTests(b))}${["completed","no_show"].includes(b.status)?` · ${SL[b.status]}`:""}</span>${b.discount_code||b.referral_code?`<span class="muted">${[b.discount_code&&"Promo "+b.discount_code,b.referral_code&&"Ref "+b.referral_code].filter(Boolean).map(esc).join(" · ")}</span>`:""}${paLine(b)}</button>`;
+function diaryView(){
+  const t=londonToday(), L=S.layout, mon=dyMon(S.day), first=S.day.slice(0,8)+"01";
+  const days=L==="day"?[S.day]:L==="week"?[0,1,2,3,4,5,6].map(i=>addDays(mon,i)):Array.from({length:+monthRange(S.day.slice(0,7))[1].slice(8)},(_,i)=>addDays(first,i));
+  const all=days.flatMap(dyList), home=all.filter(b=>b.mode==="home").length;
+  const title=L==="day"?dyFmt(S.day,{weekday:"long",day:"numeric",month:"long",year:"numeric"}):L==="week"?`${dyFmt(mon,{day:"numeric",month:"short"})} to ${dyFmt(days[6],{day:"numeric",month:"short",year:"numeric"})}`:dyFmt(first,{month:"long",year:"numeric"});
+  let inner="";
+  if(L==="day"){ const l=dyList(S.day), shut=dyShut(S.day), free=dyFree(S.day), std=S.blocked.some(b=>b.day===S.day)?[]:(nbSlots(S.day)||[]).map(x=>x.t), cl=l.filter(b=>b.mode==="clinic"), hm=l.filter(b=>b.mode==="home");
+    const times=[...new Set([...std,...cl.map(b=>(b.appt_time||"").slice(0,5))])].sort();
+    inner=(hm.length?`<div class="dy-day"><b>Home visits</b><div>${hm.map(b=>dyBtn(b,true)).join("")}</div></div>`:"")+(shut?`<div class="empty">${esc(shut)}</div>`:"")
+      +times.map(x=>`<div class="dy-day"><b>${x?ampm(x):"No time"}</b><div>${cl.filter(b=>(b.appt_time||"").slice(0,5)===x).map(b=>dyBtn(b)).join("")}${free.includes(x)?`<button class="dy-free" data-dy="new" data-v="${x}">Free, book this time</button>`:""}</div></div>`).join("");
+  } else if(L==="week") inner=`<div class="dy-week">${days.map(d=>{const f=dyFree(d).length,shut=dyShut(d);return `<div class="${d===t?"dy-now":""}"><button class="dy-dh" data-dy="go" data-v="${d}">${dyFmt(d,{weekday:"short",day:"numeric",month:"short"})}</button>${dyList(d).map(b=>dyBtn(b,true)).join("")}<span class="muted">${shut?esc(shut):d<t?"":f+" free"}</span></div>`}).join("")}</div>`;
+  else inner=`<div class="dy-month">${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(x=>`<i>${x}</i>`).join("")}${"<u></u>".repeat((dyWd(first)+6)%7)}${days.map(d=>{const l=dyList(d),shut=dyShut(d);return `<button class="dy-cell ${shut?"shut":""} ${d===t?"now":""}" data-dy="go" data-v="${d}" aria-label="${dyFmt(d,{weekday:"long",day:"numeric",month:"long"})}, ${l.length} booked${shut?", "+esc(shut):""}"><span class="n"><b>${+d.slice(8)}</b>${l.length?`<em>${l.length}</em>`:""}</span>${l.slice(0,3).map(b=>`<span class="l ${b.mode}">${b.appt_time?b.appt_time.slice(0,5)+" ":""}${esc(b.first_name)}</span>`).join("")}${l.length>3?`<span class="muted l" style="background:none">${l.length-3} more</span>`:""}</button>`}).join("")}</div>`;
+  const wait=S.list.filter(b=>!b.appt_date&&["requested","confirmed"].includes(b.status));
+  return `<div class="dy-head"><h2>${title}<div class="muted" style="font-weight:400">${all.length-home} in clinic, ${home} home visit${home===1?"":"s"}${days[days.length-1]>=t?`, ${days.reduce((n,d)=>n+dyFree(d).length,0)} free times`:""}</div></h2>
+    <button class="btn sec sm" data-dy="step" data-v="-1">Previous</button><button class="btn sec sm" data-dy="today">Today</button><button class="btn sec sm" data-dy="step" data-v="1">Next</button><label class="muted">Go to <input class="s" style="min-width:0" type="date" id="dy-goto" value="${S.day}"></label></div>
+    ${days[0]<addDays(t,-120)?`<p class="muted">Bookings older than 120 days aren't loaded here.</p>`:""}${!S.hours.length?`<p class="pa-line">Opening hours couldn't be loaded, so free times aren't shown. Refresh the page.</p>`:""}
+    <div class="panel dy-wrap">${inner}</div>
+    ${wait.length?`<div class="card" style="margin-top:16px"><h3>Home visits to arrange</h3>${wait.map(b=>`<div style="margin-top:6px">${dyBtn(b)}</div>`).join("")}</div>`:""}`;
+}
+document.addEventListener("click",async e=>{
+  const x=e.target.closest("[data-dy]"); if(!x) return; const v=x.dataset.v, k=x.dataset.dy;
+  if(k==="layout"){ S.layout=v; try{localStorage.setItem("pld_layout",v)}catch(_){} S.open=null; await load("bookings"); }
+  if(k==="go"){ S.day=v; S.layout="day"; render(); scrollTo(0,0); }
+  if(k==="today"){ S.day=londonToday(); render(); }
+  if(k==="step"){ if(S.layout==="month"){ let [y,m]=S.day.split("-").map(Number); m+=+v; if(m<1){m=12;y--} if(m>12){m=1;y++} S.day=`${y}-${pad(m)}-01`; } else S.day=addDays(S.day,+v*(S.layout==="week"?7:1)); render(); }
+  if(k==="new") openNewBooking(null,{date:S.day,time:v});
+  if(k==="invoice") invOpen(S.list.find(b=>b.id===S.open));
+  if(k==="inv-close"&&(x===e.target||x.tagName==="BUTTON")) $("#inv")?.remove();
+  if(k==="inv-print"||k==="inv-copy") invDo(k);
+});
+document.addEventListener("change",async e=>{
+  if(e.target.id==="dy-goto"&&e.target.value){ S.day=e.target.value; render(); }
+  if(e.target.name==="status"&&e.target.closest("#bk")) $("#why-l").hidden=e.target.value!=="cancelled";
+  if(e.target.id==="rep-month"&&e.target.value){ S.repMonth=e.target.value; await loadReport(); render(); }
+  if(e.target.closest("#inv")) invPreview();
+});
+document.addEventListener("input",e=>{ if(e.target.id==="inv-to") invPreview(); });
+
+/* ===================== invoices and receipts ===================== */
+const invPaid=b=>b.paid?Number(b.amount_paid??b.total):0, invDue=b=>Math.round((Number(b.total)-invPaid(b))*100)/100;
+const m2=n=>"£"+Number(n||0).toFixed(2);
+let INV=null;
+function invLines(b,hide){ return [...(hide?[["Blood testing service",b.subtotal]]:(b.services||[]).map(x=>[x.name,x.price])),...(Number(b.discount)?[[`Discount${b.discount_code?` (${b.discount_code})`:""}`,-b.discount]]:[]),...(Number(b.home_fee)?[["Home visit fee",b.home_fee]]:[])]; }
+function invOpen(b){ if(!b) return; INV=b;
+  document.body.insertAdjacentHTML("beforeend",`<div class="modal" id="inv" data-dy="inv-close" style="justify-content:center;align-items:center;z-index:40"><div class="drawer" style="height:auto;max-height:92vh;border-radius:14px;width:min(560px,94vw)" role="dialog" aria-label="Invoice or receipt">
+    <button class="x" data-dy="inv-close" aria-label="Close">×</button><h2>${invDue(b)>0?"Invoice":"Receipt"}</h2>
+    <div class="form" style="margin-top:12px"><label class="full">Bill to<textarea id="inv-to" rows="3">${esc([`${b.first_name} ${b.last_name}`,b.address_line1,b.address_line2,b.town,b.postcode].filter(Boolean).join("\n"))}</textarea></label>
+    <label class="full chk"><input type="checkbox" id="inv-hide"> Hide the test names (for example, when an employer pays)</label></div>
+    <div id="inv-prev" style="border:1px solid var(--line);border-radius:10px;padding:16px;margin:14px 0"></div>
+    <div class="row-actions"><button class="btn" data-dy="inv-print">Print or save as PDF</button><button class="btn sec" data-dy="inv-copy">Copy text</button></div></div></div>`); invPreview(); }
+function invHtml(){ const b=INV, due=invDue(b), rows=invLines(b,$("#inv-hide").checked), to=$("#inv-to").value.trim();
+  const row=(a,c,st="")=>`<tr><td style="padding:6px 0;border:0;border-bottom:1px solid #e1e9f0;${st}">${a}</td><td style="padding:6px 0;border:0;border-bottom:1px solid #e1e9f0;text-align:right;white-space:nowrap;${st}">${c}</td></tr>`;
+  return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#172033"><div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap"><div><b style="font-size:17px">Prime Life Diagnostics</b><br>105 Scrooby Road, Bircotes, Doncaster, DN11 8JN<br>01302 203565 · info@primelifediagnostics.co.uk</div><div><b style="font-size:17px">${due>0?"Invoice":"Receipt"}</b><br>${esc(b.ref)}<br>${ddmm(londonToday())}</div></div>
+    <p style="white-space:pre-line;margin:18px 0"><b>Bill to</b>\n${esc(to)}</p><table style="width:100%;border-collapse:collapse">${b.appt_date?row("Appointment date",ddmm(b.appt_date)):""}${rows.map(([a,c])=>row(esc(a),c<0?"−"+m2(-c):m2(c))).join("")}${row("Total",m2(b.total),"font-weight:bold")}${row("Paid",m2(invPaid(b)))}${due>0?row("To pay",m2(due),"font-weight:bold"):due<0?row("Refund due",m2(-due),"font-weight:bold"):""}</table></div>`; }
+function invPreview(){ if(INV&&$("#inv-prev")) $("#inv-prev").innerHTML=invHtml(); }
+async function invDo(k){ const b=INV;
+  if(k==="inv-copy"){ const due=invDue(b); const txt=["Prime Life Diagnostics",`${due>0?"Invoice":"Receipt"} ${b.ref}`,ddmm(londonToday()),"","Bill to:",$("#inv-to").value.trim(),"",...invLines(b,$("#inv-hide").checked).map(([a,c])=>`${a}: ${c<0?"-"+m2(-c):m2(c)}`),`Total: ${m2(b.total)}`,`Paid: ${m2(invPaid(b))}`,...(due>0?[`To pay: ${m2(due)}`]:due<0?[`Refund due: ${m2(-due)}`]:[])].join("\n");
+    try{ await navigator.clipboard.writeText(txt); toast("Copied"); }catch(_){ return toast("Copying was blocked. Use Print instead.",true); } }
+  else{ const f=document.createElement("iframe"); f.style.cssText="position:fixed;width:0;height:0;border:0"; f.srcdoc=`<!doctype html><title>${b.ref} ${invDue(b)>0?"invoice":"receipt"}</title><body style="margin:32px">${invHtml()}</body>`; f.onload=()=>{ f.contentWindow.focus(); f.contentWindow.print(); setTimeout(()=>f.remove(),60000); }; document.body.append(f); }
+  if(!DEMO) try{ const u=(await sb.auth.getUser()).data.user?.id; await sb.from("audit_log").insert({action:"made_invoice",user_id:u,patient_id:b.patient_id||null,details:{ref:b.ref}}); }catch(_){} }
+
+/* ===================== reports ===================== */
+async function loadReport(){ if(DEMO){ S.rep={list:S.list,heard:[]}; return; }
+  const [a,z]=monthRange(S.repMonth), cols="mode,status,services,total,paid,amount_paid,home_fee,offer,cancel_reason,cancelled_by,appt_date,created_at";
+  const [x,y,h]=await Promise.all([sb.from("bookings").select(cols).gte("appt_date",a).lte("appt_date",z).limit(5000),
+    sb.from("bookings").select(cols).is("appt_date",null).gte("created_at",a).lt("created_at",addDays(z,1)).limit(5000), sb.from("patients").select("heard_from").limit(5000)]);
+  const er=x.error||y.error||h.error; if(er){ S.rep=null; throw er; } S.rep={list:[...x.data,...y.data],heard:h.data}; }
+views.reports=()=>{ if(!S.rep) return `<h1>Reports</h1><div class="empty">The report couldn't be loaded. Refresh and try again.</div>`;
+  const l=S.rep.list.filter(b=>b.status!=="awaiting_payment"), a=l.filter(b=>b.status!=="cancelled"), c=l.filter(b=>b.status==="cancelled");
+  const cnt=x=>Object.entries(x.reduce((o,k)=>(o[k]=(o[k]||0)+1,o),{})).sort((p,q)=>q[1]-p[1]);
+  const bars=(t,rows,none)=>`<div class="card"><h3>${t}</h3>${rows.map(r=>`<div class="rp"><span>${esc(r[0])}</span><i style="width:${r[1]/rows[0][1]*100}%"></i><b>${r[1]}</b></div>`).join("")||`<p class="muted">${none}</p>`}</div>`;
+  const free=a.filter(b=>b.offer==="festive_free_home").length, live=a.filter(b=>b.status!=="no_show");
+  return `<h1>Reports</h1><div class="tools"><label>Month <input class="s" style="min-width:0" type="month" id="rep-month" value="${S.repMonth}"></label><span class="muted">By appointment date. Home visits still to arrange count in the month they were booked.</span></div>
+  <div class="stats"><div class="stat"><span>Bookings</span><b>${a.length}</b></div><div class="stat"><span>Paid</span><b>${money(a.reduce((n,b)=>n+invPaid(b),0))}</b></div><div class="stat"><span>Still to pay</span><b>${money(live.reduce((n,b)=>n+Math.max(0,invDue(b)),0))}</b></div><div class="stat"><span>No-shows</span><b>${a.filter(b=>b.status==="no_show").length}</b></div></div>
+  <div class="rp-g">${bars("Where",cnt(a.map(b=>b.offer==="festive_free_home"?"Free home visit":b.mode==="home"?"Home visit":"In clinic")),"No bookings this month.")}${bars("Tests booked",cnt(a.flatMap(b=>(b.services||[]).map(x=>x.misc?"Miscellaneous":x.name))),"No bookings this month.")}
+  ${bars("Why bookings were cancelled",cnt(c.map(b=>b.cancelled_by==="patient"?"Cancelled online by the patient":b.cancel_reason||"No reason recorded")),"No cancellations this month.")}${bars("How patients heard about us (all patients)",cnt(S.rep.heard.map(p=>p.heard_from||"Not recorded")),"No patients yet.")}</div>
+  ${free?`<p class="muted">${free} free home visit${free===1?"":"s"} this month, so ${money(free*Number(S.settings?.home_visit_fee||59))} in visit fees wasn't charged.</p>`:""}<p class="muted">Promo and referral code totals are on the Promo codes page.</p>`; };
 
 /* ===================== staff booking (phone / email bookings, incl. miscellaneous tests) ===================== */
 // Only signed-in staff can use this: the database function create_booking_staff checks the staff login itself.
@@ -667,7 +773,7 @@ const nbList=()=>[...S.services,...(NB.edit?.services||[]).filter(x=>!x.misc&&!S
 const nbPrice=s=>Number((nbOrig(s.id)||s).price);
 const nbPct=()=>{const b=NB.edit; return b&&Number(b.subtotal)>0?Math.round(Number(b.discount)/Number(b.subtotal)*1000)/10:0};
 const nbPlace=b=>b.mode!=="home"?"clinic":b.offer==="festive_free_home"?"festive":"home";
-async function openNewBooking(ed=null){
+async function openNewBooking(ed=null,pre=null){
   try{ if(!S.services.length) S.services=(await api.services()).map(s=>({...s,price:Number(s.price)}));
     if(!S.settings){ const r=await api.settings(); S.settings=r.settings; S.hours=r.hours; }
     if(!S.blocked.length) S.blocked=await api.blocked();
@@ -731,6 +837,7 @@ async function openNewBooking(ed=null){
   if(ed){ ["first_name","last_name","dob","sex","email","phone","address_line1","address_line2","town","postcode","staff_notes"].forEach(k=>{ nbF(k).value=ed[k]||""; });
     nbF("appt_date").value=ed.appt_date||""; nbF("appt_time").value=(ed.appt_time||"").slice(0,5); nbMiscRows(); }
   if(ed&&!ed.paid) document.querySelector(`#nbf [name="payment_method"][value="${ed.payment_method}"]`).checked=true;
+  if(pre){ nbF("appt_date").value=pre.date; nbF("appt_time").value=pre.time; }
   nbMode(ed?nbPlace(ed):"clinic"); nbTimes();
 }
 function nbF(n){ return document.querySelector(`#nbf [name="${n}"]`); }
@@ -881,7 +988,9 @@ function render(){ $("#app").innerHTML=shell(views[S.tab]()); }
 
 async function load(tab){
   try{
-    if(tab==="bookings") S.list=await api.bookings();
+    if(tab==="bookings"){ S.list=await api.bookings();
+      if(S.layout!=="list"){ if(!S.settings){ const r=await api.settings(); S.settings=r.settings; S.hours=r.hours; } S.blocked=await api.blocked(); } }
+    if(tab==="reports") await loadReport();
     if(tab==="tests") S.services=(await api.services()).map(s=>({...s,price:Number(s.price),was_price:s.was_price==null?null:Number(s.was_price)}));
     if(tab==="settings"){ const r=await api.settings(); S.settings=r.settings; S.hours=r.hours; }
     if(tab==="closed") S.blocked=await api.blocked();
@@ -924,7 +1033,11 @@ document.addEventListener("click", async e=>{
     const cur=S.list.find(x=>x.id===id);
     if(cur.mode==="home"){ patch.appt_date=f.get("appt_date")||null; patch.appt_time=f.get("appt_time")||null; }
     if(d.confirmBk) patch.status="confirmed";
-    try{ t.disabled=true; await api.updateBooking(id,patch); S.list=await api.bookings(); S.open=null; render(); toast("Booking saved"); }
+    const cancelling=patch.status==="cancelled"&&cur.status!=="cancelled";
+    if(patch.status==="cancelled"&&cur.cancelled_by!=="patient"){ if(cancelling&&!f.get("why")){ toast("Choose a reason for cancelling.",true); return; } if(f.get("why")) patch.cancel_reason=f.get("why"); }
+    try{ t.disabled=true; await api.updateBooking(id,patch); let extra="";
+      if(cancelling&&cur.paid&&!DEMO){ const {error}=await sb.from("staff_tasks").insert({patient_id:cur.patient_id||null,title:`Check refund for cancelled booking ${cur.ref}`,due_on:londonToday()}); extra=error?" – remember to check the refund":" – refund task added to Follow-ups"; }
+      S.list=await api.bookings(); S.open=null; render(); toast((cancelling?"Booking cancelled":"Booking saved")+extra); }
     catch(err){ t.disabled=false; toast(err.message,true); }
     return;
   }

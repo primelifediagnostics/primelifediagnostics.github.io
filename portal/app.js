@@ -9,6 +9,7 @@ const NB = (window.NativeBridge && window.NativeBridge.isNative) ? window.Native
 const CLINIC_EMAIL = "info@primelifediagnostics.co.uk";
 const CLINIC_PHONE = "01302 203565";
 const IDLE_MINUTES = 30;               // automatic sign-out after inactivity
+const pendingPatient = new URLSearchParams(location.search).get("patient");   // "Patient record" button in the Bookings manager
 const LINK_HASH = location.hash;       // read now: Supabase clears the email-link details from the address as it starts
 let sb = null;
 if (CFG.supabaseUrl && CFG.supabaseKey && window.supabase) {
@@ -173,7 +174,7 @@ async function afterSignIn(){
     role="clinic"; me={name:staff.full_name,role:staff.role,user_id:user.id};
     busy(true,"Loading patients…");
     try{await loadClinicData()}finally{busy(false)}
-    showApp(); go("clinic-home");
+    showApp(); if(pendingPatient&&db.patients.some(p=>p.id===pendingPatient)) go("patient",{pid:pendingPatient,navParent:"patients"}); else go("clinic-home");
   } else {
     if(await needsMfaCode()) return startMfa();
     role="patient";
@@ -202,10 +203,11 @@ function resetIdle(){clearTimeout(idleT);if(role)idleT=setTimeout(()=>{logout();
    DATA: load from Supabase and convert to the shape the screens use
    ===================================================================== */
 const PATIENT_SELECT="*, reports(*, results(*)), documents(*)";
-const CLINIC_SELECT=PATIENT_SELECT+", lab_samples(*), clinical_notes(*, clinical_note_versions(*)), patient_alerts(*)";   // samples, clinical notes and alerts are staff-only
+const CLINIC_SELECT=PATIENT_SELECT+", lab_samples(*), clinical_notes(*, clinical_note_versions(*)), patient_alerts(*), patient_contacts(*), patient_histories(*), patient_consents(*)";   // samples, clinical notes and alerts are staff-only
 async function loadClinicData(){
   const rows=must(await sb.from("patients").select(CLINIC_SELECT).order("created_at",{ascending:false}),"Loading patients");
   FILES={};db.patients=rows.map(toPatient);
+  await loadTasks();
   staffList=must(await sb.from("staff").select("*").eq("active",true).order("full_name"),"Loading staff");
 }
 async function reloadPatient(pid){
@@ -228,7 +230,9 @@ function toPatient(row){
     samples:(row.lab_samples||[]).map(x=>({id:x.id,tests:x.tests,tracking:x.tracking_no||"",lab:x.lab,sent:x.sent_on,status:x.status,reportId:x.report_id,created:x.created_at})).sort(bySent),
     docs:docs.map(d=>({name:d.name,date:d.created_at.slice(0,10),size:sizeTxt(d.size_bytes||0),by:d.uploaded_by_name||"Clinic",file:fileFor(d),kind:d.kind,docId:d.id,staffOnly:d.visible_to_patient===false})),
     notes:(row.clinical_notes||[]).map(toNote).sort(byNoteDate),
-    alerts:(row.patient_alerts||[]).filter(a=>!a.removed_at).sort((a,b)=>a.created_at.localeCompare(b.created_at)).map(a=>({id:a.id,body:a.body,at:a.created_at}))};
+    alerts:(row.patient_alerts||[]).filter(a=>!a.removed_at).sort((a,b)=>a.created_at.localeCompare(b.created_at)).map(a=>({id:a.id,body:a.body,at:a.created_at})),
+    emName:row.emergency_name||"",emPhone:row.emergency_phone||"",heard:row.heard_from||"",okRepeat:!!row.ok_repeat_invites,okOffers:!!row.ok_offers,
+    contacts:(row.patient_contacts||[]).slice().sort(newest),history:(row.patient_histories||[]).slice().sort(newest),consents:(row.patient_consents||[]).slice().sort(newest)};
   return p;
 }
 function resultRows(rid,markers){
@@ -268,10 +272,10 @@ function render(){
   $("whoRole").textContent= role==="patient"?"Patient · "+me.no:({manager:"Manager",reception:"Reception",doctor:"Doctor",admin:"Manager"}[me.role]||"Manager");
   const nav = role==="patient"
    ? [["dashboard","Overview",ICON.home],["reports","My results",ICON.rep],["documents","Documents",ICON.doc],["profile","My details",ICON.user]]
-   : [["clinic-home","Review queue",ICON.inbox,awaiting().length],["upload","Upload lab report",ICON.up],["samples","Samples",ICON.tube],["patients","Patients",ICON.users]];
-  $("navItems").innerHTML = nav.map(n=>`<button class="nav ${page===n[0]||(ctx.navParent===n[0])?'on':''}" onclick="go('${n[0]}')">${n[2]}${n[1]}${n[3]?`<span class="count">${n[3]}</span>`:""}</button>`).join("");
+   : [["clinic-home","Review queue",ICON.inbox,awaiting().length],["upload","Upload lab report",ICON.up],["samples","Samples",ICON.tube],["patients","Patients",ICON.users],["follow","Follow-ups",ICON.check,dueTasks().length],["bookings","Bookings",ICON.cal]];
+  $("navItems").innerHTML = nav.map(n=>`<button class="nav ${page===n[0]||(ctx.navParent===n[0])?'on':''}" onclick="${n[0]==="bookings"&&role!=="patient"?"location.href='/bookings/'":`go('${n[0]}')`}">${n[2]}${n[1]}${n[3]?`<span class="count">${n[3]}</span>`:""}</button>`).join("");
   const V=$("view");
-  const views=role==="patient"?{dashboard:pDash,reports:pReports,report:pReport,documents:pDocs,profile:pProfile}:{"clinic-home":cHome,upload:cUpload,samples:cSamples,patients:cPatients,patient:cPatient,review:cReview,halaxy:cHalaxy};
+  const views=role==="patient"?{dashboard:pDash,reports:pReports,report:pReport,documents:pDocs,profile:pProfile}:{"clinic-home":cHome,upload:cUpload,samples:cSamples,patients:cPatients,patient:cPatient,review:cReview,halaxy:cHalaxy,follow:cFollow};
   (views[page]||Object.values(views)[0])(V);
 }
 function closeModal(){$("modalRoot").innerHTML="";resetZoom()}
@@ -549,6 +553,8 @@ function barHTML(m){
 function counts(ms){const c={green:0,amber:0,red:0,grey:0};ms.forEach(m=>c[statusOf(m).key]++);return c}
 
 const ICON={
+  check:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>',
+  cal:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
   tube:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3h8M9 3v14a3 3 0 0 0 6 0V3M9 12h6"/></svg>',
   home:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
   rep:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"/></svg>',
@@ -865,6 +871,7 @@ async function savePw(){
    ===================================================================== */
 function cPatient(V){
   const p=db.patients.find(x=>x.id===ctx.pid); if(!p) return go("patients");
+  const tab=PTABS.some(t=>t[0]===ctx.tab)?ctx.tab:"overview";
   V.innerHTML=`<button class="back" onclick="go('patients')">← Patients</button>
   <div class="top"><div><h1>${esc(p.name)}</h1><p class="sub">${p.no} · DOB ${p.dob}${p.sex?" · "+(p.sex==="F"?"Female":"Male"):""} · ${esc(p.email||"no email")} · ${esc(p.phone||"no mobile")}</p>
      <p class="sub" style="margin-top:2px">${p.postcode?esc([p.addr1,p.addr2,p.town,p.postcode].filter(Boolean).join(", ")):"No address on record"}</p>
@@ -872,13 +879,13 @@ function cPatient(V){
    <div class="row"><button class="btn ghost" onclick="editPatientModal('${p.id}')">Edit details</button><button class="btn ghost" style="color:var(--red);border-color:#f3c9c6" onclick="deletePatientModal('${p.id}')">Delete patient</button>${p.user_id?"":`<button class="btn ghost" onclick="inviteModal('${p.id}')">Invite to portal</button>`}<button class="btn" onclick="up={step:1,pid:'${p.id}',file:null,markers:[],meta:{}};go('upload',{navParent:'upload'})">${ICON.up} Upload report</button></div></div>
   ${p.unchecked?`<div class="card" style="margin-bottom:18px;border-left:4px solid var(--sky)"><div class="row" style="align-items:center"><div><b>New online registration</b><div class="small muted">Filled in by the patient on ${p.registeredOnline?dt(p.registeredOnline.slice(0,10)):"the registration form"}. Please check the details above, then mark as checked.</div></div><button class="btn right" onclick="markChecked('${p.id}')">Mark as checked</button></div></div>`:""}
   ${alertsCard(p)}
-  <div class="card"><h3>Reports</h3>${p.reports.length?`<table class="stack-tbl"><tr><th>Test</th><th>Sample date</th><th>Status</th><th>Flags</th></tr>${p.reports.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(r=>`<tr class="click" onclick="go('review',{pid:'${p.id}',rid:'${r.id}',navParent:'patients'})"><td><b>${esc(r.title)}</b><div class="small muted">Specimen ${esc(r.ref||"–")}</div></td><td data-l="Sample date">${dt(r.date)}</td><td>${r.status==="released"?'<span class="chip green">Released to patient</span>':'<span class="chip amber">Awaiting review</span>'}</td><td>${flagChips(counts(r.markers))}</td></tr>`).join("")}</table>`:'<p class="muted">No reports yet. Upload an Inuvi PDF to add one.</p>'}</div>
+  <div class="filters" style="margin:0 0 18px;flex-wrap:wrap" role="group" aria-label="Sections">${PTABS.map(t=>`<button class="${tab===t[0]?"on":""}" onclick="ctx.tab='${t[0]}';render()">${t[1]}</button>`).join("")}</div>
+  ${({overview:()=>overviewCards(p),results:()=>`  <div class="card"><h3>Reports</h3>${p.reports.length?`<table class="stack-tbl"><tr><th>Test</th><th>Sample date</th><th>Status</th><th>Flags</th></tr>${p.reports.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(r=>`<tr class="click" onclick="go('review',{pid:'${p.id}',rid:'${r.id}',navParent:'patients'})"><td><b>${esc(r.title)}</b><div class="small muted">Specimen ${esc(r.ref||"–")}</div></td><td data-l="Sample date">${dt(r.date)}</td><td>${r.status==="released"?'<span class="chip green">Released to patient</span>':'<span class="chip amber">Awaiting review</span>'}</td><td>${flagChips(counts(r.markers))}</td></tr>`).join("")}</table>`:'<p class="muted">No reports yet. Upload an Inuvi PDF to add one.</p>'}</div>
   <div class="card" style="margin-top:18px"><div class="row" style="margin-bottom:14px"><h3 style="margin:0">Samples sent to the lab</h3><button class="btn ghost right" onclick="sampleModal('${p.id}')">+ Add sample</button></div>
    ${p.samples.length?sampleTable(p.samples.map(x=>({p,x})),false):'<p class="muted" style="margin:0">No samples logged yet.</p>'}</div>
-  ${notesCard(p)}
-  <div class="card" style="margin-top:18px"><h3>Documents</h3>${p.docs.length?p.docs.map(d=>`<div class="doc-row">${fileIcon(d.name)}<div><b>${esc(d.name)}</b><div class="small muted">${dt(d.date)} · ${d.size} · ${esc(d.by)}${d.kind==="lab_report"?" · Lab report":d.kind==="letter"?" · Doctor's letter":""}${d.staffOnly?' <span class="chip grey">Staff only</span>':""}</div></div><div class="right row"><button class="btn ghost" onclick="openViewer('${d.file}')">Open</button>${d.kind==="other"?`<button class="btn ghost" style="color:var(--red)" onclick="removeDoc('${p.id}','${d.docId}')">Remove</button>`:""}</div></div>`).join(""):'<p class="muted">None.</p>'}
+  ${trendCard(p)}`,clinical:()=>historyCard(p)+notesCard(p)+consentCard(p),docs:()=>`  <div class="card"><h3>Documents</h3>${p.docs.length?p.docs.map(d=>`<div class="doc-row">${fileIcon(d.name)}<div><b>${esc(d.name)}</b><div class="small muted">${dt(d.date)} · ${d.size} · ${esc(d.by)}${d.kind==="lab_report"?" · Lab report":d.kind==="letter"?" · Doctor's letter":""}${d.staffOnly?' <span class="chip grey">Staff only</span>':""}</div></div><div class="right row"><button class="btn ghost" onclick="openViewer('${d.file}')">Open</button>${d.kind==="other"?`<button class="btn ghost" style="color:var(--red)" onclick="removeDoc('${p.id}','${d.docId}')">Remove</button>`:""}</div></div>`).join(""):'<p class="muted">None.</p>'}
    <div style="margin-top:12px"><label class="btn ghost" style="display:inline-flex">+ Upload documents for patient<input type="file" accept=".pdf,.docx" multiple hidden onchange="addDoc('${p.id}',this)"></label>
-   <span class="small muted" style="margin-left:8px">You can choose several files at once. The patient can see documents you add here.</span></div></div>`;
+   <span class="small muted" style="margin-left:8px">You can choose several files at once. The patient can see documents you add here.</span></div></div>`,contact:()=>contactCard(p)})[tab]()}`;
 }
 async function addDoc(pid,inp){const all=[...(inp.files||[])];inp.value="";if(!all.length)return;
   const ok=all.filter(f=>/\.(pdf|docx)$/i.test(f.name)), bad=all.length-ok.length;
@@ -930,14 +937,19 @@ function patientForm(p={}){return `
   <div class="field"><label>Address line 2 (optional)</label><input class="inp" id="npAddr2" value="${esc(p.addr2||"")}"></div>
   <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px"><div class="field"><label>Town or city</label><input class="inp" id="npTown" value="${esc(p.town||"")}"></div>
    <div class="field"><label>Postcode</label><input class="inp" id="npPostcode" value="${esc(p.postcode||"")}" placeholder="DN11 8JN" style="text-transform:uppercase"></div></div>
-  <label class="small" style="display:flex;gap:9px;align-items:center;margin:0 0 16px;cursor:pointer"><input type="checkbox" id="npNoRem" style="width:20px;height:20px;flex:none;margin:0" ${p.noReminders?"checked":""}><span>Patient doesn't want appointment reminder emails</span></label>`}
+  <label class="small" style="display:flex;gap:9px;align-items:center;margin:0 0 16px;cursor:pointer"><input type="checkbox" id="npNoRem" style="width:20px;height:20px;flex:none;margin:0" ${p.noReminders?"checked":""}><span>Patient doesn't want appointment reminder emails</span></label>
+  <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px"><div class="field"><label>Emergency contact (optional)</label><input class="inp" id="npEmName" maxlength="160" value="${esc(p.emName||"")}" placeholder="Name and relationship"></div><div class="field"><label>Their phone</label><input class="inp" id="npEmPhone" type="tel" maxlength="40" value="${esc(p.emPhone||"")}"></div></div>
+  <div class="field"><label>How they heard about us</label><select class="inp" id="npHeard"><option value="">Not recorded</option>${[...new Set([...HEARD,p.heard].filter(Boolean))].map(h=>`<option ${p.heard===h?"selected":""}>${esc(h)}</option>`).join("")}</select></div>
+  <label class="small" style="display:flex;gap:9px;align-items:center;margin:0 0 10px;cursor:pointer"><input type="checkbox" id="npRep" style="width:20px;height:20px;flex:none;margin:0" ${p.okRepeat?"checked":""}><span>Patient agrees to be invited for repeat tests</span></label>
+  <label class="small" style="display:flex;gap:9px;align-items:center;margin:0 0 18px;cursor:pointer"><input type="checkbox" id="npOffers" style="width:20px;height:20px;flex:none;margin:0" ${p.okOffers?"checked":""}><span>Patient agrees to receive offers and news</span></label>`}
 function readPatientForm(){const name=$("npName").value.trim(),dobTxt=$("npDob").value.trim(),dob=isoFromUk(dobTxt);
   if(!name){toast("Please enter a name.");return null} if(dobTxt&&!dob){toast("Please enter the date of birth as DD/MM/YYYY.");return null}
   let pc=$("npPostcode").value.toUpperCase().replace(/\s+/g,"");
   if(pc&&!/^[A-Z]{1,2}[0-9][A-Z0-9]?[0-9][A-Z]{2}$/.test(pc)){toast("Please enter a valid UK postcode.");return null}
   if(pc)pc=pc.slice(0,-3)+" "+pc.slice(-3);
   return {full_name:name,dob,sex:$("npSex").value||null,email:$("npEmail").value.trim().toLowerCase()||null,phone:$("npPhone").value.trim()||null,
-    address_line1:$("npAddr1").value.trim()||null,address_line2:$("npAddr2").value.trim()||null,town:$("npTown").value.trim()||null,postcode:pc||null,no_reminders:$("npNoRem").checked}}
+    address_line1:$("npAddr1").value.trim()||null,address_line2:$("npAddr2").value.trim()||null,town:$("npTown").value.trim()||null,postcode:pc||null,no_reminders:$("npNoRem").checked,
+    emergency_name:$("npEmName").value.trim()||null,emergency_phone:$("npEmPhone").value.trim()||null,heard_from:$("npHeard").value||null,ok_repeat_invites:$("npRep").checked,ok_offers:$("npOffers").checked}}
 function newPatientModal(pref={}){
   modal(`<h3>New patient</h3>${patientForm({name:pref.name,dob:pref.dob,sex:pref.sex})}
   <div class="row"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn right" onclick="createPatient(${pref.fromUpload?"true":"false"})">Create patient</button></div>`)}
@@ -1151,12 +1163,13 @@ function deletePatientModal(pid){
        <li>${p.reports.length} report${p.reports.length===1?"":"s"} and all their results${rel?` (${rel} already released to the patient)`:""}</li>
        <li>${nDocs} document${nDocs===1?"":"s"} – lab PDFs and doctor's letters</li>
        ${p.notes.length?`<li>${p.notes.length} clinical note${p.notes.length===1?"":"s"} and their edit history</li>`:""}
+       ${p.history.length+p.consents.length+p.contacts.length+p.alerts.length?`<li>Medical history, consent, contact log, alerts and follow-ups</li>`:""}
        ${p.samples.length?`<li>${p.samples.length} sample tracking record${p.samples.length===1?"":"s"}</li>`:""}
        ${p.user_id?`<li>The patient will no longer see any results in their portal (their login stays, but will be empty)</li>`:""}
      </ul>
      <p class="small" style="margin:8px 0 0">Their online bookings are kept, but won't be linked to a patient record. <b>This can't be undone.</b></p>
    </div>
-   ${rel||p.notes.length?`<p class="small" style="color:#a86a05;margin:0 0 10px">⚠️ This patient has ${rel?"released results":"clinical notes"}. Clinical records normally need to be kept for 8 years – only delete if the record was made by mistake, is a duplicate, or you have another lawful reason.</p>`:""}
+   ${rel||p.notes.length||p.history.length?`<p class="small" style="color:#a86a05;margin:0 0 10px">⚠️ This patient has ${rel?"released results":"clinical records"}. Clinical records normally need to be kept for 8 years – only delete if the record was made by mistake, is a duplicate, or you have another lawful reason.</p>`:""}
    <div class="field"><label>Type DELETE to confirm</label><input class="inp" id="delPatConfirm" autocomplete="off"></div>
    <div class="row"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn right" style="background:var(--red)" onclick="deletePatient('${p.id}')">Delete patient permanently</button></div>`);
   setTimeout(()=>{const el=$("delPatConfirm");if(el)el.focus()},50);
@@ -1208,7 +1221,7 @@ async function saveReview(releaseIt){
     if(releaseIt){
       modal(`<h3>Report released ✓</h3><p>${esc(p.name)} can now see this report${fresh.reports.find(x=>x.id===r.id)?.letters?.length?" and your letter"+(fresh.reports.find(x=>x.id===r.id).letters.length>1?"s":""):""} when they sign in to the portal.</p>
        ${p.email?`<p class="small">We're emailing <b>${esc(p.email)}</b> now to say their results are ready, with your letter attached${p.user_id?"":", plus a link to set up their portal login"}. Tomorrow they'll get a short email asking for a Google review (no more than once a year).</p>`:`<p class="small" style="color:#a86a05">There's no email address on ${esc(p.name)}'s record, so no results email was sent. Please let them know their results are ready.</p>`}
-       <div class="row"><button class="btn ghost" onclick="closeModal();go('clinic-home')">Back to queue</button><button class="btn right" onclick="closeModal();go('patient',{pid:'${p.id}',navParent:'patients'})">Open patient record</button></div>`);
+       <div class="row" style="flex-wrap:wrap"><button class="btn ghost" onclick="closeModal();go('clinic-home')">Back to queue</button><button class="btn ghost" onclick="taskModal('${p.id}','repeat')">Set repeat test</button><button class="btn right" onclick="closeModal();go('patient',{pid:'${p.id}',navParent:'patients'})">Open patient record</button></div>`);
     } else {toast("Changes saved.");render()}
   },releaseIt?"Releasing…":"Saving…");
 }
@@ -1366,7 +1379,7 @@ function cHalaxy(V){
   const p=db.patients.find(x=>x.id===hx.pid), ids=[...new Set(hx.files.flatMap(f=>f.m))], other=ids.filter(i=>i!==hx.pid), save=hx.files.filter(f=>f.mode!=="skip").length;
   V.innerHTML=`<button class="back" onclick="${hx.fixed&&hx.pid?`go('patient',{pid:'${hx.pid}',navParent:'patients'})`:"go('patients')"}">← Back</button>
   <div class="top"><div><h1>Import Halaxy notes</h1><p class="sub">${hx.fixed&&p?`For ${esc(p.name)} · ${p.no} · DOB ${p.dob}`:"One patient at a time."}</p></div></div>
-  ${hx.done?`<div class="card" style="margin-bottom:18px;border-left:4px solid var(--green)"><b>${esc(hx.done.text)}</b><div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn ghost" onclick="go('patient',{pid:'${hx.done.pid}',navParent:'patients'})">Check the patient's record</button><button class="btn" onclick="startHalaxy()">Import another patient</button></div></div>`:""}
+  ${hx.done?`<div class="card" style="margin-bottom:18px;border-left:4px solid var(--green)"><b>${esc(hx.done.text)}</b><div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn ghost" onclick="go('patient',{pid:'${hx.done.pid}',navParent:'patients',tab:'clinical'})">Check the patient's record</button><button class="btn" onclick="startHalaxy()">Import another patient</button></div></div>`:""}
   ${!hx.files.length?`<div class="card"><div class="drop" id="hxDrop"><p style="margin:6px 0 4px;font-weight:700">Drag the patient's Halaxy download here</p><p class="small muted" style="margin:0 0 14px">or</p>
      <label class="btn navy">Choose file<input type="file" accept=".zip,.pdf,.docx,.html,.htm,.txt" multiple hidden onchange="hxPick(this.files)"></label>
      <p class="small muted" style="margin:16px auto 0;max-width:480px">Choose the zip exactly as Halaxy gave it to you. Nothing is saved until you check it.</p></div></div>
@@ -1408,6 +1421,128 @@ async function saveHalaxy(){
   hx={pid:null,fixed:false,files:[],zip:"",done:{pid,text:`${t.notes} note${t.notes===1?"":"s"}${t.docs?` and ${t.docs} other file${t.docs===1?"":"s"}`:""} imported for ${p.name}.${t.dup?` ${t.dup} already there, so skipped.`:""}`}};
   render(); window.scrollTo(0,0);
 }
+/* =====================================================================
+   CLINIC: rest of the patient record (staff only). Contact log, medical history and
+   consent can only be added to: the newest entry is current, older ones are the history.
+   ===================================================================== */
+const PTABS=[["overview","Overview"],["results","Results"],["clinical","Clinical"],["docs","Documents"],["contact","Contact log"]];
+const HEARD=["Google search","Instagram or Facebook","Friend or family","Gym or business","Pharmacy","GP or clinician","ChatGPT or other AI","Been before","Other"];
+const HOW=["Phone call","Email","Text or WhatsApp","In person"];
+function newest(a,b){return b.created_at.localeCompare(a.created_at)}
+function kv(rows){return `<div style="display:grid;grid-template-columns:minmax(110px,auto) minmax(0,1fr);gap:8px 18px">${rows.map(([k,v])=>`<span class="muted">${k}</span><span style="overflow-wrap:anywhere;white-space:pre-wrap">${v}</span>`).join("")}</div>`}
+function cardHead(t,btn,sub){return `<div class="row" style="margin-bottom:14px;flex-wrap:wrap"><div><h3 style="margin:0">${t}</h3>${sub?`<span class="small muted">${sub}</span>`:""}</div>${btn||""}</div>`}
+function overviewCards(p){
+  const h=p.history[0],c=p.consents[0],t=db.tasks.filter(x=>x.patient_id===p.id&&x.status==="open"),aw=p.reports.filter(r=>r.status!=="released").length;
+  return `<div class="grid g2"><div class="card">${cardHead("Contact and preferences",`<button class="btn ghost right" onclick="editPatientModal('${p.id}')">Edit</button>`)}${kv([["Emergency contact",p.emName||p.emPhone?esc([p.emName,p.emPhone].filter(Boolean).join(", ")):"Not added"],["Heard about us",esc(p.heard||"Not recorded")],["Reminder emails",p.noReminders?"Doesn't want them":"Yes"],["Repeat test invites",p.okRepeat?"Agreed":"Not agreed"],["Offers and news",p.okOffers?"Agreed":"Not agreed"]])}</div>
+   <div class="card">${cardHead("At a glance",`<button class="btn ghost right" onclick="recordCopy('${p.id}')">Copy of record</button>`)}${kv([["Results",p.reports.length?`${p.reports.length-aw} released${aw?`, <b>${aw} waiting for review</b>`:""}`:"None yet"],["Medical history",h?"Recorded "+dt(h.created_at):"Not recorded"],["Allergies",h?esc(h.allergies):"Not recorded"],["Consent",c?"Recorded "+dt(c.created_at):"Not recorded"],["Last contact",p.contacts[0]?`${esc(p.contacts[0].how)}, ${dt(p.contacts[0].created_at)}`:"None logged"]])}</div></div>
+   <div class="card" style="margin-top:18px">${cardHead("Follow-ups",`<button class="btn ghost right" onclick="taskModal('${p.id}','repeat')">Set repeat test</button><button class="btn ghost" onclick="taskModal('${p.id}')">+ Add task</button>`)}${t.map(taskRow).join("")||'<p class="muted" style="margin:0">Nothing to follow up.</p>'}</div>`;
+}
+/* ---------- results over time ---------- */
+function trendCard(p){
+  const by=new Map(); p.reports.slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach(r=>{const seen=new Set();r.markers.forEach(m=>{if(typeof m.value!=="number"||!m.name)return;const k=m.name.trim().toLowerCase()+"|"+(m.unit||"");if(seen.has(k))return;seen.add(k);if(!by.has(k))by.set(k,[]);by.get(k).push({d:r.date,m})})});
+  const l=[...by.values()].filter(v=>v.length>1); if(!l.length) return "";
+  const col={green:"#1f9d61",amber:"#c98209",red:"#d64545"}, one=v=>{const L=v[v.length-1].m,vs=v.map(x=>x.m.value),lo=L.min,hi=L.max,all=[...vs,...[lo,hi].filter(x=>x!=null)],mn=Math.min(...all),mx=Math.max(...all),pad=(mx-mn)*.18||Math.abs(mx)*.1||1;
+    const y=q=>102-(q-mn+pad)/(mx-mn+2*pad)*76, w=Math.max(300,v.length*78), X=i=>40+i*((w-80)/(v.length-1)), top=hi!=null?y(hi):10, bot=lo!=null?y(lo):106;
+    return `<figure style="margin:0;min-width:0"><figcaption><b>${esc(L.name)}</b> <span class="small muted">${esc(L.unit||"")}${lo!=null||hi!=null?`, range ${esc(rangeText(L))}`:""}</span></figcaption><div style="overflow-x:auto"><svg viewBox="0 0 ${w} 130" style="width:100%;min-width:${v.length>4?w:0}px;max-width:${Math.max(420,w)}px;display:block;margin-top:6px" role="img" aria-label="${esc(L.name)}: ${v.map(x=>dt(x.d)+" "+x.m.value).join(", ")}">${lo!=null||hi!=null?`<rect x="0" width="${w}" y="${top}" height="${Math.max(0,bot-top)}" fill="#e2f4ea"/>`:""}<polyline points="${v.map((x,i)=>X(i)+","+y(x.m.value)).join(" ")}" fill="none" stroke="#2f3660" stroke-width="2"/>${v.map((x,i)=>`<circle cx="${X(i)}" cy="${y(x.m.value)}" r="5" fill="${col[statusOf(x.m).key]||"#7a8096"}"/><text x="${X(i)}" y="${y(x.m.value)-10}" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e2440">${x.m.value}</text><text x="${X(i)}" y="125" text-anchor="middle" font-size="12" fill="#6b7187">${new Date(x.d).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"2-digit"})}</text>`).join("")}</svg></div></figure>`};
+  const grid=a=>`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:22px">${a.map(one).join("")}</div>`;
+  return `<div class="card" style="margin-top:18px"><h3 style="margin-bottom:4px">Results over time</h3><p class="small muted" style="margin:0 0 16px">Staff only. Tests this patient has had more than once. The green band is the lab's range on the latest report.</p>${grid(l.slice(0,9))}${l.length>9?`<details style="margin-top:18px"><summary style="cursor:pointer;font-weight:600">Show ${l.length-9} more</summary><div style="margin-top:14px">${grid(l.slice(9))}</div></details>`:""}</div>`;
+}
+/* ---------- medical history + consent ---------- */
+function oldList(l,f,word){return l.length>1?`<details style="margin-top:14px"><summary class="small" style="cursor:pointer;font-weight:600">Earlier ${word} (${l.length-1})</summary>${l.slice(1).map(x=>`<div style="background:#f6f9fb;border-radius:12px;padding:12px 14px;margin-top:8px">${f(x)}</div>`).join("")}</details>`:""}
+function historyCard(p){
+  const f=h=>kv([["Conditions",esc(h.conditions)],["Medicines",esc(h.medicines)],["Allergies",esc(h.allergies)]])+`<p class="small muted" style="margin:10px 0 0">Recorded by ${esc(h.recorded_by)}, ${stampTxt(h.created_at)}</p>`, h=p.history[0];
+  return `<div class="card">${cardHead("Medical history",`<button class="btn ghost right" onclick="historyModal('${p.id}')">${h?"Update":"+ Add"}</button>`,"Staff only.")}${h?f(h)+oldList(p.history,f,"versions"):'<p class="muted" style="margin:0">Nothing recorded yet.</p>'}</div>`;
+}
+function historyModal(pid){
+  const p=db.patients.find(x=>x.id===pid),h=p.history[0]||{},ta=(id,l,v,ph)=>`<div class="field"><label for="${id}">${l}</label><textarea class="inp" id="${id}" rows="2" maxlength="4000" placeholder="${ph}">${esc(v||"")}</textarea></div>`;
+  modal(`<h3>Medical history</h3><p class="small muted">${esc(p.name)} · ${p.no} · DOB ${p.dob}</p><form onsubmit="event.preventDefault();saveHistory('${pid}')">${ta("mhC","Medical conditions",h.conditions,"Write None if the patient reports none")}${ta("mhM","Medicines",h.medicines,"Write None if the patient takes none")}${ta("mhA","Allergies",h.allergies,"Write None known if there are none")}
+   <div class="field"><label for="mhBy">Recorded by</label><select class="inp" id="mhBy" required>${authorOptions()}</select></div><p class="small muted">Add a staff alert too for anything staff must see before taking blood, such as a latex allergy.</p>
+   <div class="row"><button type="button" class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn right">Save</button></div></form>`);
+}
+async function saveHistory(pid){
+  const v={conditions:$("mhC").value.trim(),medicines:$("mhM").value.trim(),allergies:$("mhA").value.trim()},o=db.patients.find(x=>x.id===pid).history[0];
+  if(!v.conditions||!v.medicines||!v.allergies) return toast("Fill in all three. Write None if there is nothing to record.");
+  if(o&&o.conditions===v.conditions&&o.medicines===v.medicines&&o.allergies===v.allergies) return toast("Nothing has changed.");
+  await guard(async()=>{must(await sb.from("patient_histories").insert({patient_id:pid,...v,recorded_by:$("mhBy").value}),"Couldn't save");await reloadPatient(pid);closeModal();toast("Medical history saved.");render()});
+}
+function consentCard(p){
+  const yn=v=>v?'<span class="chip green">Yes</span>':'<span class="chip grey">No</span>', f=c=>kv([["Blood sample",yn(c.blood_sample)],["Share with lab",yn(c.share_with_lab)],["Contact GP",yn(c.contact_gp)]])+`<p class="small muted" style="margin:10px 0 0">Taken by ${esc(c.taken_by)}, ${stampTxt(c.created_at)}</p>`, c=p.consents[0];
+  return `<div class="card" style="margin-top:18px">${cardHead("Consent",`<button class="btn ghost right" onclick="consentModal('${p.id}')">${c?"Update":"+ Record consent"}</button>`,"Staff only.")}${c?f(c)+oldList(p.consents,f,"records"):'<p class="muted" style="margin:0">Not recorded yet.</p>'}</div>`;
+}
+function consentModal(pid){
+  const p=db.patients.find(x=>x.id===pid),c=p.consents[0]||{},k=(id,l,v)=>`<label style="display:flex;gap:10px;align-items:flex-start;margin-bottom:12px;cursor:pointer"><input type="checkbox" id="${id}" style="width:20px;height:20px;flex:none;margin:1px 0 0" ${v?"checked":""}><span>${l}</span></label>`;
+  modal(`<h3>Record consent</h3><p class="small muted">${esc(p.name)} · ${p.no} · DOB ${p.dob}</p><form onsubmit="event.preventDefault();saveConsent('${pid}')">${k("coB","Agrees to having a blood sample taken",c.blood_sample)}${k("coL","Understands the sample and their details go to the partner laboratory",c.share_with_lab)}${k("coG","Agrees to us contacting their GP",c.contact_gp)}
+   <div class="field"><label for="coBy">Taken by</label><select class="inp" id="coBy" required>${authorOptions()}</select></div><p class="small muted">Leave a box empty if the patient refuses or withdraws consent.</p>
+   <div class="row"><button type="button" class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn right">Save</button></div></form>`);
+}
+async function saveConsent(pid){
+  const v={blood_sample:$("coB").checked,share_with_lab:$("coL").checked,contact_gp:$("coG").checked,taken_by:$("coBy").value};
+  if((!v.blood_sample||!v.share_with_lab)&&!await confirmBox("The patient hasn't agreed to both the blood sample and sharing with the laboratory, so blood shouldn't be taken. Save this record?")) return;
+  await guard(async()=>{must(await sb.from("patient_consents").insert({patient_id:pid,...v}),"Couldn't save");await reloadPatient(pid);closeModal();toast("Consent recorded.");render()});
+}
+/* ---------- contact log ---------- */
+function contactCard(p){
+  return `<div class="grid g2"><div class="card"><h3>Record a contact</h3><form onsubmit="event.preventDefault();saveContact('${p.id}')"><div class="field"><label for="clHow">How</label><select class="inp" id="clHow">${HOW.map(h=>`<option>${h}</option>`).join("")}</select></div><div class="field"><label for="clBody">What was said or agreed</label><textarea class="inp" id="clBody" rows="4" maxlength="4000" required></textarea></div><p class="small muted">For messages and arrangements. Clinical details belong in clinical notes. Entries can't be changed afterwards.</p><button class="btn">Save to contact log</button></form></div>
+   <div class="card">${cardHead("Contact log","","Staff only.")}${p.contacts.map(c=>`<div style="border-top:1px solid var(--line);padding:12px 0"><b>${esc(c.how)}</b> <span class="small muted">${stampTxt(c.created_at)}</span><div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px">${esc(c.body)}</div></div>`).join("")||'<p class="muted" style="margin:0">Nothing recorded yet.</p>'}</div></div>`;
+}
+async function saveContact(pid){const body=$("clBody").value.trim();if(!body)return toast("Please write what was said.");
+  await guard(async()=>{must(await sb.from("patient_contacts").insert({patient_id:pid,how:$("clHow").value,body}),"Couldn't save");await reloadPatient(pid);toast("Saved to contact log.");render()})}
+/* ---------- copy of record (for a patient who asks for their data) ---------- */
+function recordText(p){
+  const L=[`${p.name} (${p.no})`,`Date of birth: ${p.dob}`,`Email: ${p.email}`,`Phone: ${p.phone}`,`Address: ${[p.addr1,p.addr2,p.town,p.postcode].filter(Boolean).join(", ")}`,`Emergency contact: ${[p.emName,p.emPhone].filter(Boolean).join(", ")||"not recorded"}`,`Heard about us: ${p.heard||"not recorded"}`,`Preferences: reminder emails ${p.noReminders?"no":"yes"}, repeat test invites ${p.okRepeat?"yes":"no"}, offers ${p.okOffers?"yes":"no"}`,"",`STAFF ALERTS: ${p.alerts.map(a=>a.body).join("; ")||"none"}`,"","MEDICAL HISTORY",...p.history.map(h=>`${stampTxt(h.created_at)}, ${h.recorded_by}: conditions: ${h.conditions}; medicines: ${h.medicines}; allergies: ${h.allergies}`),"","CONSENT",...p.consents.map(c=>`${stampTxt(c.created_at)}, ${c.taken_by}: blood sample ${c.blood_sample?"yes":"no"}, share with lab ${c.share_with_lab?"yes":"no"}, contact GP ${c.contact_gp?"yes":"no"}`),"","CLINICAL NOTES"];
+  p.notes.forEach(n=>{L.push(`${n.on?dt(n.on):"Date not stated"}, ${n.author}${n.source==="halaxy"?" (imported from Halaxy)":""}:`,n.body,...n.old.map(v=>`  Earlier version ${v.version}, ${v.author}, ${stampTxt(v.at)}: ${v.body}`),"")});
+  L.push("RESULTS");p.reports.forEach(r=>{L.push(`${r.title}, sample ${dt(r.date)}${r.status==="released"?`, reviewed by ${r.doctor}`:" (NOT YET RELEASED)"}`,...r.markers.map(m=>`  ${m.name}: ${m.value??m.text??""} ${m.unit||""} (range ${rangeText(m)})`),...(r.note?[`  Message: ${r.note}`]:[]),"")});
+  L.push("SAMPLES",...p.samples.map(x=>`${x.tests}, ${x.lab}, sent ${x.sent?dt(x.sent):"date not recorded"}, ${x.tracking||"no tracking number"}`),"","CONTACT LOG",...p.contacts.map(c=>`${stampTxt(c.created_at)}, ${c.how}: ${c.body}`),"","FOLLOW-UPS",...db.tasks.filter(t=>t.patient_id===p.id).map(t=>`${t.title}, due ${dt(t.due_on)}, ${t.status}`),"","DOCUMENTS (send separately)",...p.docs.map(d=>d.name));
+  return L.join("\n");
+}
+function recordCopy(pid){const p=db.patients.find(x=>x.id===pid);audit("prepared_record_copy",{patient_id:pid});
+  modal(`<h3>Copy of record</h3><p class="small muted">For a patient who asks for their data. Confirm who is asking, and check for anything about other people before you send it. Bookings and payments are in the Bookings manager, and documents need sending separately.</p><textarea class="inp" id="rcTxt" rows="14" readonly>${esc(recordText(p))}</textarea><div class="row" style="margin-top:14px"><button class="btn ghost" onclick="closeModal()">Close</button><button class="btn right" onclick="navigator.clipboard.writeText($('rcTxt').value).then(()=>toast('Copied.'),()=>toast('Select the text and copy it.'))">Copy text</button></div>`)}
+
+/* =====================================================================
+   CLINIC: follow-ups – staff tasks and repeat tests (staff only)
+   ===================================================================== */
+db.tasks=[];
+async function loadTasks(){db.tasks=must(await sb.from("staff_tasks").select("*").neq("status","removed").order("due_on").limit(3000),"Loading follow-ups")}
+const ukToday=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/London"}).format(new Date());
+function dueTasks(){const t=ukToday();return db.tasks.filter(x=>x.status==="open"&&x.due_on<=t)}
+function taskRow(x){
+  const p=db.patients.find(q=>q.id===x.patient_id),t=ukToday(),rep=x.kind==="repeat",done=x.status==="done";
+  return `<div class="row" style="border-top:1px solid var(--line);padding:13px 0;flex-wrap:wrap"><div style="min-width:0;flex:1 1 230px;overflow-wrap:anywhere"><b>${rep?"Repeat test: ":""}${esc(x.title)}</b>
+   <div class="small muted">${p?`<button class="back" style="margin:0" onclick="go('patient',{pid:'${p.id}',navParent:'patients'})">${esc(p.name)}</button> · `:""}Due ${dt(x.due_on)}${rep&&p&&!p.okRepeat?" · hasn't agreed to be invited":""}</div></div>
+   ${done?'<span class="chip green">Done</span>':x.due_on<t?'<span class="chip red">Overdue</span>':x.due_on===t?'<span class="chip amber">Today</span>':""}
+   ${rep&&!done&&p&&p.okRepeat?`<button class="btn ghost" style="padding:8px 14px" onclick="inviteText2('${p.id}')">Copy invite</button>`:""}
+   <button class="btn ghost" style="padding:8px 14px" onclick="setTask('${x.id}','${done?"open":"done"}')">${done?"Reopen":rep?"Booked":"Done"}</button>
+   ${done?"":`<button class="btn ghost" style="padding:8px 14px" onclick="setTask('${x.id}','removed')">Remove</button>`}</div>`;
+}
+let followTab="task";
+function cFollow(V){
+  const l=db.tasks.filter(x=>x.kind===followTab), o=l.filter(x=>x.status==="open"), d=l.filter(x=>x.status==="done").reverse().slice(0,30), n=k=>db.tasks.filter(x=>x.kind===k&&x.status==="open").length;
+  V.innerHTML=`<div class="top"><div><h1>Follow-ups</h1><p class="sub">Jobs for the team, and patients due a repeat test. Only staff can see this.</p></div><div class="row" style="flex-wrap:wrap"><button class="btn ghost" onclick="taskModal('','repeat')">Set repeat test</button><button class="btn" onclick="taskModal()">+ Add task</button></div></div>
+  <div class="filters" style="margin-bottom:16px">${[["task","Tasks"],["repeat","Repeat tests"]].map(t=>`<button class="${followTab===t[0]?"on":""}" onclick="followTab='${t[0]}';render()">${t[1]} (${n(t[0])})</button>`).join("")}</div>
+  <div class="card"><h3>${followTab==="task"?"To do":"Due"}</h3>${o.map(taskRow).join("")||`<p class="muted" style="margin:0">${followTab==="task"?"Nothing to do.":"No repeat tests set."}</p>`}</div>
+  ${d.length?`<div class="card" style="margin-top:18px"><h3>${followTab==="task"?"Recently done":"Booked"}</h3>${d.map(taskRow).join("")}</div>`:""}`;
+}
+function taskModal(pid="",kind="task"){
+  const rep=kind==="repeat", tests=[...new Set(db.patients.flatMap(p=>p.reports.map(r=>r.title)))].sort();
+  modal(`<h3>${rep?"Set repeat test":"Add task"}</h3><form onsubmit="event.preventDefault();saveTask('${kind}')">
+   <div class="field"><label for="tkP">Patient${rep?"":" (optional)"}</label><select class="inp" id="tkP" ${rep?"required":""}><option value="">${rep?"Choose patient…":"No patient"}</option>${db.patients.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${p.id}" ${p.id===pid?"selected":""}>${esc(p.name)} · ${p.dob}</option>`).join("")}</select></div>
+   <div class="field"><label for="tkT">${rep?"Test":"What needs doing"}</label><input class="inp" id="tkT" required maxlength="200" ${rep?'list="tkL" placeholder="For example, Iron Screen"':""}>${rep?`<datalist id="tkL">${tests.map(t=>`<option value="${esc(t)}">`).join("")}</datalist>`:""}</div>
+   ${rep?`<div class="field"><label for="tkM">Due in</label><select class="inp" id="tkM">${[[1,"1 month"],[3,"3 months"],[6,"6 months"],[12,"12 months"]].map(m=>`<option value="${m[0]}" ${m[0]===3?"selected":""}>${m[1]}</option>`).join("")}</select></div>`:`<div class="field"><label for="tkD">Due</label><input class="inp" type="date" id="tkD" required value="${ukToday()}"></div>`}
+   <p class="small muted">${rep?"Nothing is sent automatically. When it's due, you can copy an invite for patients who have agreed to them.":"Leave out clinical details. They belong in clinical notes."}</p>
+   <div class="row"><button type="button" class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn right">Save</button></div></form>`);
+}
+function addMonths(iso,n){const [y,m,d]=iso.split("-").map(Number),last=new Date(Date.UTC(y,m-1+n+1,0)).getUTCDate();return new Date(Date.UTC(y,m-1+n,Math.min(d,last))).toISOString().slice(0,10)}
+async function saveTask(kind){
+  const title=$("tkT").value.trim(),pid=$("tkP").value||null,due=kind==="repeat"?addMonths(ukToday(),+$("tkM").value):$("tkD").value; if(!title||!due) return toast("Please fill in the form.");
+  await guard(async()=>{must(await sb.from("staff_tasks").insert({patient_id:pid,kind,title,due_on:due}),"Couldn't save");await loadTasks();closeModal();toast(kind==="repeat"?"Repeat test set for "+dt(due)+".":"Task added.");render()});
+}
+async function setTask(id,status){
+  if(status==="removed"&&!await confirmBox("Remove this follow-up?")) return;
+  await guard(async()=>{must(await sb.from("staff_tasks").update({status}).eq("id",id),"Couldn't save");await loadTasks();toast({done:"Done.",open:"Reopened.",removed:"Removed."}[status]);render()});
+}
+function inviteText2(pid){const p=db.patients.find(x=>x.id===pid),t=`Hello ${p.name.split(" ")[0]}, it's time to book your repeat blood test with Prime Life Diagnostics. You can book at https://www.primelifediagnostics.co.uk/appointment.html or call us on ${CLINIC_PHONE}. If you'd rather not get these messages, just let us know.`;
+  navigator.clipboard.writeText(t).then(()=>toast("Invite copied. Paste it into a text, WhatsApp or email."),()=>modal(`<h3>Repeat test invite</h3><textarea class="inp" rows="6" readonly>${esc(t)}</textarea><div class="row" style="margin-top:12px"><button class="btn right" onclick="closeModal()">Close</button></div>`))}
+
 /* =====================================================================
    PHONE APP EXTRAS (only active inside the iPhone / Android app)
    - push notifications ("Your results are ready")
