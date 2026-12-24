@@ -218,7 +218,7 @@ const docFileIds={};
 function fileFor(d){if(docFileIds[d.id]&&FILES[docFileIds[d.id]])return docFileIds[d.id];const id=regFile({name:d.name,size:d.size_bytes||0,path:d.storage_path,docId:d.id,patientId:d.patient_id});docFileIds[d.id]=id;return id}
 function toPatient(row){
   const docs=(row.documents||[]).slice().sort((a,b)=>b.created_at.localeCompare(a.created_at));
-  const p={id:row.id,no:row.patient_no,name:row.full_name,dob:row.dob?ukDate(row.dob):"–",dobIso:row.dob,sex:row.sex||"",email:row.email||"",phone:row.phone||"",user_id:row.user_id,addr1:row.address_line1||"",addr2:row.address_line2||"",town:row.town||"",postcode:row.postcode||"",unchecked:!!row.registration_unchecked,registeredOnline:row.registered_online_at,
+  const p={id:row.id,no:row.patient_no,name:row.full_name,dob:row.dob?ukDate(row.dob):"–",dobIso:row.dob,sex:row.sex||"",email:row.email||"",phone:row.phone||"",user_id:row.user_id,addr1:row.address_line1||"",addr2:row.address_line2||"",town:row.town||"",postcode:row.postcode||"",unchecked:!!row.registration_unchecked,noReminders:!!row.no_reminders,registeredOnline:row.registered_online_at,
     reports:(row.reports||[]).map(r=>{
       const letterDocs=docs.filter(d=>d.report_id===r.id&&d.kind==="letter").reverse(), letterDoc=letterDocs[0], labDoc=docs.find(d=>d.report_id===r.id&&d.kind==="lab_report");
       return {id:r.id,title:r.title,date:r.collected_on||r.created_at.slice(0,10),received:r.reported_on||r.created_at.slice(0,10),ref:r.specimen_no||"",status:r.status,doctor:r.doctor_name||"",note:r.note||"",releasedAt:r.released_at,
@@ -929,14 +929,15 @@ function patientForm(p={}){return `
   <div class="field"><label>Address line 1</label><input class="inp" id="npAddr1" value="${esc(p.addr1||"")}" placeholder="House number and street"></div>
   <div class="field"><label>Address line 2 (optional)</label><input class="inp" id="npAddr2" value="${esc(p.addr2||"")}"></div>
   <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px"><div class="field"><label>Town or city</label><input class="inp" id="npTown" value="${esc(p.town||"")}"></div>
-   <div class="field"><label>Postcode</label><input class="inp" id="npPostcode" value="${esc(p.postcode||"")}" placeholder="DN11 8JN" style="text-transform:uppercase"></div></div>`}
+   <div class="field"><label>Postcode</label><input class="inp" id="npPostcode" value="${esc(p.postcode||"")}" placeholder="DN11 8JN" style="text-transform:uppercase"></div></div>
+  <label class="small" style="display:flex;gap:9px;align-items:center;margin:0 0 16px;cursor:pointer"><input type="checkbox" id="npNoRem" style="width:20px;height:20px;flex:none;margin:0" ${p.noReminders?"checked":""}><span>Patient doesn't want appointment reminder emails</span></label>`}
 function readPatientForm(){const name=$("npName").value.trim(),dobTxt=$("npDob").value.trim(),dob=isoFromUk(dobTxt);
   if(!name){toast("Please enter a name.");return null} if(dobTxt&&!dob){toast("Please enter the date of birth as DD/MM/YYYY.");return null}
   let pc=$("npPostcode").value.toUpperCase().replace(/\s+/g,"");
   if(pc&&!/^[A-Z]{1,2}[0-9][A-Z0-9]?[0-9][A-Z]{2}$/.test(pc)){toast("Please enter a valid UK postcode.");return null}
   if(pc)pc=pc.slice(0,-3)+" "+pc.slice(-3);
   return {full_name:name,dob,sex:$("npSex").value||null,email:$("npEmail").value.trim().toLowerCase()||null,phone:$("npPhone").value.trim()||null,
-    address_line1:$("npAddr1").value.trim()||null,address_line2:$("npAddr2").value.trim()||null,town:$("npTown").value.trim()||null,postcode:pc||null}}
+    address_line1:$("npAddr1").value.trim()||null,address_line2:$("npAddr2").value.trim()||null,town:$("npTown").value.trim()||null,postcode:pc||null,no_reminders:$("npNoRem").checked}}
 function newPatientModal(pref={}){
   modal(`<h3>New patient</h3>${patientForm({name:pref.name,dob:pref.dob,sex:pref.sex})}
   <div class="row"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn right" onclick="createPatient(${pref.fromUpload?"true":"false"})">Create patient</button></div>`)}
