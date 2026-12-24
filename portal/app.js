@@ -202,7 +202,7 @@ function resetIdle(){clearTimeout(idleT);if(role)idleT=setTimeout(()=>{logout();
    DATA: load from Supabase and convert to the shape the screens use
    ===================================================================== */
 const PATIENT_SELECT="*, reports(*, results(*)), documents(*)";
-const CLINIC_SELECT=PATIENT_SELECT+", lab_samples(*)";   // sample tracking is staff-only
+const CLINIC_SELECT=PATIENT_SELECT+", lab_samples(*), clinical_notes(*, clinical_note_versions(*))";   // sample tracking and clinical notes are staff-only
 async function loadClinicData(){
   const rows=must(await sb.from("patients").select(CLINIC_SELECT).order("created_at",{ascending:false}),"Loading patients");
   FILES={};db.patients=rows.map(toPatient);
@@ -226,7 +226,8 @@ function toPatient(row){
         markers:(r.results||[]).slice().sort((a,b)=>a.position-b.position).map(x=>({name:x.name,value:x.value==null?null:Number(x.value),text:x.text_value||undefined,qual:x.result_status||undefined,flag:x.flag||"",unit:x.unit||"",min:x.ref_min==null?null:Number(x.ref_min),max:x.ref_max==null?null:Number(x.ref_max),section:x.section||"Other",labNote:x.lab_note?x.lab_note.split("\n"):undefined}))};
     }),
     samples:(row.lab_samples||[]).map(x=>({id:x.id,tests:x.tests,tracking:x.tracking_no||"",lab:x.lab,sent:x.sent_on,status:x.status,reportId:x.report_id,created:x.created_at})).sort(bySent),
-    docs:docs.map(d=>({name:d.name,date:d.created_at.slice(0,10),size:sizeTxt(d.size_bytes||0),by:d.uploaded_by_name||"Clinic",file:fileFor(d),kind:d.kind,docId:d.id}))};
+    docs:docs.map(d=>({name:d.name,date:d.created_at.slice(0,10),size:sizeTxt(d.size_bytes||0),by:d.uploaded_by_name||"Clinic",file:fileFor(d),kind:d.kind,docId:d.id,staffOnly:d.visible_to_patient===false})),
+    notes:(row.clinical_notes||[]).map(toNote).sort(byNoteDate)};
   return p;
 }
 function resultRows(rid,markers){
@@ -269,7 +270,7 @@ function render(){
    : [["clinic-home","Review queue",ICON.inbox,awaiting().length],["upload","Upload lab report",ICON.up],["samples","Samples",ICON.tube],["patients","Patients",ICON.users]];
   $("navItems").innerHTML = nav.map(n=>`<button class="nav ${page===n[0]||(ctx.navParent===n[0])?'on':''}" onclick="go('${n[0]}')">${n[2]}${n[1]}${n[3]?`<span class="count">${n[3]}</span>`:""}</button>`).join("");
   const V=$("view");
-  const views=role==="patient"?{dashboard:pDash,reports:pReports,report:pReport,documents:pDocs,profile:pProfile}:{"clinic-home":cHome,upload:cUpload,samples:cSamples,patients:cPatients,patient:cPatient,review:cReview};
+  const views=role==="patient"?{dashboard:pDash,reports:pReports,report:pReport,documents:pDocs,profile:pProfile}:{"clinic-home":cHome,upload:cUpload,samples:cSamples,patients:cPatients,patient:cPatient,review:cReview,halaxy:cHalaxy};
   (views[page]||Object.values(views)[0])(V);
 }
 function closeModal(){$("modalRoot").innerHTML="";resetZoom()}
@@ -700,7 +701,7 @@ async function markChecked(pid){
   await guard(async()=>{must(await sb.from("patients").update({registration_unchecked:false}).eq("id",pid),"Couldn't save");await reloadPatient(pid);audit("checked_online_registration",{patient_id:pid});toast("Marked as checked.");render()})}
 function cPatients(V){
   const list=db.patients.slice().sort((a,b)=>(b.unchecked-a.unchecked)), nNew=list.filter(p=>p.unchecked).length;
-  V.innerHTML=`<div class="top"><div><h1>Patients</h1><p class="sub">${db.patients.length} patients${nNew?` · <b>${nNew} new online registration${nNew>1?"s":""} to check</b>`:""}</p></div><div class="row"><button class="btn ghost" onclick="regLinkModal()">Send registration form</button><button class="btn" onclick="newPatientModal()">+ New patient</button></div></div>
+  V.innerHTML=`<div class="top"><div><h1>Patients</h1><p class="sub">${db.patients.length} patients${nNew?` · <b>${nNew} new online registration${nNew>1?"s":""} to check</b>`:""}</p></div><div class="row" style="flex-wrap:wrap"><button class="btn ghost" onclick="startHalaxy()">Import Halaxy notes</button><button class="btn ghost" onclick="regLinkModal()">Send registration form</button><button class="btn" onclick="newPatientModal()">+ New patient</button></div></div>
   <div class="card"><input class="inp" placeholder="Search by name, patient ID, email or date of birth…" style="margin-bottom:14px" oninput="const q=this.value.toLowerCase();document.querySelectorAll('.prow').forEach(r=>r.style.display=r.dataset.q.includes(q)?'':'none')"><table class="stack-tbl"><tr><th>Name</th><th>Patient ID</th><th>Date of birth</th><th>Email</th><th>Reports</th></tr>
   ${list.map(p=>`<tr class="click prow" data-q="${esc((p.name+" "+p.no+" "+p.email+" "+p.dob+" "+p.postcode).toLowerCase())}" onclick="go('patient',{pid:'${p.id}',navParent:'patients'})"><td><b>${esc(p.name)}</b>${regChip(p)}</td><td data-l="Patient ID">${p.no}</td><td data-l="Date of birth">${p.dob}</td><td data-l="Email">${esc(p.email)}</td><td data-l="Reports">${p.reports.length}</td></tr>`).join("")}</table></div>`;}
 let up={step:1,pid:null,file:null,markers:[],meta:{}};
@@ -808,10 +809,11 @@ function reviewTable(markers,src){
 function listFor(src){if(src==="up")return up.markers;const p=db.patients.find(x=>x.id===ctx.pid);return p.reports.find(r=>r.id===ctx.rid).markers}
 function editM(src,i,k,v){const m=listFor(src)[i];
   if(src!=="up"){keepDraft()}
+  if(src!=="up"&&ctx.draftOk){ctx.draftOk=false;toast("A result was changed. Please confirm the doctor's review again before releasing.")}   // the doctor must have seen the final values
   if(k==="name")m.name=v; else if(k==="value"){v=String(v).trim();if(v===""){m.value=null;delete m.text}else if(/^-?\d+(\.\d+)?$/.test(v)){m.value=parseFloat(v);delete m.text;delete m.qual}else{m.value=null;m.text=v}}
   else if(k==="qual"){if(v)m.qual=v;else delete m.qual} else m[k]=v===""?null:parseFloat(v);
   m.flag="";render();}
-function delM(src,i){if(src!=="up"){keepDraft()}listFor(src).splice(i,1);render()}/* =====================================================================
+function delM(src,i){if(src!=="up"){keepDraft();ctx.draftOk=false}listFor(src).splice(i,1);render()}/* =====================================================================
    PATIENT: profile + view logging
    ===================================================================== */
 const viewed=new Set();
@@ -871,7 +873,8 @@ function cPatient(V){
   <div class="card"><h3>Reports</h3>${p.reports.length?`<table class="stack-tbl"><tr><th>Test</th><th>Sample date</th><th>Status</th><th>Flags</th></tr>${p.reports.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(r=>`<tr class="click" onclick="go('review',{pid:'${p.id}',rid:'${r.id}',navParent:'patients'})"><td><b>${esc(r.title)}</b><div class="small muted">Specimen ${esc(r.ref||"–")}</div></td><td data-l="Sample date">${dt(r.date)}</td><td>${r.status==="released"?'<span class="chip green">Released to patient</span>':'<span class="chip amber">Awaiting review</span>'}</td><td>${flagChips(counts(r.markers))}</td></tr>`).join("")}</table>`:'<p class="muted">No reports yet. Upload an Inuvi PDF to add one.</p>'}</div>
   <div class="card" style="margin-top:18px"><div class="row" style="margin-bottom:14px"><h3 style="margin:0">Samples sent to the lab</h3><button class="btn ghost right" onclick="sampleModal('${p.id}')">+ Add sample</button></div>
    ${p.samples.length?sampleTable(p.samples.map(x=>({p,x})),false):'<p class="muted" style="margin:0">No samples logged yet.</p>'}</div>
-  <div class="card" style="margin-top:18px"><h3>Documents</h3>${p.docs.length?p.docs.map(d=>`<div class="doc-row">${fileIcon(d.name)}<div><b>${esc(d.name)}</b><div class="small muted">${dt(d.date)} · ${d.size} · ${esc(d.by)}${d.kind==="lab_report"?" · Lab report":d.kind==="letter"?" · Doctor's letter":""}</div></div><div class="right row"><button class="btn ghost" onclick="openViewer('${d.file}')">Open</button>${d.kind==="other"?`<button class="btn ghost" style="color:var(--red)" onclick="removeDoc('${p.id}','${d.docId}')">Remove</button>`:""}</div></div>`).join(""):'<p class="muted">None.</p>'}
+  ${notesCard(p)}
+  <div class="card" style="margin-top:18px"><h3>Documents</h3>${p.docs.length?p.docs.map(d=>`<div class="doc-row">${fileIcon(d.name)}<div><b>${esc(d.name)}</b><div class="small muted">${dt(d.date)} · ${d.size} · ${esc(d.by)}${d.kind==="lab_report"?" · Lab report":d.kind==="letter"?" · Doctor's letter":""}${d.staffOnly?' <span class="chip grey">Staff only</span>':""}</div></div><div class="right row"><button class="btn ghost" onclick="openViewer('${d.file}')">Open</button>${d.kind==="other"?`<button class="btn ghost" style="color:var(--red)" onclick="removeDoc('${p.id}','${d.docId}')">Remove</button>`:""}</div></div>`).join(""):'<p class="muted">None.</p>'}
    <div style="margin-top:12px"><label class="btn ghost" style="display:inline-flex">+ Upload documents for patient<input type="file" accept=".pdf,.docx" multiple hidden onchange="addDoc('${p.id}',this)"></label>
    <span class="small muted" style="margin-left:8px">You can choose several files at once. The patient can see documents you add here.</span></div></div>`;
 }
@@ -882,7 +885,8 @@ async function addDoc(pid,inp){const all=[...(inp.files||[])];inp.value="";if(!a
     await reloadPatient(pid);toast(`${ok.length} document${ok.length>1?"s":""} added to the patient's record.${bad?` ${bad} skipped (only .docx and PDF).`:""}`);render()},"Uploading…")}
 function setBusyText(t){const el=document.getElementById("busyMsg");if(el)el.textContent=t}
 async function removeDoc(pid,docId){
-  if(!await confirmBox("Remove this document? The patient will no longer see it."))return;
+  const pd=db.patients.find(x=>x.id===pid)?.docs.find(x=>x.docId===docId);
+  if(!await confirmBox(pd?.staffOnly?"Remove this staff-only document? This can't be undone.":"Remove this document? The patient will no longer see it."))return;
   await guard(async()=>{await deleteDocument(docId);await reloadPatient(pid);audit("removed_document",{patient_id:pid});render()},"Removing…")}
 function confirmBox(msg){return new Promise(res=>{window._cb=v=>{closeModal();res(v)};modal(`<h3>Are you sure?</h3><p>${esc(msg)}</p><div class="row"><button class="btn ghost" onclick="_cb(false)">Cancel</button><button class="btn right" onclick="_cb(true)">Yes, continue</button></div>`)})}
 function inviteText(p){const url=SITE_URL;return `Hello ${p.name.split(" ")[0]}, your Prime Life Diagnostics results will be available in our secure patient portal.\n\n1. Go to ${url}\n2. Choose "Create account"\n3. Use this email address: ${p.email}\n4. Click the link in the confirmation email, then sign in.\n\nAny questions, call us on ${CLINIC_PHONE}.`}
@@ -1080,7 +1084,8 @@ function cReview(V){
     <div><label>Short message (optional)</label>
      <textarea class="inp" id="docNote" rows="5" placeholder="e.g. Please read my letter for full details.">${esc(ctx.draft??r.note)}</textarea>
      <button class="btn ghost small" style="margin-top:8px" onclick="suggestNote()">Suggest a draft</button></div>
-    <div><div class="field"><label>Reviewed by</label><select class="inp" id="docName">${doctorOptions(r)}</select></div></div></div>
+    <div><div class="field"><label>Reviewed by</label><select class="inp" id="docName" onchange="$('docOk').checked=false">${doctorOptions(r)}</select></div>
+     <label class="small" style="display:flex;gap:9px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="docOk" style="width:20px;height:20px;flex:none;margin:0" ${ctx.draftOk?"checked":""}><span>This doctor has reviewed these results and agreed to their release</span></label></div></div>
    <div class="row rv-actions" style="margin-top:18px"><button class="btn ghost" onclick="go('patient',{pid:'${p.id}',navParent:'patients'})">View patient record</button>
     <button class="btn ghost" style="color:var(--red);border-color:#f3c9c6" onclick="deleteReport('${p.id}','${r.id}')">Delete report</button>
     <button class="btn ghost right" onclick="saveReview(false)">Save changes</button>
@@ -1089,7 +1094,7 @@ function cReview(V){
   wireLetterDrop();
 }
 function curReport(){const p=db.patients.find(x=>x.id===ctx.pid);return {p,r:p.reports.find(x=>x.id===ctx.rid)}}
-function keepDraft(){const n=$("docNote"),d=$("docName");if(n)ctx.draft=n.value;if(d)ctx.draftDoctor=d.value}
+function keepDraft(){const n=$("docNote"),d=$("docName"),k=$("docOk");if(n)ctx.draft=n.value;if(d)ctx.draftDoctor=d.value;if(k)ctx.draftOk=k.checked}
 async function attachLetter(files){
   files=(Array.isArray(files)?files:[files]).filter(Boolean); if(!files.length)return;
   if(files.some(f=>fileKind(f.name)==="doc")) toast("Old .doc files can't be opened by patients. Save them as .docx (Word: File › Save As › Word Document) or PDF.");
@@ -1141,12 +1146,13 @@ function deletePatientModal(pid){
      <ul class="small" style="margin:0;padding-left:18px">
        <li>${p.reports.length} report${p.reports.length===1?"":"s"} and all their results${rel?` (${rel} already released to the patient)`:""}</li>
        <li>${nDocs} document${nDocs===1?"":"s"} – lab PDFs and doctor's letters</li>
+       ${p.notes.length?`<li>${p.notes.length} clinical note${p.notes.length===1?"":"s"} and their edit history</li>`:""}
        ${p.samples.length?`<li>${p.samples.length} sample tracking record${p.samples.length===1?"":"s"}</li>`:""}
        ${p.user_id?`<li>The patient will no longer see any results in their portal (their login stays, but will be empty)</li>`:""}
      </ul>
      <p class="small" style="margin:8px 0 0">Their online bookings are kept, but won't be linked to a patient record. <b>This can't be undone.</b></p>
    </div>
-   ${rel?`<p class="small" style="color:#a86a05;margin:0 0 10px">⚠️ This patient has released results. Clinical records normally need to be kept for 8 years – only delete if the record was made by mistake, is a duplicate, or you have another lawful reason.</p>`:""}
+   ${rel||p.notes.length?`<p class="small" style="color:#a86a05;margin:0 0 10px">⚠️ This patient has ${rel?"released results":"clinical notes"}. Clinical records normally need to be kept for 8 years – only delete if the record was made by mistake, is a duplicate, or you have another lawful reason.</p>`:""}
    <div class="field"><label>Type DELETE to confirm</label><input class="inp" id="delPatConfirm" autocomplete="off"></div>
    <div class="row"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn right" style="background:var(--red)" onclick="deletePatient('${p.id}')">Delete patient permanently</button></div>`);
   setTimeout(()=>{const el=$("delPatConfirm");if(el)el.focus()},50);
@@ -1182,6 +1188,7 @@ async function saveReview(releaseIt){
   const note=$("docNote").value.trim(), doctor=$("docName").value;
   if(releaseIt){
     if(!doctor) return toast("Please choose the doctor who reviewed these results.");
+    if(!$("docOk").checked) return toast(`Please tick to confirm that ${doctor} has reviewed these results.`);
     if(!note&&!r.letter) return toast("Please attach a letter or write a short message first.");
     if(/\[Add your advice/.test(note)) return toast("Please replace the [Add your advice…] placeholder first.");
     if(!r.markers.length) return toast("This report has no results.");
@@ -1192,14 +1199,180 @@ async function saveReview(releaseIt){
     if(releaseIt&&r.status!=="released"){upd.status="released";upd.released_at=new Date().toISOString();upd.released_by=(await sb.auth.getUser()).data.user.id}
     must(await sb.from("reports").update(upd).eq("id",r.id),"Couldn't save report");
     if(releaseIt) sampleSync(await sb.from("lab_samples").update({status:"reported"}).eq("report_id",r.id));
-    audit(releaseIt?"released_report":"saved_review",{patient_id:p.id,report_id:r.id,details:{doctor:doctor||null}});
-    delete ctx.draft; delete ctx.draftDoctor; const fresh=await reloadPatient(p.id);
+    audit(releaseIt?"released_report":"saved_review",{patient_id:p.id,report_id:r.id,details:{doctor:doctor||null,...(releaseIt?{review_confirmed:true}:{})}});
+    delete ctx.draftOk; delete ctx.draft; delete ctx.draftDoctor; const fresh=await reloadPatient(p.id);
     if(releaseIt){
       modal(`<h3>Report released ✓</h3><p>${esc(p.name)} can now see this report${fresh.reports.find(x=>x.id===r.id)?.letters?.length?" and your letter"+(fresh.reports.find(x=>x.id===r.id).letters.length>1?"s":""):""} when they sign in to the portal.</p>
        ${p.email?`<p class="small">We're emailing <b>${esc(p.email)}</b> now to say their results are ready, with your letter attached${p.user_id?"":", plus a link to set up their portal login"}. Tomorrow they'll get a short email asking for a Google review (no more than once a year).</p>`:`<p class="small" style="color:#a86a05">There's no email address on ${esc(p.name)}'s record, so no results email was sent. Please let them know their results are ready.</p>`}
        <div class="row"><button class="btn ghost" onclick="closeModal();go('clinic-home')">Back to queue</button><button class="btn right" onclick="closeModal();go('patient',{pid:'${p.id}',navParent:'patients'})">Open patient record</button></div>`);
     } else {toast("Changes saved.");render()}
   },releaseIt?"Releasing…":"Saving…");
+}
+/* =====================================================================
+   CLINIC: clinical notes (staff only – patients can't load them)
+   The database keeps every earlier version and writes the audit entry itself.
+   ===================================================================== */
+const NOTE_AUTHORS=[...REVIEW_DOCTORS,"Ahmad Salha (physician associate)"];   // can write notes; only REVIEW_DOCTORS appear on released results
+function stampTxt(d){return new Date(d).toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})}
+function toNote(n){return {id:n.id,body:n.body,author:n.author,on:n.noted_on,source:n.source,key:n.source_key,version:n.version,reason:n.edit_reason||"",created:n.created_at,updated:n.updated_at,
+  old:(n.clinical_note_versions||[]).slice().sort((a,b)=>a.version-b.version).map(v=>({version:v.version,body:v.body,author:v.author,on:v.noted_on,reason:v.edit_reason||"",at:v.saved_at}))}}
+function byNoteDate(a,b){return (b.on||"").localeCompare(a.on||"")||b.created.localeCompare(a.created)}
+const notesSeen=new Set();
+function noteHtml(p,n){
+  const long=n.body.length>900, first=n.old[0]||{author:n.author,at:n.updated};
+  return `<div style="padding:16px 0;border-top:1px solid var(--line)">
+    <div class="row" style="align-items:flex-start;flex-wrap:wrap"><div style="min-width:0;flex:1 1 240px"><b>${n.on?dt(n.on):"Date not stated"}</b> · ${esc(first.author)}
+      ${n.source==="halaxy"?' <span class="chip teal">Imported from Halaxy</span>':""}${n.old.length?' <span class="chip amber">Edited</span>':""}
+      <div class="small muted">${n.source==="halaxy"?"Imported":"Added"} ${stampTxt(n.created)}${n.old.length?` · Last edited by ${esc(n.author)}, ${stampTxt(n.updated)}`:""}</div></div>
+     <button class="btn ghost" style="padding:8px 14px" onclick="noteModal('${p.id}','${n.id}')">Edit</button></div>
+    ${long?`<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere">${esc(n.body.slice(0,260))}…<br><span class="small" style="color:var(--sky)">Show the full note</span></summary><div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px">${esc(n.body)}</div></details>`:`<div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px">${esc(n.body)}</div>`}
+    ${n.old.length?`<details style="margin-top:10px"><summary class="small" style="cursor:pointer;font-weight:600">Edit history (${n.old.length})</summary>${[...n.old,{version:n.version,body:n.body,author:n.author,reason:n.reason,at:n.updated}].map((v,i)=>`<div style="background:#f6f9fb;border-radius:12px;padding:12px 14px;margin-top:8px"><b>${i?"Edit "+i:"Original"}${v.version===n.version?" (current)":""}</b> <span class="small muted">${esc(v.author)}, ${stampTxt(v.at)}</span>${v.reason?`<div class="small muted">Reason: ${esc(v.reason)}</div>`:""}<div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px">${esc(v.body)}</div></div>`).join("")}</details>`:""}</div>`;
+}
+function notesCard(p){
+  if(p.notes.length&&!notesSeen.has(p.id)){notesSeen.add(p.id);audit("viewed_clinical_notes",{patient_id:p.id})}
+  return `<div class="card" style="margin-top:18px" id="notesCard"><div class="row" style="margin-bottom:10px;flex-wrap:wrap"><div><h3 style="margin:0">Clinical notes</h3><span class="small muted">Staff only. The patient can't see these in the portal.</span></div>
+    <button class="btn ghost right" onclick="startHalaxy('${p.id}')">Import from Halaxy</button><button class="btn" onclick="noteModal('${p.id}')">+ Add note</button></div>
+    ${p.notes.length?p.notes.map(n=>noteHtml(p,n)).join(""):'<p class="muted" style="margin:0">No clinical notes yet.</p>'}</div>`;
+}
+function authorOptions(cur){const l=[...NOTE_AUTHORS];if(cur&&!l.includes(cur))l.push(cur);return `<option value="">Choose name…</option>`+l.map(n=>`<option>${esc(n)}</option>`).join("")}
+function noteModal(pid,nid){
+  const p=db.patients.find(x=>x.id===pid), n=nid?p.notes.find(x=>x.id===nid):null;
+  modal(`<h3>${n?"Edit clinical note":"New clinical note"}</h3><p class="small muted">${esc(p.name)} · ${p.no} · DOB ${p.dob}</p><form onsubmit="event.preventDefault();saveNote('${pid}','${nid||""}')">
+   <div class="field"><label for="cnBody">Note</label><textarea class="inp" id="cnBody" rows="10" maxlength="200000" required>${esc(n?n.body:"")}</textarea></div>
+   <div class="field"><label for="cnOn">Date of the note</label><input class="inp" id="cnOn" type="date" max="${today()}" value="${n?n.on||"":today()}" ${n?"":"required"}></div>
+   <div class="field"><label for="cnBy">${n?"Edited by":"Written by"}</label><select class="inp" id="cnBy" required>${authorOptions()}</select></div>
+   ${n?`<div class="field"><label for="cnWhy">Reason for the edit</label><input class="inp" id="cnWhy" required maxlength="300"></div>`:""}
+   <p class="small muted">${n?"The current version is kept in the edit history.":"You can edit this later. Every version is kept."}</p>
+   <div class="row"><button type="button" class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn right">${n?"Save edit":"Save note"}</button></div></form>`);
+}
+async function saveNote(pid,nid){
+  const body=$("cnBody").value.trim(), author=$("cnBy").value, on=$("cnOn").value||null;
+  if(!body) return toast("Please write the note."); if(!author) return toast("Please choose a name.");
+  await guard(async()=>{
+    if(nid){const reason=$("cnWhy").value.trim(); if(!reason) throw new Error("Please give a reason for the edit.");
+      const n=db.patients.find(x=>x.id===pid).notes.find(x=>x.id===nid); if(body===n.body.trim()&&on===(n.on||null)) throw new Error("Nothing has changed in the note.");
+      const res=must(await sb.from("clinical_notes").update({body,author,noted_on:on,edit_reason:reason}).eq("id",nid).eq("version",n.version).select("id"),"Couldn't save note");
+      if(!res.length){await reloadPatient(pid);throw new Error("Someone else has just edited this note. Close this, check their version, then try again.")}
+    } else must(await sb.from("clinical_notes").insert({patient_id:pid,body,author,noted_on:on}),"Couldn't save note");
+    await reloadPatient(pid); closeModal(); toast(nid?"Edit saved. The earlier version is kept.":"Note saved."); render();
+  });
+}
+
+/* =====================================================================
+   CLINIC: import clinical notes from a Halaxy download (zip or single files)
+   Files are read in this browser and saved straight to the patient's record.
+   ===================================================================== */
+let hx={pid:null,fixed:false,files:[],zip:"",done:null};
+const HX_MAX=20*1024*1024;
+function startHalaxy(pid){hx={pid:pid||null,fixed:!!pid,files:[],zip:"",done:null};go("halaxy",{navParent:"patients"})}
+const HX_MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+function hxDates(t){   // every date in the text as yyyy-mm-dd, UK order
+  const out=[], add=(y,m,d)=>{y=+y;m=+m;d=+d;const x=new Date(Date.UTC(y,m-1,d));if(y>1900&&x.getUTCMonth()===m-1&&x.getUTCDate()===d)out.push(x.toISOString().slice(0,10))};
+  const re=/\b(\d{4})-(\d{2})-(\d{2})\b|\b(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})\b|\b(\d{1,2})(?:st|nd|rd|th)?[ \-_]([A-Za-z]{3,9})[ \-_,]+(\d{4})\b/g; let m;
+  while((m=re.exec(t))){ if(m[1])add(m[1],m[2],m[3]); else if(m[4])add(m[6],m[5],m[4]); else{const mo=HX_MON[m[8].slice(0,3).toLowerCase()]; if(mo)add(m[9],mo,m[7])} }
+  return out;
+}
+function hxMatch(text){   // patients whose name AND date of birth are both in the text
+  const low=" "+text.toLowerCase().replace(/[^a-z]+/g," ")+" ", dates=new Set(hxDates(text));
+  return db.patients.filter(p=>{const w=p.name.toLowerCase().replace(/[^a-z ]+/g," ").split(/\s+/).filter(Boolean);
+    return w.length>1&&p.dobIso&&dates.has(p.dobIso)&&low.includes(" "+w[0]+" ")&&low.includes(" "+w[w.length-1]+" ")});
+}
+async function hxHash(buf){return [...new Uint8Array(await crypto.subtle.digest("SHA-256",buf))].map(b=>b.toString(16).padStart(2,"0")).join("")}
+function hxType(n){return /\.pdf$/i.test(n)?"application/pdf":/\.docx$/i.test(n)?"application/vnd.openxmlformats-officedocument.wordprocessingml.document":/\.jpe?g$/i.test(n)?"image/jpeg":/\.png$/i.test(n)?"image/png":/\.(txt|csv|rtf)$/i.test(n)?"text/plain":"application/octet-stream"}   // web pages are stored as plain downloads, never as html
+async function hxText(name,buf){
+  if(/\.pdf$/i.test(name)){
+    if(!window.pdfjsLib) throw new Error("the PDF reader didn't load");
+    pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    const pdf=await pdfjsLib.getDocument({data:buf.slice(0),isEvalSupported:false}).promise, out=[];
+    for(let i=1;i<=pdf.numPages;i++){const tc=await (await pdf.getPage(i)).getTextContent();let line="",y=null;
+      for(const it of tc.items){const ny=Math.round(it.transform[5]);if(y!==null&&Math.abs(ny-y)>3){out.push(line.trim());line=""}line+=it.str+(it.hasEOL?"":" ");y=ny}
+      out.push(line.trim(),"")}
+    return out.join("\n");
+  }
+  if(/\.docx$/i.test(name)) return (await mammoth.extractRawText({arrayBuffer:buf.slice(0)})).value;
+  const raw=()=>new TextDecoder("utf-8").decode(buf);
+  if(/\.html?$/i.test(name)){const d=new DOMParser().parseFromString(raw(),"text/html");d.querySelectorAll("script,style,head").forEach(x=>x.remove());d.querySelectorAll("br").forEach(x=>x.replaceWith("\n"));d.querySelectorAll("p,div,tr,li,h1,h2,h3,h4,h5").forEach(x=>x.append("\n"));return d.body.textContent}
+  if(/\.(txt|csv)$/i.test(name)) return raw();
+  return "";
+}
+async function hxAdd(name,buf){
+  const f={name:name.split("/").pop(),size:buf.byteLength,buf,text:"",key:await hxHash(buf),mode:"doc",err:""};
+  if(f.size>HX_MAX){f.mode="skip";f.err="Too large (over 20 MB)"}
+  else try{f.text=(await hxText(name,buf)).replace(/\u0000/g,"").replace(/[ \t]+/g," ").replace(/ ?\n ?/g,"\n").replace(/\n{3,}/g,"\n\n").trim()}catch(e){f.err="The text couldn't be read, so only the file itself can be kept"}
+  if(f.text.length>200000){f.text="";f.err="Too much text for one note, so only the file itself can be kept"}
+  if(f.text.length>=15&&!f.err) f.mode="note";
+  const am=f.text.match(/(?:[Pp]ractitioner|[Cc]linician|[Aa]uthor|[Ww]ritten by|[Cc]reated by|[Ss]igned by)\s*:?\s*((?:Mr|Mrs|Ms|Miss|Dr)\.? ?[A-Z][A-Za-z'’\-]+(?: [A-Z][A-Za-z'’\-]+){0,2}|[A-Z][A-Za-z'’\-]+ [A-Z][A-Za-z'’\-]+)/);
+  f.author=am?am[1].trim():"";
+  f.m=hxMatch(f.name+"\n"+f.text).map(p=>p.id); f.dates=hxDates(f.name.replace(/_/g," ")+"\n"+f.text);
+  hx.files.push(f);
+}
+async function hxPick(list){
+  list=[...(list||[])]; if(!list.length) return;
+  hx.files=[];hx.done=null;hx.tally=null;hx.zip=list.map(f=>f.name).join(", ");if(!hx.fixed)hx.pid=null;
+  await guard(async()=>{
+    for(const file of list){
+      if(/\.zip$/i.test(file.name)){
+        if(!window.JSZip) throw new Error("The zip reader didn't load. Check your internet connection and refresh.");
+        let zip; try{zip=await JSZip.loadAsync(await file.arrayBuffer())}catch(e){throw new Error("This zip file couldn't be opened. Try downloading it from Halaxy again.")}
+        const es=Object.values(zip.files).filter(z=>!z.dir&&!/(^|\/)(__MACOSX|\.)/.test(z.name));
+        if(es.length>300) throw new Error("This zip has more than 300 files. Please import it in smaller parts.");
+        let tot=0,i=0; for(const z of es){setBusyText(`Reading ${++i} of ${es.length}…`);tot+=z._data?.uncompressedSize||0;if(tot>250*1024*1024) throw new Error("This zip is too large to read in one go.");await hxAdd(z.name,await z.async("arraybuffer"))}
+      } else await hxAdd(file.name,await file.arrayBuffer());
+    }
+    if(!hx.files.length) throw new Error("There were no files inside.");
+    const ids=[...new Set(hx.files.flatMap(f=>f.m))]; if(!hx.fixed&&ids.length===1) hx.pid=ids[0];
+    hxDefaults();
+  },"Reading files…");
+  render();
+}
+function hxDefaults(){const p=db.patients.find(x=>x.id===hx.pid);
+  hx.files.forEach(f=>{const d=f.dates.filter(x=>x!==p?.dobIso&&x<=today());if(!f.touched)f.on=d[0]||"";f.dup=!!p&&(f.noteDone?false:p.notes.some(n=>n.key===f.key)||(!f.text&&p.docs.some(d=>d.staffOnly&&d.name===f.name&&d.size===sizeTxt(f.size))));if(f.dup)f.mode="skip"})}
+function hxSetPid(v){hx.pid=v||null;hx.files.forEach(f=>{if(f.dup){f.dup=false;f.mode=f.text?"note":"doc"}});hxDefaults();render()}
+function cHalaxy(V){
+  const p=db.patients.find(x=>x.id===hx.pid), ids=[...new Set(hx.files.flatMap(f=>f.m))], other=ids.filter(i=>i!==hx.pid), save=hx.files.filter(f=>f.mode!=="skip").length;
+  V.innerHTML=`<button class="back" onclick="${hx.fixed&&hx.pid?`go('patient',{pid:'${hx.pid}',navParent:'patients'})`:"go('patients')"}">← Back</button>
+  <div class="top"><div><h1>Import Halaxy notes</h1><p class="sub">${hx.fixed&&p?`For ${esc(p.name)} · ${p.no} · DOB ${p.dob}`:"One patient at a time."}</p></div></div>
+  ${hx.done?`<div class="card" style="margin-bottom:18px;border-left:4px solid var(--green)"><b>${esc(hx.done.text)}</b><div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn ghost" onclick="go('patient',{pid:'${hx.done.pid}',navParent:'patients'})">Check the patient's record</button><button class="btn" onclick="startHalaxy()">Import another patient</button></div></div>`:""}
+  ${!hx.files.length?`<div class="card"><div class="drop" id="hxDrop"><p style="margin:6px 0 4px;font-weight:700">Drag the patient's Halaxy download here</p><p class="small muted" style="margin:0 0 14px">or</p>
+     <label class="btn navy">Choose file<input type="file" accept=".zip,.pdf,.docx,.html,.htm,.txt" multiple hidden onchange="hxPick(this.files)"></label>
+     <p class="small muted" style="margin:16px auto 0;max-width:480px">Choose the zip exactly as Halaxy gave it to you. Nothing is saved until you check it.</p></div></div>
+   <div class="card" style="margin-top:18px"><h3>How to get the file from Halaxy</h3><ol style="margin:0;padding-left:20px;line-height:1.8"><li>Open the patient, go to <b>Clinical Notes</b> and open any note.</li><li>Choose <b>Actions</b>, then <b>Print clinical note</b>.</li><li>For Content, choose <b>All patient notes/files</b>, leave the dates empty, then <b>Export</b>.</li><li>When it's ready, choose <b>Actions</b>, then <b>Download clinical notes</b>.</li></ol><p class="small muted" style="margin:12px 0 0">Delete the downloaded file from your computer, and empty the recycle bin, once you've checked the import.</p></div>`
+  :`<div class="card"><h3>1. Check the patient</h3><p class="small muted" style="margin-top:-6px">${esc(hx.zip)}</p>
+     ${hx.fixed?`<p><b>${esc(p.name)}</b> · ${p.no} · DOB ${p.dob}</p>`:`<div class="field"><label for="hxPid">Patient record</label><select class="inp" id="hxPid" onchange="hxSetPid(this.value)"><option value="">Choose patient…</option>${db.patients.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(x=>`<option value="${x.id}" ${x.id===hx.pid?"selected":""}>${esc(x.name)} · ${x.dob}</option>`).join("")}</select></div>`}
+     ${p&&ids.includes(hx.pid)&&!other.length?`<p style="color:var(--green);font-weight:600;margin:0">✓ This patient's name and date of birth are in the files.</p>`:""}
+     ${p&&!ids.includes(hx.pid)?`<p style="color:#a86a05;font-weight:600;margin:0">The files don't show this patient's name and date of birth together. Check carefully that they belong to ${esc(p.name)}.</p>`:""}
+     ${p&&other.length?`<p style="color:var(--red);font-weight:600;margin:0">Stop and check: ${other.map(i=>esc(db.patients.find(x=>x.id===i).name)).join(", ")} also appear${other.length===1?"s":""} in these files.</p>`:""}
+     ${!p?`<p style="color:#a86a05;font-weight:600;margin:0">Choose who these notes belong to.</p>`:""}</div>
+   <div class="card" style="margin-top:18px"><h3>2. Check what will be saved</h3><p class="small muted" style="margin-top:-6px">Everything is saved as staff only. The original file is kept with each note.</p>
+     ${hx.files.map((f,i)=>`<div style="padding:16px 0;border-top:1px solid var(--line)"><div class="row" style="flex-wrap:wrap;align-items:flex-start"><div style="min-width:0;flex:1 1 240px;overflow-wrap:anywhere"><b>${esc(f.name)}</b><div class="small muted">${sizeTxt(f.size)}${f.err?" · "+esc(f.err):""}${f.dup?" · Already imported for this patient":""}</div></div>
+       <select class="inp" style="width:auto" aria-label="What to do with ${esc(f.name)}" onchange="hx.files[${i}].mode=this.value;render()" ${f.dup||f.size>HX_MAX?"disabled":""}>${f.text?`<option value="note" ${f.mode==="note"?"selected":""}>Save as clinical note</option>`:""}<option value="doc" ${f.mode==="doc"?"selected":""}>Keep the file only</option><option value="skip" ${f.mode==="skip"?"selected":""}>Don't import</option></select></div>
+       ${f.mode==="note"?`<div class="row" style="margin-top:12px;flex-wrap:wrap;align-items:flex-end"><div style="flex:1 1 160px"><label class="small" for="hxOn${i}">Date of the note</label><input class="inp" type="date" id="hxOn${i}" max="${today()}" value="${f.on||""}" onchange="hx.files[${i}].on=this.value;hx.files[${i}].touched=1"></div><div style="flex:2 1 220px"><label class="small" for="hxBy${i}">Original author</label><input class="inp" id="hxBy${i}" maxlength="150" value="${esc(f.author)}" placeholder="Not stated in Halaxy file" onchange="hx.files[${i}].author=this.value"></div></div>
+       <details style="margin-top:10px"><summary class="small" style="cursor:pointer;font-weight:600">Read the text that will be saved</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f9fb;border-radius:12px;padding:12px 14px;margin-top:8px;max-height:360px;overflow:auto">${esc(f.text)}</div></details>`:""}</div>`).join("")}</div>
+   <div class="card" style="margin-top:18px"><h3>3. Save</h3><label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="hxOk" style="width:20px;height:20px;flex:none;margin:2px 0 0"><span>I've checked these ${save} file${save===1?"":"s"} belong to ${p?`<b>${esc(p.name)}</b>, born ${p.dob}`:"the chosen patient"}</span></label>
+     <div class="row" style="margin-top:16px;flex-wrap:wrap"><button class="btn ghost" onclick="startHalaxy(${hx.fixed?`'${hx.pid}'`:""})">Start again</button><button class="btn right" onclick="saveHalaxy()" ${p&&save?"":"disabled"}>Import to ${p?esc(p.name)+"'s":"patient's"} record</button></div></div>`}`;
+  const d=$("hxDrop"); if(d){d.ondragover=e=>{e.preventDefault();d.classList.add("over")};d.ondragleave=()=>d.classList.remove("over");d.ondrop=e=>{e.preventDefault();d.classList.remove("over");hxPick(e.dataTransfer.files)}}
+}
+async function saveHalaxy(){
+  const pid=hx.pid, p=db.patients.find(x=>x.id===pid); if(!p) return toast("Choose the patient first.");
+  if(!$("hxOk").checked) return toast("Please tick to confirm these belong to "+p.name+".");
+  const t=hx.tally||(hx.tally={notes:0,docs:0,dup:0}), fail=[], todo=hx.files.filter(f=>f.mode!=="skip");
+  await guard(async()=>{
+    let i=0; for(const f of todo){ setBusyText(`Saving ${++i} of ${todo.length}…`);
+      try{
+        if(f.mode==="note"&&!f.noteDone){
+          const {error}=await sb.from("clinical_notes").insert({patient_id:pid,body:f.text,author:(f.author||"").trim()||"Not stated in Halaxy file",noted_on:f.on||null,source:"halaxy",source_key:f.key});
+          if(error&&error.code==="23505"){t.dup++;f.mode="skip";f.dup=true;continue} if(error) throw new Error(error.message);
+          f.noteDone=true; t.notes++; }
+        if(!f.docDone){await uploadFile(pid,"halaxy",{name:f.name,size:f.size,type:hxType(f.name)},f.buf,"other",null,false); f.docDone=true; if(f.mode==="doc") t.docs++;
+          audit("imported_halaxy_file",{patient_id:pid,details:{name:f.name}});}
+        f.mode="skip"; f.saved=true;
+      }catch(e){console.error(e);fail.push(f)}
+    }
+    await reloadPatient(pid);
+  },"Saving…");
+  if(fail.length){hx.files=fail;render();return toast(`${fail.length} file${fail.length>1?"s":""} didn't save. They're still listed here, so you can try again.`)}
+  hx={pid:null,fixed:false,files:[],zip:"",done:{pid,text:`${t.notes} note${t.notes===1?"":"s"}${t.docs?` and ${t.docs} other file${t.docs===1?"":"s"}`:""} imported for ${p.name}.${t.dup?` ${t.dup} already there, so skipped.`:""}`}};
+  render(); window.scrollTo(0,0);
 }
 /* =====================================================================
    PHONE APP EXTRAS (only active inside the iPhone / Android app)
