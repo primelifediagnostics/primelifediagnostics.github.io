@@ -750,9 +750,11 @@ async function nbPatients(){
   if(NB.patients) return NB.patients;
   const byKey=new Map();
   S.list.slice().sort((a,b)=>a.created_at<b.created_at?1:-1).forEach(b=>{const k=(b.email||"").toLowerCase()+"|"+b.dob; if(!byKey.has(k)) byKey.set(k,{first_name:b.first_name,last_name:b.last_name,dob:b.dob,sex:b.sex,email:b.email,phone:b.phone,address_line1:b.address_line1,address_line2:b.address_line2,town:b.town,postcode:b.postcode,src:"booking"})});
-  if(!DEMO){ try{ const {data}=await sb.from("patients").select("full_name,dob,sex,email,phone").limit(2000);
-    (data||[]).forEach(p=>{const k=(p.email||"").toLowerCase()+"|"+p.dob; if(byKey.has(k)) return; const [f,...l]=String(p.full_name||"").split(" ");
-      byKey.set(k,{first_name:f,last_name:l.join(" "),dob:p.dob,sex:p.sex==="M"?"male":p.sex==="F"?"female":"",email:p.email,phone:p.phone,src:"portal"})}); }catch(e){} }
+  if(!DEMO){ try{ const {data}=await sb.from("patients").select("full_name,dob,sex,email,phone,address_line1,address_line2,town,postcode").limit(2000);
+    (data||[]).forEach(p=>{const k=(p.email||"").toLowerCase()+"|"+p.dob; const addr={address_line1:p.address_line1,address_line2:p.address_line2,town:p.town,postcode:p.postcode}, had=byKey.get(k);
+      if(had){ if(!had.address_line1&&!had.postcode) Object.assign(had,addr); return; }   // last booking had no address: use the one on their record
+      const [f,...l]=String(p.full_name||"").split(" ");
+      byKey.set(k,{first_name:f,last_name:l.join(" "),dob:p.dob,sex:p.sex==="M"?"male":p.sex==="F"?"female":"",email:p.email,phone:p.phone,...addr,src:"portal"})}); }catch(e){} }
   return NB.patients=[...byKey.values()];
 }
 function nbSlots(date){
@@ -962,7 +964,7 @@ document.addEventListener("click",async e=>{
   if(d.nbMode){ nbMode(d.nbMode); return; }
   if(d.nb==="add-misc"){ NB.misc.push({name:"",price:""}); nbMiscRows(); document.querySelector(`[data-nb-mname="${NB.misc.length-1}"]`).focus(); nbTotal(); return; }
   if(d.nbMdel!=null){ NB.misc.splice(+d.nbMdel,1); nbMiscRows(); nbTotal(); return; }
-  if(d.nbPick!=null){ const p=NB.found[+d.nbPick]; ["first_name","last_name","dob","sex","email","phone","address_line1","address_line2","town","postcode"].forEach(k=>{ if(p[k]!=null&&nbF(k)) nbF(k).value=p[k]; });
+  if(d.nbPick!=null){ const p=NB.found[+d.nbPick]; ["first_name","last_name","dob","sex","email","phone","address_line1","address_line2","town","postcode"].forEach(k=>{ if(nbF(k)) nbF(k).value=p[k]||""; });   // blanks too, so nothing is left over from a patient picked before
     $("#nb-found").innerHTML=`<div class="muted" style="margin:6px 0">Filled in from ${p.src==="booking"?"their last booking":"their portal record"} – please check the details with the patient.</div>`; $("#nb-find").value=""; return; }
   if(d.nb==="save"){ nbSave(t); return; }
 });
