@@ -1045,6 +1045,21 @@
 
         }
 
+
+        /* Test cards: icon + what it measures (replaces stock photos) */
+        .panel-icon{width:52px;height:52px;border-radius:10px;background:#e8f2fa;color:#1769aa;display:flex;align-items:center;justify-content:center;margin-bottom:18px}
+        .panel-description{flex:0 0 auto}
+        .panel-measures{margin-top:18px}
+        .panel-measures p{font-size:13px;font-weight:600;color:#102a43;margin:0 0 9px}
+        .panel-measures ul{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+        .panel-measures li{font-size:13px;line-height:1.3;color:#174d73;background:#eef5fa;border-radius:4px;padding:5px 9px}
+        .panel-footer{margin-top:auto}
+        .panel-measures{padding-bottom:24px}
+        /* Hero photo */
+        .hero-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:56px;align-items:center}
+        .hero-photo{width:100%;height:400px;object-fit:cover;object-position:30% 50%;border-radius:8px;display:block}
+        @media (max-width:1023px){.hero-grid{grid-template-columns:minmax(0,1fr);gap:32px}.hero-photo{height:300px}}
+        @media (max-width:767px){.hero-photo{display:none}}
     </style>
 
 
@@ -1238,7 +1253,7 @@
 <section
     class="page-hero pt-36 pb-14 md:pt-40 md:pb-20">
 
-    <div class="max-w-7xl mx-auto px-5">
+    <div class="max-w-7xl mx-auto px-5 hero-grid"><div>
 
         <div
             class="max-w-3xl"
@@ -1327,7 +1342,8 @@
         </div>
 
     </div>
-
+        <img class="hero-photo" src="/images/nurse-taking-blood-sample.webp" alt="Clinician preparing to take a blood sample">
+    </div>
 </section>
 
 
@@ -1511,13 +1527,10 @@
                 data-aos="fade-up"
                 data-category="comprehensive male men's health health">
 
-                <img
-                    src="/images/two-men-running-in-park.webp"
-                    alt="Two male athletes representing men's health"
-                    class="panel-image"
-                    loading="lazy">
+                
 
                 <div class="panel-content">
+                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /> <circle cx="12" cy="7" r="4" /> </svg></div>
 
                     <div class="panel-category">
                         Men's Health
@@ -1533,6 +1546,8 @@
                         range of diseases and abnormalities, including
                         causes for hair thinning or hair loss.
                     </p>
+
+                    <div class="panel-measures"><p>What it measures</p><ul><li>50+ biomarkers</li><li>Male hormones</li><li>Full blood count</li><li>Liver &amp; kidney</li><li>Cholesterol</li><li>HbA1c</li><li>Thyroid</li><li>Iron &amp; vitamins</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -1574,13 +1589,10 @@
                 data-aos="fade-up"
                 data-category="comprehensive female women's health health">
 
-                <img
-                    src="woman-practicing-yoga-room-with-window-her_911712-644.jpg"
-                    alt="Comprehensive Female Package"
-                    class="panel-image"
-                    loading="lazy">
+                
 
                 <div class="panel-content">
+                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /> <circle cx="12" cy="7" r="4" /> </svg></div>
 
                     <div class="panel-category">
                         Women's Health
@@ -1597,6 +1609,8 @@
                         with a focus on fertility, thyroid function,
                         hair thinning, hair loss and menopause.
                     </p>
+
+                    <div class="panel-measures"><p>What it measures</p><ul><li>50+ biomarkers</li><li>Female hormones</li><li>Full blood count</li><li>Liver &amp; kidney</li><li>Cholesterol</li><li>HbA1c</li><li>Thyroid</li><li>Iron &amp; vitamins</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -1638,13 +1652,10 @@
                 data-aos="fade-up"
                 data-category="weight loss metabolic health">
 
-                <img
-                    src="Weight loss photo.jpeg"
-                    alt="Weight Loss Package"
-                    class="panel-image"
-                    loading="lazy">
+                
 
                 <div class="panel-content">
+                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="5" r="1" /> <path d="m9 20 3-6 3 6" /> <path d="m6 8 6 2 6-2" /> <path d="M12 10v4" /> </svg></div>
 
                     <div class="panel-category">
                         Metabolic Health
@@ -1662,6 +1673,8 @@
                         This test can help identify possible causes
                         of weight gain.
                     </p>
+
+                    <div class="panel-measures"><p>What it measures</p><ul><li>Cholesterol</li><li>HbA1c</li><li>Thyroid</li><li>Liver</li><li>Kidney</li><li>Vitamin D</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -1703,13 +1716,10 @@
                 data-aos="fade-up"
                 data-category="fatigue vitamins thyroid iron general health">
 
-                <img
-                    src="/images/tired-woman-yawning-at-desk-fatigue.webp"
-                    alt="Fatigue Screen"
-                    class="panel-image"
-                    loading="lazy">
+                
 
                 <div class="panel-content">
+                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <rect width="16" height="10" x="2" y="7" rx="2" ry="2" /> <line x1="22" x2="22" y1="11" y2="13" /> <line x1="6" x2="6" y1="11" y2="13" /> </svg></div>
 
                     <div class="panel-category">
                         General Health
@@ -1725,6 +1735,8 @@
                         tests for thyroid function, iron markers,
                         vitamin B12 and vitamin D.
                     </p>
+
+                    <div class="panel-measures"><p>What it measures</p><ul><li>Full blood count</li><li>Iron</li><li>TSH &amp; Free T4</li><li>B12</li><li>Folate</li><li>Vitamin D</li><li>Kidney</li><li>HbA1c</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -1767,13 +1779,10 @@
                 data-aos="fade-up"
                 data-category="male hormone testosterone hormones">
 
-                <img
-                    src="/images/man-lifting-dumbbells-in-gym.webp"
-                    alt="Male Hormone Screen Gold"
-                    class="panel-image"
-                    loading="lazy">
+                
 
                 <div class="panel-content">
+                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2" /> <path d="M8.5 2h7" /> <path d="M7 16h10" /> </svg></div>
 
                     <div class="panel-category">
                         Hormones
@@ -1789,6 +1798,8 @@
                         male hormones that influence muscle strength,
                         energy and overall wellbeing.
                     </p>
+
+                    <div class="panel-measures"><p>What it measures</p><ul><li>Total &amp; free testosterone</li><li>SHBG</li><li>LH</li><li>FSH</li><li>Albumin</li><li>FAI</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -1830,13 +1841,10 @@
                 data-aos="fade-up"
                 data-category="male hormone testosterone">
 
-                <img
-                    src="/images/man-holding-cancer-awareness-ribbon.webp"
-                    alt="Male Hormone Screen Silver"
-                    class="panel-image"
-                    loading="lazy">
+                
 
                 <div class="panel-content">
+                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2" /> <path d="M8.5 2h7" /> <path d="M7 16h10" /> </svg></div>
 
                     <div class="panel-category">
                         Hormones
@@ -1851,6 +1859,8 @@
                         to give you a clear overview of your testosterone
                         hormone levels.
                     </p>
+
+                    <div class="panel-measures"><p>What it measures</p><ul><li>Total &amp; free testosterone</li><li>SHBG</li><li>Albumin</li><li>FAI</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -1892,13 +1902,10 @@
                 data-aos="fade-up"
                 data-category="female hormone women's health hormones">
 
-                <img
-                    src="/images/woman-stretching-on-beach-at-sunrise.webp"
-                    alt="Woman stretching on the beach at sunrise – Female Hormone Screen Gold blood test"
-                    class="panel-image"
-                    loading="lazy">
+                
 
                 <div class="panel-content">
+                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2" /> <path d="M8.5 2h7" /> <path d="M7 16h10" /> </svg></div>
 
                     <div class="panel-category">
                         Women's Health
@@ -1913,6 +1920,8 @@
                         female hormone tests to give you a clear
                         overview of your hormone levels.
                     </p>
+
+                    <div class="panel-measures"><p>What it measures</p><ul><li>FSH</li><li>LH</li><li>Oestradiol</li><li>Testosterone</li><li>SHBG</li><li>FAI</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -1954,13 +1963,10 @@
                 data-aos="fade-up"
                 data-category="iron anaemia fatigue general health">
 
-                <img
-                    src="iStock-1879267438-r1if0qdfasb87ws2owgqxfak6vc9ayckqr9iwem58i.jpg"
-                    alt="Iron Screen"
-                    class="panel-image"
-                    loading="lazy">
+                
 
                 <div class="panel-content">
+                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z" /> </svg></div>
 
                     <div class="panel-category">
                         Vitamins & Minerals
@@ -1976,6 +1982,8 @@
                         contributing to symptoms such as tiredness
                         and low energy.
                     </p>
+
+                    <div class="panel-measures"><p>What it measures</p><ul><li>Ferritin</li><li>Serum iron</li><li>Transferrin</li><li>TIBC</li><li>Transferrin saturation</li><li>UIBC</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -2018,13 +2026,10 @@
                 data-aos="fade-up"
                 data-category="vitamins vitamin d b12 folate">
 
-                <img
-                    src="/images/fresh-fruit-and-vegetables-vitamin-rich-foods.webp"
-                    alt="Vitamins Screen"
-                    class="panel-image"
-                    loading="lazy">
+                
 
                 <div class="panel-content">
+                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" /> <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" /> </svg></div>
 
                     <div class="panel-category">
                         Vitamins
@@ -2040,6 +2045,8 @@
                         deficiencies or imbalances. Measures
                         Vitamin D, B12 and Folate.
                     </p>
+
+                    <div class="panel-measures"><p>What it measures</p><ul><li>Vitamin D</li><li>Vitamin B12</li><li>Folate</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -2081,13 +2088,10 @@
                 data-aos="fade-up"
                 data-category="vitamin vitamins vitamin d">
 
-                <img
-                    src="vitamin-d-sunlight-exposure-production.webp"
-                    alt="Vitamin D Screen"
-                    class="panel-image"
-                    loading="lazy">
+                
 
                 <div class="panel-content">
+                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /> </svg></div>
 
                     <div class="panel-category">
                         Vitamins
@@ -2102,6 +2106,8 @@
                         in your blood, which is essential for bone
                         health, immune function and overall wellbeing.
                     </p>
+
+                    <div class="panel-measures"><p>What it measures</p><ul><li>Vitamin D</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -2143,13 +2149,10 @@
                 data-aos="fade-up"
                 data-category="vitamin vitamins b12 fatigue">
 
-                <img
-                    src="/images/vitamin-b12-capsule.webp"
-                    alt="Vitamin B12 Screen"
-                    class="panel-image"
-                    loading="lazy">
+                
 
                 <div class="panel-content">
+                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z" /> <path d="m8.5 8.5 7 7" /> </svg></div>
 
                     <div class="panel-category">
                         Vitamins
@@ -2164,6 +2167,8 @@
                         biologically active form of vitamin B12
                         that your body's cells can absorb and use.
                     </p>
+
+                    <div class="panel-measures"><p>What it measures</p><ul><li>Active vitamin B12</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -2206,13 +2211,10 @@
                 data-aos="fade-up"
                 data-category="heart cholesterol diabetes kidney cardiovascular">
 
-                <img
-                    src="/images/older-woman-heart-shape-hands-outdoors.webp"
-                    alt="Heart Health Screen"
-                    class="panel-image"
-                    loading="lazy">
+                
 
                 <div class="panel-content">
+                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" /> <path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27" /> </svg></div>
 
                     <div class="panel-category">
                         Heart Health
@@ -2228,6 +2230,8 @@
                         risk and kidney health, which can indicate
                         cardiovascular risk.
                     </p>
+
+                    <div class="panel-measures"><p>What it measures</p><ul><li>Cholesterol</li><li>Blood sugar</li><li>Kidney function</li><li>Inflammation</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -2269,13 +2273,10 @@
                 data-aos="fade-up"
                 data-category="cholesterol lipids heart cardiovascular">
 
-                <img
-                    src="/images/heart-healthy-foods-heart-shaped-plate.webp"
-                    alt="Cholesterol Screen"
-                    class="panel-image"
-                    loading="lazy">
+                
 
                 <div class="panel-content">
+                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /> </svg></div>
 
                     <div class="panel-category">
                         Heart Health
@@ -2291,6 +2292,8 @@
                         of heart disease and other cardiovascular
                         conditions.
                     </p>
+
+                    <div class="panel-measures"><p>What it measures</p><ul><li>Total cholesterol</li><li>HDL</li><li>LDL</li><li>Triglycerides</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -2330,15 +2333,12 @@
             <article
                 class="panel-card"
                 data-aos="fade-up"
-                data-category="abdominal liver kidney pancreas inflammation">
+                data-category="abdominal liver kidney inflammation">
 
-                <img
-                    src="/images/man-holding-stomach-abdominal-health.webp"
-                    alt="Abdominal Health Screen"
-                    class="panel-image"
-                    loading="lazy">
+                
 
                 <div class="panel-content">
+                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M11 2v2" /> <path d="M5 2v2" /> <path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1" /> <path d="M8 15a6 6 0 0 0 12 0v-3" /> <circle cx="20" cy="10" r="2" /> </svg></div>
 
                     <div class="panel-category">
                         General Health
@@ -2351,9 +2351,10 @@
                     <p class="panel-description">
                         This screen evaluates the function of vital
                         abdominal organs, including liver and kidney
-                        function, and can also look for inflammatory
-                        markers and pancreatic enzymes.
+                        function, and can also look for inflammatory markers.
                     </p>
+
+                    <div class="panel-measures"><p>What it measures</p><ul><li>Liver function</li><li>Kidney function</li><li>Inflammation</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -2395,13 +2396,10 @@
                 data-aos="fade-up"
                 data-category="thyroid tsh t4 hormones fatigue">
 
-                <img
-                    src="/images/woman-touching-neck-thyroid-gland-highlighted.webp"
-                    alt="Thyroid Function Screen"
-                    class="panel-image"
-                    loading="lazy">
+                
 
                 <div class="panel-content">
+                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /> </svg></div>
 
                     <div class="panel-category">
                         Hormones
@@ -2416,6 +2414,8 @@
                         TSH and Free T4 to assess how well your thyroid
                         gland is working.
                     </p>
+
+                    <div class="panel-measures"><p>What it measures</p><ul><li>TSH</li><li>Free T4</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -2457,13 +2457,10 @@
                 data-aos="fade-up"
                 data-category="ovarian female women's health ca125">
 
-                <img
-                    src="/images/woman-holding-teal-ovarian-cancer-ribbon.webp"
-                    alt="Ovarian Marker (CA-125)"
-                    class="panel-image"
-                    loading="lazy">
+                
 
                 <div class="panel-content">
+                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M14.5 2v17.5c0 1.4-1.1 2.5-2.5 2.5c-1.4 0-2.5-1.1-2.5-2.5V2" /> <path d="M8.5 2h7" /> <path d="M14.5 16h-5" /> </svg></div>
 
                     <div class="panel-category">
                         Women's Health
@@ -2477,6 +2474,8 @@
                         A blood test that measures your level of
                         CA-125.
                     </p>
+
+                    <div class="panel-measures"><p>What it measures</p><ul><li>CA-125</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -2518,13 +2517,10 @@
                 data-aos="fade-up"
                 data-category="prostate male men's health psa">
 
-                <img
-                    src="/images/doctor-explaining-prostate-anatomy-model.webp"
-                    alt="Prostate Marker (PSA - Prostate Specific Antigen)"
-                    class="panel-image"
-                    loading="lazy">
+                
 
                 <div class="panel-content">
+                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M14.5 2v17.5c0 1.4-1.1 2.5-2.5 2.5c-1.4 0-2.5-1.1-2.5-2.5V2" /> <path d="M8.5 2h7" /> <path d="M14.5 16h-5" /> </svg></div>
 
                     <div class="panel-category">
                         Men's Health
@@ -2539,6 +2535,8 @@
                         PSA (Prostate-Specific Antigen) to help
                         detect potential prostate issues early.
                     </p>
+
+                    <div class="panel-measures"><p>What it measures</p><ul><li>PSA</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -2580,13 +2578,10 @@
                 data-aos="fade-up"
                 data-category="diabetes hba1c glucose metabolic">
 
-                <img
-                    src="/images/woman-hands-heart-shape-on-stomach.webp"
-                    alt="Diabetes Screen"
-                    class="panel-image"
-                    loading="lazy">
+                
 
                 <div class="panel-content">
+                    <div class="panel-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z" /> <path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97" /> </svg></div>
 
                     <div class="panel-category">
                         Metabolic Health
@@ -2602,6 +2597,8 @@
                         manages sugar and energy. It helps detect
                         prediabetes and diabetes early.
                     </p>
+
+                    <div class="panel-measures"><p>What it measures</p><ul><li>HbA1c</li></ul></div>
 
                     <div class="panel-footer">
 
@@ -3528,7 +3525,8 @@
             const matches =
                 title.includes(searchTerm) ||
                 description.includes(searchTerm) ||
-                category.includes(searchTerm);
+                category.includes(searchTerm) ||
+                (card.querySelector(".panel-measures")?.textContent.toLowerCase() || "").includes(searchTerm);
 
 
             if (matches) {

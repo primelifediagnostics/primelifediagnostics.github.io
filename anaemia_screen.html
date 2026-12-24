@@ -740,7 +740,7 @@
   "name": "Iron Screen",
   "description": "Iron Screen from Prime Life Diagnostics. A targeted blood test checking ferritin, serum iron, transferrin, TIBC, UIBC and transferrin saturation to assess iron status and possible iron deficiency.",
   "url": "https://primelifediagnostics.co.uk/anaemia_screen.html",
-  "image": "https://primelifediagnostics.co.uk/iStock-1879267438-r1if0qdfasb87ws2owgqxfak6vc9ayckqr9iwem58i.jpg",
+  "image": "https://primelifediagnostics.co.uk/images/nurse-taking-blood-sample.webp",
   "category": "Private blood test",
   "brand": {
     "@type": "Brand",
@@ -757,6 +757,7 @@
 }
   </script>
     <script src="/festive-offer.js" defer></script>
+  <link rel="stylesheet" href="/assets/test-gallery.css">
 </head>
 
 <body>
@@ -1004,17 +1005,13 @@
 
         <!-- Image -->
 
-        <div
-            class="rounded-lg overflow-hidden"
-            data-aos="fade-right">
-
-            
-
-            <img
-                src="iStock-1879267438-r1if0qdfasb87ws2owgqxfak6vc9ayckqr9iwem58i.jpg"
-                alt="Iron Screen Blood Test"
-                class="product-image">
-
+        <div class="tg" data-aos="fade-right">
+            <div class="tg-track" tabindex="0" role="group" aria-label="About this test: what is tested, your sample and your results">
+                <div class="tg-slide tg-panel"><p class="tg-count">6<small>biomarkers</small></p><ul class="tg-list"><li>Ferritin</li><li>Serum iron</li><li>Transferrin</li><li>Total iron-binding capacity (TIBC)</li><li>Unsaturated iron-binding capacity (UIBC)</li><li>Transferrin saturation</li></ul><p class="tg-foot">Results reviewed by a doctor.</p></div>
+                <figure class="tg-slide tg-photo"><img src="/images/nurse-taking-blood-sample.webp" alt="Clinician preparing to take a blood sample"><figcaption class="tg-cap"><strong>In clinic or at home</strong><span>Visit us in Bircotes, Doncaster, or arrange a home visit</span></figcaption></figure>
+                <figure class="tg-slide tg-results"><img src="/images/portal-preview/portal-mobile-dashboard.webp" alt="Example of the patient portal on a phone, showing which results are in range" loading="lazy"><figcaption class="tg-cap"><strong>Clear results online</strong><span>Example with sample data, not a real patient</span></figcaption></figure>
+            </div>
+            <div class="tg-tabs"><button type="button" aria-pressed="true">What's tested</button><button type="button" aria-pressed="false">Your sample</button><button type="button" aria-pressed="false">Your results</button></div>
         </div>
 
 
@@ -3430,6 +3427,7 @@
     window.addEventListener('resize', fitNav);
 })();
 </script>
+<script src="/assets/test-gallery.js"></script>
 </body>
 
 </html>

@@ -743,7 +743,7 @@ body {
   "name": "Vitamin Screen",
   "description": "Vitamin Screen from Prime Life Diagnostics. Check Vitamin D, Vitamin B12 and Folate with a private doctor-reviewed blood test.",
   "url": "https://primelifediagnostics.co.uk/vitamin-screen.html",
-  "image": "https://primelifediagnostics.co.uk/images/fresh-fruit-and-vegetables-vitamin-rich-foods.webp",
+  "image": "https://primelifediagnostics.co.uk/images/nurse-taking-blood-sample.webp",
   "category": "Private blood test",
   "brand": {
     "@type": "Brand",
@@ -760,6 +760,7 @@ body {
 }
   </script>
     <script src="/festive-offer.js" defer></script>
+  <link rel="stylesheet" href="/assets/test-gallery.css">
 </head>
 
 
@@ -1006,15 +1007,13 @@ body {
 
         <!-- Image -->
 
-        <div
-            class="rounded-lg overflow-hidden"
-            data-aos="fade-right">
-
-            <img
-                src="/images/fresh-fruit-and-vegetables-vitamin-rich-foods.webp"
-                alt="Vitamin Screen Blood Test"
-                class="product-image">
-
+        <div class="tg" data-aos="fade-right">
+            <div class="tg-track" tabindex="0" role="group" aria-label="About this test: what is tested, your sample and your results">
+                <div class="tg-slide tg-panel"><p class="tg-count">3<small>biomarkers</small></p><ul class="tg-list few"><li>Vitamin D</li><li>Vitamin B12</li><li>Folate</li></ul><p class="tg-foot">Results reviewed by a doctor.</p></div>
+                <figure class="tg-slide tg-photo"><img src="/images/nurse-taking-blood-sample.webp" alt="Clinician preparing to take a blood sample"><figcaption class="tg-cap"><strong>In clinic or at home</strong><span>Visit us in Bircotes, Doncaster, or arrange a home visit</span></figcaption></figure>
+                <figure class="tg-slide tg-results"><img src="/images/portal-preview/portal-mobile-dashboard.webp" alt="Example of the patient portal on a phone, showing which results are in range" loading="lazy"><figcaption class="tg-cap"><strong>Clear results online</strong><span>Example with sample data, not a real patient</span></figcaption></figure>
+            </div>
+            <div class="tg-tabs"><button type="button" aria-pressed="true">What's tested</button><button type="button" aria-pressed="false">Your sample</button><button type="button" aria-pressed="false">Your results</button></div>
         </div>
 
 
@@ -3063,6 +3062,7 @@ window.addEventListener(
     window.addEventListener('resize', fitNav);
 })();
 </script>
+<script src="/assets/test-gallery.js"></script>
 </body>
 
 </html>

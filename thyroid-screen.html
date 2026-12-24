@@ -672,7 +672,7 @@
   "name": "Thyroid Function Screen",
   "description": "Thyroid Function Blood Test from Prime Life Diagnostics. Check TSH and Free T4 with a private doctor-reviewed blood test.",
   "url": "https://primelifediagnostics.co.uk/thyroid-screen.html",
-  "image": "https://primelifediagnostics.co.uk/images/woman-touching-neck-thyroid-gland-highlighted.webp",
+  "image": "https://primelifediagnostics.co.uk/images/nurse-taking-blood-sample.webp",
   "category": "Private blood test",
   "brand": {
     "@type": "Brand",
@@ -689,6 +689,7 @@
 }
   </script>
     <script src="/festive-offer.js" defer></script>
+  <link rel="stylesheet" href="/assets/test-gallery.css">
 </head>
 
 
@@ -939,16 +940,14 @@
 
             <!-- Image -->
 
-            <div
-                class="rounded-lg overflow-hidden"
-                data-aos="fade-right">
-
-                <img
-                    src="/images/woman-touching-neck-thyroid-gland-highlighted.webp"
-                    alt="Thyroid Function Screen Blood Test"
-                    class="product-image">
-
+            <div class="tg" data-aos="fade-right">
+            <div class="tg-track" tabindex="0" role="group" aria-label="About this test: what is tested, your sample and your results">
+                <div class="tg-slide tg-panel"><p class="tg-count">2<small>biomarkers</small></p><ul class="tg-list few"><li>TSH</li><li>Free T4</li></ul><p class="tg-foot">Results reviewed by a doctor.</p></div>
+                <figure class="tg-slide tg-photo"><img src="/images/nurse-taking-blood-sample.webp" alt="Clinician preparing to take a blood sample"><figcaption class="tg-cap"><strong>In clinic or at home</strong><span>Visit us in Bircotes, Doncaster, or arrange a home visit</span></figcaption></figure>
+                <figure class="tg-slide tg-results"><img src="/images/portal-preview/portal-mobile-dashboard.webp" alt="Example of the patient portal on a phone, showing which results are in range" loading="lazy"><figcaption class="tg-cap"><strong>Clear results online</strong><span>Example with sample data, not a real patient</span></figcaption></figure>
             </div>
+            <div class="tg-tabs"><button type="button" aria-pressed="true">What's tested</button><button type="button" aria-pressed="false">Your sample</button><button type="button" aria-pressed="false">Your results</button></div>
+        </div>
 
 
 
@@ -2922,6 +2921,7 @@
     window.addEventListener('resize', fitNav);
 })();
 </script>
+<script src="/assets/test-gallery.js"></script>
 </body>
 
 </html>
