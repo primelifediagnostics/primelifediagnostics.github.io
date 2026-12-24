@@ -55,6 +55,10 @@
   tr.cancelled td{color:#98a2b3;text-decoration:line-through}
   td.time{font-weight:700;white-space:nowrap;color:var(--navy)}
   .muted{color:var(--muted);font-size:13.5px}
+  .pa-line{color:#b91c1c;font-weight:700;font-size:13px;overflow-wrap:anywhere}
+  .pa-box{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0}.pa-box.on{border-color:#f3c9c6;background:#fdf3f2}
+  .pa-row{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:8px}.pa-row input{flex:1;min-width:0;border:1px solid var(--line);border-radius:9px;padding:9px 10px;font:inherit;font-size:16px}
+  @media print{.pa-line,.pa-box{display:none!important}}
   .pill{display:inline-block;font-size:12.5px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap}
   .p-confirmed{background:#e7f6ef;color:var(--ok)} .p-requested{background:#fff4e5;color:var(--warn)}
   .p-completed{background:#eef2f6;color:#3d4f63} .p-cancelled{background:#fef3f2;color:var(--err)} .p-no_show{background:#f4ebff;color:#6941c6}
@@ -311,10 +315,36 @@ const demo={
     ]);
   }
 };
+// staff alerts from the patient record (e.g. "Difficult to bleed"), by patient id. Staff only.
+let PA={}, PA_ERR=false;
+async function loadAlerts(){ if(DEMO) return;
+  const {data,error}=await sb.from("patient_alerts").select("id,patient_id,body,created_at").is("removed_at",null).order("created_at").limit(5000);
+  PA_ERR=!!error; if(error){ console.error(error); return; }
+  PA={}; data.forEach(a=>(PA[a.patient_id]??=[]).push(a)); }
+const paLine=b=>PA[b.patient_id]?.length?`<div class="pa-line">${esc(PA[b.patient_id].map(a=>a.body).join(" · "))}</div>`:"";
+const PA_QUICK=["Difficult to bleed","Use a butterfly needle","Needle phobia","Has fainted during a blood test","Takes a blood thinner","Latex allergy","Lie down for blood test","Avoid left arm","Avoid right arm"];
+function paBox(b){ if(DEMO||!b.patient_id) return ""; const l=PA[b.patient_id]||[];
+  return `<div class="pa-box ${l.length?"on":""}" id="pa-box" data-pid="${esc(b.patient_id)}"><b>Staff alerts</b> <span class="muted">(the patient can't see these)</span>
+    ${PA_ERR?`<div class="pa-line">Alerts couldn't be loaded. Refresh the page before taking blood.</div>`:""}
+    ${l.map(a=>`<div class="pa-row"><span class="pa-line">${esc(a.body)}</span><button type="button" class="btn sec sm" data-pa-del="${esc(a.id)}">Remove</button></div>`).join("")}
+    <div class="pa-row"><input id="pa-new" list="pa-list" maxlength="160" placeholder="Add an alert, e.g. Difficult to bleed" aria-label="New staff alert" autocomplete="off"><button type="button" class="btn sm" data-pa-add="1">Add</button></div>
+    <datalist id="pa-list">${PA_QUICK.map(q=>`<option value="${q}">`).join("")}</datalist></div>`; }
+document.addEventListener("click",async e=>{   // changes only the alert box, so unsaved text elsewhere in the booking is kept
+  const add=e.target.closest("[data-pa-add]"), del=e.target.closest("[data-pa-del]"); if(!add&&!del) return;
+  const box=$("#pa-box"), pid=box.dataset.pid, b=S.list.find(x=>x.id===S.open);
+  if(add){ const body=$("#pa-new").value.trim(); if(!body) return toast("Choose or write an alert first.",true); add.disabled=true;
+    const {error}=await sb.from("patient_alerts").insert({patient_id:pid,body});
+    if(error){ add.disabled=false; return toast(error.code==="23505"?"That alert is already on this patient's record.":"Couldn't save the alert. Please try again.",true); } }
+  else{ const a=(PA[pid]||[]).find(x=>x.id===del.dataset.paDel); if(!confirm(`Remove the alert "${a?.body}"?`)) return; del.disabled=true;
+    const {error}=await sb.from("patient_alerts").update({removed_at:new Date().toISOString()}).eq("id",del.dataset.paDel);
+    if(error){ del.disabled=false; return toast("Couldn't remove the alert. Please try again.",true); } }
+  await loadAlerts(); if(b&&$("#pa-box")?.dataset.pid===pid) $("#pa-box").outerHTML=paBox(b);
+  toast(add?"Alert added. Only staff can see it.":"Alert removed.");
+});
 const api={
   async bookings(){ if(DEMO) return demo.get();
     const {data,error}=await sb.from("bookings").select("*").or(`appt_date.gte.${addDays(londonToday(),-120)},appt_date.is.null`).order("created_at",{ascending:false}).limit(2000);
-    if(error) throw error; return data; },
+    if(error) throw error; await loadAlerts(); return data; },
   async checkSquare(id){ if(DEMO) return {paid:false};
     const r=await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/square`,{method:"POST",headers:{"Content-Type":"application/json",apikey:CONFIG.SUPABASE_ANON_KEY},body:JSON.stringify({action:"confirm",booking_id:id})});
     const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(d.error||"Couldn't reach Square"); return d; },
@@ -398,14 +428,14 @@ const views={
       if(grp!==last){last=grp;body.push(`<tr class="day"><td colspan="7">${b.appt_date?niceDate(b.appt_date)+(b.appt_date===t?" · Today":""):"Home collections – date arranged by the collection service"}</td></tr>`)}
       body.push(`<tr class="b ${b.status==="cancelled"?"cancelled":""}" data-open="${esc(b.id)}" tabindex="0">
         <td class="time">${b.appt_time?ampm(b.appt_time.slice(0,5)):`<span class="pill p-home">Home</span>`}</td>
-        <td><b>${esc(b.first_name)} ${esc(b.last_name)}</b><div class="muted">${esc(b.ref)} · ${age(b.dob)}y${b.sex?" · "+(b.sex==="male"?"M":"F"):""}${b.referral_code?` · <b>Ref: ${esc(b.referral_code)}</b>`:""}${b.discount_code?` · Promo: ${esc(b.discount_code)}`:""}</div></td>
+        <td><b>${esc(b.first_name)} ${esc(b.last_name)}</b><div class="muted">${esc(b.ref)} · ${age(b.dob)}y${b.sex?" · "+(b.sex==="male"?"M":"F"):""}${b.referral_code?` · <b>Ref: ${esc(b.referral_code)}</b>`:""}${b.discount_code?` · Promo: ${esc(b.discount_code)}`:""}</div>${paLine(b)}</td>
         <td class="hide-m">${(b.services||[]).map(s=>esc(s.name)+(s.misc?` <span class="pill p-staff">misc</span>`:"")).join("<br>")}${b.source==="staff"?`<div class="muted">${b.booked_by?"Booked":"Changed"} by staff</div>`:""}</td>
         <td><span class="pill p-${b.mode}">${b.mode==="home"?"Home":"Clinic"}</span>${b.offer==="festive_free_home"?`<div style="color:#b91c1c;font-weight:700;font-size:12px">🎄 Free home visit</div>`:""}${b.mode==="home"?`<div class="muted">${esc(b.postcode||"")}</div>`:""}</td>
         <td><span class="pill p-${b.status}">${SL[b.status]}</span></td>
         <td class="hide-m">${money(b.total)}<div><span class="pill p-${b.paid?"paid":"unpaid"}">${b.paid?(b.payment_method==="online"?"Paid online":"Paid"):(b.payment_method==="online"?"Online – not paid":b.mode==="home"?"Pay at visit":"Pay at clinic")}</span></div>${balance(b)?`<div style="color:var(--warn);font-weight:700;font-size:12.5px">${balanceText(b)}</div>`:""}</td>
         <td class="hide-m muted">${esc(b.phone)}</td></tr>`);
     });
-    return `<h1>Bookings</h1>
+    return `<h1>Bookings</h1>${PA_ERR?`<div class="pa-box on"><span class="pa-line">Staff alerts couldn't be loaded, so they aren't shown below. Refresh the page before taking blood.</span></div>`:""}
     <div class="stats"><div class="stat"><span>Today</span><b>${todayN}</b></div><div class="stat"><span>Next 7 days</span><b>${weekN}</b></div>
       <div class="stat ${toConfirm?"warn":""}"><span>Home collections to arrange</span><b>${toConfirm}</b></div><div class="stat"><span>Value next 7 days</span><b>${money(weekVal)}</b></div></div>
     <div class="tools">
@@ -556,6 +586,7 @@ function drawer(b){
   return `<div class="modal" data-act="close-bg"><div class="drawer" role="dialog" aria-label="Booking ${esc(b.ref)}">
     <button class="x" data-act="close" aria-label="Close">×</button>
     <h2>${esc(b.first_name)} ${esc(b.last_name)}</h2><div class="muted">${b.source==="staff"?`<span class="pill p-staff">${b.booked_by?"Booked":"Changed"} by staff</span> `:""}${esc(b.ref)} · booked ${new Date(b.created_at).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})}</div>
+    ${paBox(b)}
     ${b.status==="cancelled"?"":`<div class="row-actions"><button class="btn" data-edit-bk="${esc(b.id)}">✎ Edit booking</button></div>`}
     <dl class="kv">
       <dt>When</dt><dd>${b.appt_date?niceDate(b.appt_date)+(b.appt_time?" at "+ampm(b.appt_time.slice(0,5)):""):(b.offer==="festive_free_home"?"To be arranged – we call the patient":"To be arranged by the home collection service")}</dd>

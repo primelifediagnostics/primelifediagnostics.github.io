@@ -202,7 +202,7 @@ function resetIdle(){clearTimeout(idleT);if(role)idleT=setTimeout(()=>{logout();
    DATA: load from Supabase and convert to the shape the screens use
    ===================================================================== */
 const PATIENT_SELECT="*, reports(*, results(*)), documents(*)";
-const CLINIC_SELECT=PATIENT_SELECT+", lab_samples(*), clinical_notes(*, clinical_note_versions(*))";   // sample tracking and clinical notes are staff-only
+const CLINIC_SELECT=PATIENT_SELECT+", lab_samples(*), clinical_notes(*, clinical_note_versions(*)), patient_alerts(*)";   // samples, clinical notes and alerts are staff-only
 async function loadClinicData(){
   const rows=must(await sb.from("patients").select(CLINIC_SELECT).order("created_at",{ascending:false}),"Loading patients");
   FILES={};db.patients=rows.map(toPatient);
@@ -227,7 +227,8 @@ function toPatient(row){
     }),
     samples:(row.lab_samples||[]).map(x=>({id:x.id,tests:x.tests,tracking:x.tracking_no||"",lab:x.lab,sent:x.sent_on,status:x.status,reportId:x.report_id,created:x.created_at})).sort(bySent),
     docs:docs.map(d=>({name:d.name,date:d.created_at.slice(0,10),size:sizeTxt(d.size_bytes||0),by:d.uploaded_by_name||"Clinic",file:fileFor(d),kind:d.kind,docId:d.id,staffOnly:d.visible_to_patient===false})),
-    notes:(row.clinical_notes||[]).map(toNote).sort(byNoteDate)};
+    notes:(row.clinical_notes||[]).map(toNote).sort(byNoteDate),
+    alerts:(row.patient_alerts||[]).filter(a=>!a.removed_at).sort((a,b)=>a.created_at.localeCompare(b.created_at)).map(a=>({id:a.id,body:a.body,at:a.created_at}))};
   return p;
 }
 function resultRows(rid,markers){
@@ -703,7 +704,7 @@ function cPatients(V){
   const list=db.patients.slice().sort((a,b)=>(b.unchecked-a.unchecked)), nNew=list.filter(p=>p.unchecked).length;
   V.innerHTML=`<div class="top"><div><h1>Patients</h1><p class="sub">${db.patients.length} patients${nNew?` · <b>${nNew} new online registration${nNew>1?"s":""} to check</b>`:""}</p></div><div class="row" style="flex-wrap:wrap"><button class="btn ghost" onclick="startHalaxy()">Import Halaxy notes</button><button class="btn ghost" onclick="regLinkModal()">Send registration form</button><button class="btn" onclick="newPatientModal()">+ New patient</button></div></div>
   <div class="card"><input class="inp" placeholder="Search by name, patient ID, email or date of birth…" style="margin-bottom:14px" oninput="const q=this.value.toLowerCase();document.querySelectorAll('.prow').forEach(r=>r.style.display=r.dataset.q.includes(q)?'':'none')"><table class="stack-tbl"><tr><th>Name</th><th>Patient ID</th><th>Date of birth</th><th>Email</th><th>Reports</th></tr>
-  ${list.map(p=>`<tr class="click prow" data-q="${esc((p.name+" "+p.no+" "+p.email+" "+p.dob+" "+p.postcode).toLowerCase())}" onclick="go('patient',{pid:'${p.id}',navParent:'patients'})"><td><b>${esc(p.name)}</b>${regChip(p)}</td><td data-l="Patient ID">${p.no}</td><td data-l="Date of birth">${p.dob}</td><td data-l="Email">${esc(p.email)}</td><td data-l="Reports">${p.reports.length}</td></tr>`).join("")}</table></div>`;}
+  ${list.map(p=>`<tr class="click prow" data-q="${esc((p.name+" "+p.no+" "+p.email+" "+p.dob+" "+p.postcode).toLowerCase())}" onclick="go('patient',{pid:'${p.id}',navParent:'patients'})"><td><b>${esc(p.name)}</b>${regChip(p)}${alertLine(p)}</td><td data-l="Patient ID">${p.no}</td><td data-l="Date of birth">${p.dob}</td><td data-l="Email">${esc(p.email)}</td><td data-l="Reports">${p.reports.length}</td></tr>`).join("")}</table></div>`;}
 let up={step:1,pid:null,file:null,markers:[],meta:{}};
 function cUpload(V){
   const steps=["Upload Inuvi PDF","Read the report","Check & send to review"];
@@ -870,6 +871,7 @@ function cPatient(V){
      <div style="margin-top:8px">${p.user_id?'<span class="chip green">Portal account active</span>':'<span class="chip amber">Not signed up to the portal yet</span>'}</div></div>
    <div class="row"><button class="btn ghost" onclick="editPatientModal('${p.id}')">Edit details</button><button class="btn ghost" style="color:var(--red);border-color:#f3c9c6" onclick="deletePatientModal('${p.id}')">Delete patient</button>${p.user_id?"":`<button class="btn ghost" onclick="inviteModal('${p.id}')">Invite to portal</button>`}<button class="btn" onclick="up={step:1,pid:'${p.id}',file:null,markers:[],meta:{}};go('upload',{navParent:'upload'})">${ICON.up} Upload report</button></div></div>
   ${p.unchecked?`<div class="card" style="margin-bottom:18px;border-left:4px solid var(--sky)"><div class="row" style="align-items:center"><div><b>New online registration</b><div class="small muted">Filled in by the patient on ${p.registeredOnline?dt(p.registeredOnline.slice(0,10)):"the registration form"}. Please check the details above, then mark as checked.</div></div><button class="btn right" onclick="markChecked('${p.id}')">Mark as checked</button></div></div>`:""}
+  ${alertsCard(p)}
   <div class="card"><h3>Reports</h3>${p.reports.length?`<table class="stack-tbl"><tr><th>Test</th><th>Sample date</th><th>Status</th><th>Flags</th></tr>${p.reports.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(r=>`<tr class="click" onclick="go('review',{pid:'${p.id}',rid:'${r.id}',navParent:'patients'})"><td><b>${esc(r.title)}</b><div class="small muted">Specimen ${esc(r.ref||"–")}</div></td><td data-l="Sample date">${dt(r.date)}</td><td>${r.status==="released"?'<span class="chip green">Released to patient</span>':'<span class="chip amber">Awaiting review</span>'}</td><td>${flagChips(counts(r.markers))}</td></tr>`).join("")}</table>`:'<p class="muted">No reports yet. Upload an Inuvi PDF to add one.</p>'}</div>
   <div class="card" style="margin-top:18px"><div class="row" style="margin-bottom:14px"><h3 style="margin:0">Samples sent to the lab</h3><button class="btn ghost right" onclick="sampleModal('${p.id}')">+ Add sample</button></div>
    ${p.samples.length?sampleTable(p.samples.map(x=>({p,x})),false):'<p class="muted" style="margin:0">No samples logged yet.</p>'}</div>
@@ -1069,6 +1071,7 @@ function cReview(V){
   V.innerHTML=`<button class="back" onclick="go('clinic-home')">← Review queue</button>
   <div class="top"><div><h1>${esc(p.name)} · ${esc(r.title)} <button class="btn ghost small" style="vertical-align:middle;font-size:13px;padding:5px 12px" onclick="renameReportModal()">✎ Edit test name</button></h1><p class="sub">${p.no} · DOB ${p.dob} · Sample ${dt(r.date)} · Inuvi specimen ${esc(r.ref||"–")}</p></div>
    <div class="row">${r.labFile?`<button class="btn ghost" onclick="openViewer('${r.labFile}')">${ICON.doc} Lab PDF</button>`:""}${isRel?'<span class="chip green">Released to patient</span>':'<span class="chip amber">Awaiting doctor review</span>'}</div></div>
+  ${p.alerts.length?`<div class="card" style="margin-bottom:18px;border-left:4px solid var(--red);padding:14px 20px"><b style="color:var(--red)">Staff alerts:</b> <b>${esc(p.alerts.map(a=>a.body).join(" · "))}</b> <span class="small muted">(the patient can't see these)</span></div>`:""}
   <div class="grid g3 stats-row" style="margin-bottom:18px">
    <div class="card stat green"><span class="k">In range</span><span class="v">${c.green}</span></div>
    <div class="card stat amber"><span class="k">Borderline</span><span class="v">${c.amber}</span></div>
@@ -1208,6 +1211,36 @@ async function saveReview(releaseIt){
     } else {toast("Changes saved.");render()}
   },releaseIt?"Releasing…":"Saving…");
 }
+/* =====================================================================
+   CLINIC: staff alerts, e.g. "Difficult to bleed" (staff only – patients can't load them)
+   Also shown on the Bookings manager. The database writes the audit entry itself.
+   ===================================================================== */
+const QUICK_ALERTS=["Difficult to bleed","Use a butterfly needle","Needle phobia","Has fainted during a blood test","Takes a blood thinner","Latex allergy","Lie down for blood test","Avoid left arm","Avoid right arm"];
+function alertLine(p){return p.alerts.length?`<div class="small" style="color:var(--red);font-weight:700;overflow-wrap:anywhere">${esc(p.alerts.map(a=>a.body).join(" · "))}</div>`:""}
+function alertsCard(p){
+  return `<div class="card" id="alertsCard" style="margin-bottom:18px;${p.alerts.length?"border-left:4px solid var(--red)":""}"><div class="row" style="flex-wrap:wrap"><div><h3 style="margin:0">Staff alerts</h3><span class="small muted">Staff only. The patient can't see these in the portal.</span></div><button class="btn ghost right" onclick="alertModal('${p.id}')">+ Add alert</button></div>
+   ${p.alerts.map(a=>`<div class="row" style="border-top:1px solid var(--line);padding:12px 0 0;margin-top:12px"><div style="min-width:0;overflow-wrap:anywhere"><b style="color:var(--red)">${esc(a.body)}</b><div class="small muted">Added ${dt(a.at)}</div></div><button class="btn ghost right" style="padding:8px 14px" onclick="removeAlert('${p.id}','${a.id}')">Remove</button></div>`).join("")}</div>`;
+}
+function alertModal(pid){
+  const p=db.patients.find(x=>x.id===pid), has=p.alerts.map(a=>a.body.toLowerCase());
+  modal(`<h3>Add staff alert</h3><p class="small muted">${esc(p.name)} · ${p.no} · DOB ${p.dob}</p>
+   <div class="row" style="flex-wrap:wrap;margin-bottom:16px">${QUICK_ALERTS.filter(q=>!has.includes(q.toLowerCase())).map(q=>`<button type="button" class="btn ghost" style="padding:8px 14px" onclick="$('alBody').value='${q}'">${q}</button>`).join("")}</div>
+   <form onsubmit="event.preventDefault();saveAlert('${pid}')"><div class="field"><label for="alBody">Alert</label><input class="inp" id="alBody" required maxlength="160" placeholder="Choose one above or write your own" autocomplete="off"></div>
+   <p class="small muted">Only staff see this. Keep it factual, because patients can legally ask for a copy of their record.</p>
+   <div class="row"><button type="button" class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn right">Add alert</button></div></form>`);
+}
+async function saveAlert(pid){
+  const body=$("alBody").value.trim(); if(!body) return toast("Please choose or write an alert.");
+  await guard(async()=>{const {error}=await sb.from("patient_alerts").insert({patient_id:pid,body});
+    if(error) throw new Error(error.code==="23505"?"That alert is already on this record.":"Couldn't save the alert: "+error.message);
+    await reloadPatient(pid);closeModal();toast("Alert added. Only staff can see it.");render()});
+}
+async function removeAlert(pid,aid){
+  const a=db.patients.find(x=>x.id===pid).alerts.find(x=>x.id===aid);
+  if(!await confirmBox(`Remove the alert "${a.body}"? Staff will no longer see it.`)) return;
+  await guard(async()=>{must(await sb.from("patient_alerts").update({removed_at:new Date().toISOString()}).eq("id",aid),"Couldn't remove the alert");await reloadPatient(pid);toast("Alert removed.");render()});
+}
+
 /* =====================================================================
    CLINIC: clinical notes (staff only – patients can't load them)
    The database keeps every earlier version and writes the audit entry itself.
