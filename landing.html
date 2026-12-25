@@ -508,6 +508,8 @@
 <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
     <script src="/festive-offer.js" defer></script>
     <style>/* slightly smaller festive offer box */.hero .pld-festive-hero{max-width:510px;padding:11px 16px;gap:12px;margin-bottom:22px}.hero .pld-festive-hero-icon{font-size:28px}.hero .pld-festive-hero small{font-size:11px;margin-bottom:2px}.hero .pld-festive-hero strong{font-size:17px}.hero .pld-festive-hero span.pld-sub{font-size:13px;margin-top:2px}@media (max-width:768px){.hero .pld-festive-hero{padding:10px 13px;gap:10px;margin-bottom:20px}.hero .pld-festive-hero-icon{font-size:25px}.hero .pld-festive-hero strong{font-size:15px}}</style>
+    <link rel="stylesheet" href="/assets/home-search.css?v=2">
+    <style>/* search bar sits just under the fixed menu */.home-search{margin-top:81px}.hero{padding-top:36px;padding-bottom:44px;min-height:660px}@media (max-width:768px){.hero{padding-top:36px;min-height:600px}}</style>
 </head>
 
 
@@ -691,6 +693,28 @@
 
 </div>
 
+
+
+<!-- =========================================================
+     TEST SEARCH (same as the homepage)
+========================================================= -->
+
+<section class="home-search" aria-label="Search blood tests">
+    <div class="hs-in">
+        <div class="hs-field">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+            <input type="search" role="combobox" aria-expanded="false" aria-controls="hsList" aria-autocomplete="list" aria-label="Search blood tests" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Search tests, e.g. thyroid">
+            <button type="button" class="hs-clear" aria-label="Clear search" hidden>&times;</button>
+            <div class="hs-panel" hidden>
+                <ul id="hsList" role="listbox" aria-label="Matching blood tests"></ul>
+                <button type="button" class="hs-more"></button>
+                <div class="hs-help"><b>Can't see the test you need?</b><a href="tel:01302203565">Call us</a><a href="https://wa.me/447356212742?text=Hello%20Prime%20Life%20Diagnostics%2C%20I%20would%20like%20to%20enquire%20about%20a%20bespoke%20blood%20test." target="_blank" rel="noopener">WhatsApp us</a><a href="mailto:info@primelifediagnostics.co.uk?subject=Blood%20test%20enquiry">Email us</a></div>
+            </div>
+        </div>
+        <p class="hs-side"><span>Can't see your test?</span> <a href="https://wa.me/447356212742?text=Hello%20Prime%20Life%20Diagnostics%2C%20I%20would%20like%20to%20enquire%20about%20a%20bespoke%20blood%20test." target="_blank" rel="noopener">Get in touch</a></p>
+        <p class="hs-sr" aria-live="polite"></p>
+    </div>
+</section>
 
 
 <!-- =========================================================
@@ -2181,5 +2205,6 @@
 </script>
 
 
+<script src="/assets/home-search.js?v=2" defer></script>
 </body>
 </html>
