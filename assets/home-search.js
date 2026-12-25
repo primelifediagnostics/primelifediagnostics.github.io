@@ -132,4 +132,26 @@
     document.addEventListener("click", function (e) { if (!e.target.closest(".home-search")) close(); });
     box.addEventListener("focusout", function (e) { if (e.relatedTarget && !box.contains(e.relatedTarget)) close(); });
     window.addEventListener("pageshow", close);
+
+    /* Once the search bar has scrolled out of view, show a search icon in the menu that goes back to it */
+    const nav = document.querySelector(".main-nav"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (nav) {
+        nav.querySelectorAll('a[href="/portal/"]').forEach(function (login) {
+            const icon = document.createElement("button");
+            icon.type = "button"; icon.className = "hs-icon"; icon.setAttribute("aria-label", "Search tests");
+            icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>';
+            login.classList.add("hs-login");
+            login.before(icon);
+            icon.addEventListener("click", function () {
+                /* focus first, while it still counts as part of the tap, so phones open the keyboard */
+                input.focus({ preventScroll: true });
+                window.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
+            });
+        });
+        const check = function () { nav.classList.toggle("hs-away", box.getBoundingClientRect().bottom < nav.getBoundingClientRect().bottom + 4); };
+        window.addEventListener("scroll", check, { passive: true });
+        window.addEventListener("resize", check);
+        window.addEventListener("load", check);
+        check();
+    }
 })();
