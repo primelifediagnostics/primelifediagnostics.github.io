@@ -3435,7 +3435,7 @@
         document.querySelectorAll(".panel-card");
 
 
-    /* How well a test matches: name first, then its markers, then its description */
+    /* How a test matches: 0 its name, 2 one of its markers, 3 its description */
     function words(term) {
         return term.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
     }
@@ -3458,7 +3458,7 @@
         const title = cleanText(card, ".panel-title");
         const category = cleanText(card, ".panel-category");
         if (hits(title, list)) {
-            return { score: words(title)[0].indexOf(list[0]) === 0 ? 0 : 1, note: category };
+            return { score: 0, note: category };
         }
         const markers = card.dataset.markers.split("|").filter(function (m) { return hits(m, list); });
         if (markers.length) return { score: 2, note: "Includes " + markers[0] };
@@ -3791,10 +3791,11 @@
     function render() {
         const term = input.value.trim();
         if (!words(term).length) { found = []; status.textContent = ""; close(); return; }
+        /* Tests named after the search first, then the rest; fuller (higher priced) tests lead each group */
         found = [].map.call(cards, function (card, order) {
             const m = findMatch(card, term);
-            return m && { card: card, score: m.score, note: m.note, order: order, size: card.dataset.markers.split("|").length };
-        }).filter(Boolean).sort(function (a, b) { return a.score - b.score || a.size - b.size || a.order - b.order; });
+            return m && { card: card, score: m.score, note: m.note, order: order, price: parseFloat(cleanText(card, ".new-price").replace(/[^0-9.]/g, "")) || 0 };
+        }).filter(Boolean).sort(function (a, b) { return (a.score === 0 ? 0 : 1) - (b.score === 0 ? 0 : 1) || b.price - a.price || a.order - b.order; });
         list.textContent = "";
         found.slice(0, MAX).forEach(function (r, i) {
             const li = document.createElement("li");
