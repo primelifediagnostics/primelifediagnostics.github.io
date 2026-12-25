@@ -1072,6 +1072,19 @@
         @media (min-width:768px){.tier-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
         @media (min-width:1024px){.g2{grid-template-columns:repeat(6,minmax(0,1fr))}.g2>*{grid-column:span 2}.g2>.half{grid-column:span 3}}
         @media (max-width:640px){.tier-1 .panel-content{padding:26px 22px}.tier-1 .panel-title{font-size:24px}.tier{margin-bottom:32px}}
+        /* Slim search bar at the top, and a compact page heading */
+        .search-wrapper>div{padding-top:8px;padding-bottom:8px}
+        .search-box input{height:42px;padding:0 46px 0 42px;border-color:#b9cddb}
+        .search-box input::placeholder{color:#5a6b7c;opacity:1}
+        .search-box .search-icon{left:14px;width:18px;height:18px;color:#1769aa}
+        .search-box .clear-search{right:0;width:44px;height:42px;align-items:center;justify-content:center}
+        .page-hero{padding:34px 0 30px}
+        .page-hero .max-w-3xl{max-width:none}
+        .page-hero h1{font-size:34px;line-height:1.15;margin-bottom:12px}
+        #tests{padding-top:44px}
+        @media (min-width:1024px){.page-hero h1{font-size:48px}.page-hero h1 br{display:none}}
+        @media (max-width:860px){.search-box input,.search-box .clear-search{height:44px}.search-wrapper>div{padding-top:7px;padding-bottom:7px}.page-hero{padding:26px 0 24px}}
+
         /* Search suggestions */
         .search-panel{position:absolute;left:0;right:0;top:calc(100% + 8px);z-index:60;background:#fff;border:1px solid #cfdde7;border-radius:8px;box-shadow:0 16px 40px rgba(16,42,67,.16);overflow:auto;max-height:min(460px,60vh)}
         .search-panel[hidden],.search-panel ul[hidden]{display:none}
@@ -1274,11 +1287,69 @@
 
 
 <!-- ============================================================
+     SEARCH + CATEGORY NAVIGATION
+============================================================ -->
+
+<section class="search-wrapper">
+
+    <div class="max-w-7xl mx-auto px-5 py-5">
+
+
+        <div class="search-box">
+
+            <i
+                data-feather="search"
+                class="search-icon w-5 h-5">
+            </i>
+
+
+            <input
+                type="text"
+                id="searchInput"
+                role="combobox"
+                aria-expanded="false"
+                aria-controls="searchList"
+                aria-autocomplete="list"
+                autocomplete="off"
+                spellcheck="false"
+                aria-label="Search blood tests"
+                placeholder="Search tests, e.g. thyroid">
+
+
+            <button
+                id="clearSearch"
+                class="clear-search"
+                aria-label="Clear search">
+
+                <i
+                    data-feather="x"
+                    class="w-5 h-5">
+                </i>
+
+            </button>
+
+            <div id="searchPanel" class="search-panel" hidden>
+                <ul id="searchList" role="listbox" aria-label="Matching blood tests"></ul>
+                <button type="button" id="searchMore" class="search-more"></button>
+            </div>
+
+            <p id="searchStatus" class="sr-only" aria-live="polite"></p>
+
+        </div>
+
+
+    </div>
+
+</section>
+
+
+
+<!-- ============================================================
      PAGE INTRO
 ============================================================ -->
 
 <section
-    class="page-hero pt-36 pb-14 md:pt-40 md:pb-20">
+    class="page-hero">
 
     <div class="max-w-7xl mx-auto px-5">
 
@@ -1367,64 +1438,6 @@
             </div>
 
         </div>
-
-    </div>
-
-</section>
-
-
-
-<!-- ============================================================
-     SEARCH + CATEGORY NAVIGATION
-============================================================ -->
-
-<section class="search-wrapper">
-
-    <div class="max-w-7xl mx-auto px-5 py-5">
-
-
-        <div class="search-box max-w-3xl mx-auto">
-
-            <i
-                data-feather="search"
-                class="search-icon w-5 h-5">
-            </i>
-
-
-            <input
-                type="text"
-                id="searchInput"
-                role="combobox"
-                aria-expanded="false"
-                aria-controls="searchList"
-                aria-autocomplete="list"
-                autocomplete="off"
-                spellcheck="false"
-                aria-label="Search blood tests"
-                placeholder="Search blood tests, vitamins, hormones, cholesterol...">
-
-
-            <button
-                id="clearSearch"
-                class="clear-search"
-                aria-label="Clear search">
-
-                <i
-                    data-feather="x"
-                    class="w-5 h-5">
-                </i>
-
-            </button>
-
-            <div id="searchPanel" class="search-panel" hidden>
-                <ul id="searchList" role="listbox" aria-label="Matching blood tests"></ul>
-                <button type="button" id="searchMore" class="search-more"></button>
-            </div>
-
-            <p id="searchStatus" class="sr-only" aria-live="polite"></p>
-
-        </div>
-
 
     </div>
 
