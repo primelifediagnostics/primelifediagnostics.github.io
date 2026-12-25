@@ -3841,6 +3841,17 @@
             setActive(e.key === "ArrowDown" ? (active + 1) % n : (active <= 0 ? n - 1 : active - 1));
         }
     });
+    /* Search carried over from the homepage */
+    try {
+        const carried = sessionStorage.getItem("pld_test_search");
+        sessionStorage.removeItem("pld_test_search");
+        if (carried) {
+            input.value = carried;
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+            window.addEventListener("load", function () { setTimeout(showResults, 150); });
+        }
+    } catch (e) {}
+
     document.addEventListener("click", function (e) { if (!e.target.closest(".search-box")) close(); });
     document.querySelector(".search-box").addEventListener("focusout", function (e) {
         if (e.relatedTarget && !e.relatedTarget.closest(".search-box")) close();
