@@ -1284,10 +1284,11 @@ async function removeAlert(pid,aid){
    CLINIC: clinical notes (staff only – patients can't load them)
    The database keeps every earlier version and writes the audit entry itself.
    ===================================================================== */
-const NOTE_AUTHORS=[...REVIEW_DOCTORS,"Ahmad Salha (physician associate)"];   // can write notes; only REVIEW_DOCTORS appear on released results
+const NOTE_AUTHORS=[...REVIEW_DOCTORS,"Ahmad Salha (Physician Associate)"];   // can write notes; only REVIEW_DOCTORS appear on released results
 function stampTxt(d){return new Date(d).toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})}
-function toNote(n){return {id:n.id,body:n.body,author:n.author,on:n.noted_on,time:(n.noted_time||"").slice(0,5),setting:n.setting||"",source:n.source,key:n.source_key,version:n.version,reason:n.edit_reason||"",created:n.created_at,updated:n.updated_at,
-  old:(n.clinical_note_versions||[]).slice().sort((a,b)=>a.version-b.version).map(v=>({version:v.version,body:v.body,author:v.author,on:v.noted_on,time:(v.noted_time||"").slice(0,5),setting:v.setting||"",reason:v.edit_reason||"",at:v.saved_at}))}}
+const authorTxt=a=>String(a||"").replace("(physician associate)","(Physician Associate)");   // notes saved before the title was capitalised
+function toNote(n){return {id:n.id,body:n.body,author:authorTxt(n.author),on:n.noted_on,time:(n.noted_time||"").slice(0,5),setting:n.setting||"",source:n.source,key:n.source_key,version:n.version,reason:n.edit_reason||"",created:n.created_at,updated:n.updated_at,
+  old:(n.clinical_note_versions||[]).slice().sort((a,b)=>a.version-b.version).map(v=>({version:v.version,body:v.body,author:authorTxt(v.author),on:v.noted_on,time:(v.noted_time||"").slice(0,5),setting:v.setting||"",reason:v.edit_reason||"",at:v.saved_at}))}}
 const NOTE_SETTINGS=["At the clinic","Home visit","Telephone consultation","Video consultation","Email or message","Administrative note"];   // plus "Other", typed in
 function noteWhen(n){return (n.on?dt(n.on):"Date not stated")+(n.time?`, ${n.time}`:"")}
 function byNoteDate(a,b){return (b.on||"").localeCompare(a.on||"")||(b.time||"").localeCompare(a.time||"")||b.created.localeCompare(a.created)}
