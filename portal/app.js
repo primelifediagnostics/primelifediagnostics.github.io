@@ -277,7 +277,7 @@ function render(){
   $("navItems").innerHTML = nav.map(n=>`<button class="nav ${page===n[0]||(ctx.navParent===n[0])?'on':''}" onclick="go('${n[0]}')">${n[2]}${n[1]}${n[3]?`<span class="count">${n[3]}</span>`:""}</button>`).join("");
   const V=$("view");
   if(showBookings(page==="bookings"&&role!=="patient")) return;
-  const views=role==="patient"?{dashboard:pDash,reports:pReports,report:pReport,documents:pDocs,profile:pProfile}:{"clinic-home":cHome,upload:cUpload,samples:cSamples,patients:cPatients,patient:cPatient,review:cReview,halaxy:cHalaxy,follow:cFollow};
+  const views=role==="patient"?{dashboard:pDash,reports:pReports,report:pReport,documents:pDocs,profile:pProfile}:{"clinic-home":cHome,upload:cUpload,samples:cSamples,patients:cPatients,patient:cPatient,review:cReview,follow:cFollow};
   (views[page]||Object.values(views)[0])(V);
 }
 function closeModal(){$("modalRoot").innerHTML="";resetZoom()}
@@ -733,7 +733,7 @@ async function markChecked(pid){
   await guard(async()=>{must(await sb.from("patients").update({registration_unchecked:false}).eq("id",pid),"Couldn't save");await reloadPatient(pid);audit("checked_online_registration",{patient_id:pid});toast("Marked as checked.");render()})}
 function cPatients(V){
   const list=db.patients.slice().sort((a,b)=>(b.unchecked-a.unchecked)), nNew=list.filter(p=>p.unchecked).length;
-  V.innerHTML=`<div class="top"><div><h1>Patients</h1><p class="sub">${db.patients.length} patients${nNew?` · <b>${nNew} new online registration${nNew>1?"s":""} to check</b>`:""}</p></div><div class="row" style="flex-wrap:wrap"><button class="btn ghost" onclick="startHalaxy()">Import Halaxy notes</button><button class="btn ghost" onclick="regLinkModal()">Send registration form</button><button class="btn" onclick="newPatientModal()">+ New patient</button></div></div>
+  V.innerHTML=`<div class="top"><div><h1>Patients</h1><p class="sub">${db.patients.length} patients${nNew?` · <b>${nNew} new online registration${nNew>1?"s":""} to check</b>`:""}</p></div><div class="row" style="flex-wrap:wrap"><button class="btn ghost" onclick="regLinkModal()">Send registration form</button><button class="btn" onclick="newPatientModal()">+ New patient</button></div></div>
   <div class="card"><input class="inp" placeholder="Search by name, patient ID, email or date of birth…" style="margin-bottom:14px" oninput="const q=this.value.toLowerCase();document.querySelectorAll('.prow').forEach(r=>r.style.display=r.dataset.q.includes(q)?'':'none')"><table class="stack-tbl"><tr><th>Name</th><th>Patient ID</th><th>Date of birth</th><th>Email</th><th>Reports</th></tr>
   ${list.map(p=>`<tr class="click prow" data-q="${esc((p.name+" "+p.no+" "+p.email+" "+p.dob+" "+p.postcode).toLowerCase())}" onclick="go('patient',{pid:'${p.id}',navParent:'patients'})"><td><b>${esc(p.name)}</b>${regChip(p)}${alertLine(p)}</td><td data-l="Patient ID">${p.no}</td><td data-l="Date of birth">${p.dob}</td><td data-l="Email">${esc(p.email)}</td><td data-l="Reports">${p.reports.length}</td></tr>`).join("")}</table></div>`;}
 let up={step:1,pid:null,file:null,markers:[],meta:{}};
@@ -1297,8 +1297,8 @@ function noteHtml(p,n){
   const long=n.body.length>900, first=n.old[0]||{author:n.author,at:n.updated};
   return `<div style="padding:16px 0;border-top:1px solid var(--line)">
     <div class="row" style="align-items:flex-start;flex-wrap:wrap"><div style="min-width:0;flex:1 1 240px"><b>${noteWhen(n)}</b> · ${esc(first.author)}${n.setting?` <span class="chip teal">${esc(n.setting)}</span>`:""}
-      ${n.source==="halaxy"?' <span class="chip teal">Imported from Halaxy</span>':""}${n.old.length?' <span class="chip amber">Edited</span>':""}
-      <div class="small muted">${n.source==="halaxy"?"Imported":"Added"} ${stampTxt(n.created)}${n.old.length?` · Last edited by ${esc(n.author)}, ${stampTxt(n.updated)}`:""}</div></div>
+      ${n.old.length?' <span class="chip amber">Edited</span>':""}
+      <div class="small muted">Added ${stampTxt(n.created)}${n.old.length?` · Last edited by ${esc(n.author)}, ${stampTxt(n.updated)}`:""}</div></div>
      <button class="btn ghost" style="padding:8px 14px" onclick="noteModal('${p.id}','${n.id}')">Edit</button></div>
     ${long?`<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere">${esc(n.body.slice(0,260))}…<br><span class="small" style="color:var(--sky)">Show the full note</span></summary><div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px">${esc(n.body)}</div></details>`:`<div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px">${esc(n.body)}</div>`}
     ${n.old.length?`<details style="margin-top:10px"><summary class="small" style="cursor:pointer;font-weight:600">Edit history (${n.old.length})</summary>${[...n.old,{version:n.version,body:n.body,author:n.author,on:n.on,time:n.time,setting:n.setting,reason:n.reason,at:n.updated}].map((v,i)=>`<div style="background:#f6f9fb;border-radius:12px;padding:12px 14px;margin-top:8px"><b>${i?"Edit "+i:"Original"}${v.version===n.version?" (current)":""}</b> <span class="small muted">${esc(v.author)}, ${stampTxt(v.at)}</span><div class="small muted">Note dated: ${noteWhen(v)}${v.setting?` · ${esc(v.setting)}`:""}</div>${v.reason?`<div class="small muted">Reason: ${esc(v.reason)}</div>`:""}<div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px">${esc(v.body)}</div></div>`).join("")}</details>`:""}</div>`;
@@ -1306,7 +1306,7 @@ function noteHtml(p,n){
 function notesCard(p){
   if(p.notes.length&&!notesSeen.has(p.id)){notesSeen.add(p.id);audit("viewed_clinical_notes",{patient_id:p.id})}
   return `<div class="card" style="margin-top:18px" id="notesCard"><div class="row" style="margin-bottom:10px;flex-wrap:wrap"><div><h3 style="margin:0">Clinical notes</h3><span class="small muted">Staff only. The patient can't see these in the portal.</span></div>
-    <button class="btn ghost right" onclick="startHalaxy('${p.id}')">Import from Halaxy</button><button class="btn" onclick="noteModal('${p.id}')">+ Add note</button></div>
+    <button class="btn right" onclick="noteModal('${p.id}')">+ Add note</button></div>
     ${p.notes.length?p.notes.map(n=>noteHtml(p,n)).join(""):'<p class="muted" style="margin:0">No clinical notes yet.</p>'}</div>`;
 }
 function authorOptions(cur){const l=[...NOTE_AUTHORS];if(cur&&!l.includes(cur))l.push(cur);return `<option value="">Choose name…</option>`+l.map(n=>`<option>${esc(n)}</option>`).join("")}
@@ -1343,122 +1343,6 @@ async function saveNote(pid,nid){
   });
 }
 
-/* =====================================================================
-   CLINIC: import clinical notes from a Halaxy download (zip or single files)
-   Files are read in this browser and saved straight to the patient's record.
-   ===================================================================== */
-let hx={pid:null,fixed:false,files:[],zip:"",done:null};
-const HX_MAX=20*1024*1024;
-function startHalaxy(pid){hx={pid:pid||null,fixed:!!pid,files:[],zip:"",done:null};go("halaxy",{navParent:"patients"})}
-const HX_MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
-function hxDates(t){   // every date in the text as yyyy-mm-dd, UK order
-  const out=[], add=(y,m,d)=>{y=+y;m=+m;d=+d;const x=new Date(Date.UTC(y,m-1,d));if(y>1900&&x.getUTCMonth()===m-1&&x.getUTCDate()===d)out.push(x.toISOString().slice(0,10))};
-  const re=/\b(\d{4})-(\d{2})-(\d{2})\b|\b(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})\b|\b(\d{1,2})(?:st|nd|rd|th)?[ \-_]([A-Za-z]{3,9})[ \-_,]+(\d{4})\b/g; let m;
-  while((m=re.exec(t))){ if(m[1])add(m[1],m[2],m[3]); else if(m[4])add(m[6],m[5],m[4]); else{const mo=HX_MON[m[8].slice(0,3).toLowerCase()]; if(mo)add(m[9],mo,m[7])} }
-  return out;
-}
-function hxMatch(text){   // patients whose name AND date of birth are both in the text
-  const low=" "+text.toLowerCase().replace(/[^a-z]+/g," ")+" ", dates=new Set(hxDates(text));
-  return db.patients.filter(p=>{const w=p.name.toLowerCase().replace(/[^a-z ]+/g," ").split(/\s+/).filter(Boolean);
-    return w.length>1&&p.dobIso&&dates.has(p.dobIso)&&low.includes(" "+w[0]+" ")&&low.includes(" "+w[w.length-1]+" ")});
-}
-async function hxHash(buf){return [...new Uint8Array(await crypto.subtle.digest("SHA-256",buf))].map(b=>b.toString(16).padStart(2,"0")).join("")}
-function hxType(n){return /\.pdf$/i.test(n)?"application/pdf":/\.docx$/i.test(n)?"application/vnd.openxmlformats-officedocument.wordprocessingml.document":/\.jpe?g$/i.test(n)?"image/jpeg":/\.png$/i.test(n)?"image/png":/\.(txt|csv|rtf)$/i.test(n)?"text/plain":"application/octet-stream"}   // web pages are stored as plain downloads, never as html
-async function hxText(name,buf){
-  if(/\.pdf$/i.test(name)){
-    if(!window.pdfjsLib) throw new Error("the PDF reader didn't load");
-    pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-    const pdf=await pdfjsLib.getDocument({data:buf.slice(0),isEvalSupported:false}).promise, out=[];
-    for(let i=1;i<=pdf.numPages;i++){const tc=await (await pdf.getPage(i)).getTextContent();let line="",y=null;
-      for(const it of tc.items){const ny=Math.round(it.transform[5]);if(y!==null&&Math.abs(ny-y)>3){out.push(line.trim());line=""}line+=it.str+(it.hasEOL?"":" ");y=ny}
-      out.push(line.trim(),"")}
-    return out.join("\n");
-  }
-  if(/\.docx$/i.test(name)) return (await mammoth.extractRawText({arrayBuffer:buf.slice(0)})).value;
-  const raw=()=>new TextDecoder("utf-8").decode(buf);
-  if(/\.html?$/i.test(name)){const d=new DOMParser().parseFromString(raw(),"text/html");d.querySelectorAll("script,style,head").forEach(x=>x.remove());d.querySelectorAll("br").forEach(x=>x.replaceWith("\n"));d.querySelectorAll("p,div,tr,li,h1,h2,h3,h4,h5").forEach(x=>x.append("\n"));return d.body.textContent}
-  if(/\.(txt|csv)$/i.test(name)) return raw();
-  return "";
-}
-async function hxAdd(name,buf){
-  const f={name:name.split("/").pop(),size:buf.byteLength,buf,text:"",key:await hxHash(buf),mode:"doc",err:""};
-  if(f.size>HX_MAX){f.mode="skip";f.err="Too large (over 20 MB)"}
-  else try{f.text=(await hxText(name,buf)).replace(/\u0000/g,"").replace(/[ \t]+/g," ").replace(/ ?\n ?/g,"\n").replace(/\n{3,}/g,"\n\n").trim()}catch(e){f.err="The text couldn't be read, so only the file itself can be kept"}
-  if(f.text.length>200000){f.text="";f.err="Too much text for one note, so only the file itself can be kept"}
-  if(f.text.length>=15&&!f.err) f.mode="note";
-  const am=f.text.match(/(?:[Pp]ractitioner|[Cc]linician|[Aa]uthor|[Ww]ritten by|[Cc]reated by|[Ss]igned by)\s*:?\s*((?:Mr|Mrs|Ms|Miss|Dr)\.? ?[A-Z][A-Za-z'’\-]+(?: [A-Z][A-Za-z'’\-]+){0,2}|[A-Z][A-Za-z'’\-]+ [A-Z][A-Za-z'’\-]+)/);
-  f.author=am?am[1].trim():"";
-  f.m=hxMatch(f.name+"\n"+f.text).map(p=>p.id); f.dates=hxDates(f.name.replace(/_/g," ")+"\n"+f.text);
-  hx.files.push(f);
-}
-async function hxPick(list){
-  list=[...(list||[])]; if(!list.length) return;
-  hx.files=[];hx.done=null;hx.tally=null;hx.zip=list.map(f=>f.name).join(", ");if(!hx.fixed)hx.pid=null;
-  await guard(async()=>{
-    for(const file of list){
-      if(/\.zip$/i.test(file.name)){
-        if(!window.JSZip) throw new Error("The zip reader didn't load. Check your internet connection and refresh.");
-        let zip; try{zip=await JSZip.loadAsync(await file.arrayBuffer())}catch(e){throw new Error("This zip file couldn't be opened. Try downloading it from Halaxy again.")}
-        const es=Object.values(zip.files).filter(z=>!z.dir&&!/(^|\/)(__MACOSX|\.)/.test(z.name));
-        if(es.length>300) throw new Error("This zip has more than 300 files. Please import it in smaller parts.");
-        let tot=0,i=0; for(const z of es){setBusyText(`Reading ${++i} of ${es.length}…`);tot+=z._data?.uncompressedSize||0;if(tot>250*1024*1024) throw new Error("This zip is too large to read in one go.");await hxAdd(z.name,await z.async("arraybuffer"))}
-      } else await hxAdd(file.name,await file.arrayBuffer());
-    }
-    if(!hx.files.length) throw new Error("There were no files inside.");
-    const ids=[...new Set(hx.files.flatMap(f=>f.m))]; if(!hx.fixed&&ids.length===1) hx.pid=ids[0];
-    hxDefaults();
-  },"Reading files…");
-  render();
-}
-function hxDefaults(){const p=db.patients.find(x=>x.id===hx.pid);
-  hx.files.forEach(f=>{const d=f.dates.filter(x=>x!==p?.dobIso&&x<=today());if(!f.touched)f.on=d[0]||"";f.dup=!!p&&(f.noteDone?false:p.notes.some(n=>n.key===f.key)||(!f.text&&p.docs.some(d=>d.staffOnly&&d.name===f.name&&d.size===sizeTxt(f.size))));if(f.dup)f.mode="skip"})}
-function hxSetPid(v){hx.pid=v||null;hx.files.forEach(f=>{if(f.dup){f.dup=false;f.mode=f.text?"note":"doc"}});hxDefaults();render()}
-function cHalaxy(V){
-  const p=db.patients.find(x=>x.id===hx.pid), ids=[...new Set(hx.files.flatMap(f=>f.m))], other=ids.filter(i=>i!==hx.pid), save=hx.files.filter(f=>f.mode!=="skip").length;
-  V.innerHTML=`<button class="back" onclick="${hx.fixed&&hx.pid?`go('patient',{pid:'${hx.pid}',navParent:'patients'})`:"go('patients')"}">← Back</button>
-  <div class="top"><div><h1>Import Halaxy notes</h1><p class="sub">${hx.fixed&&p?`For ${esc(p.name)} · ${p.no} · DOB ${p.dob}`:"One patient at a time."}</p></div></div>
-  ${hx.done?`<div class="card" style="margin-bottom:18px;border-left:4px solid var(--green)"><b>${esc(hx.done.text)}</b><div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn ghost" onclick="go('patient',{pid:'${hx.done.pid}',navParent:'patients',tab:'clinical'})">Check the patient's record</button><button class="btn" onclick="startHalaxy()">Import another patient</button></div></div>`:""}
-  ${!hx.files.length?`<div class="card"><div class="drop" id="hxDrop"><p style="margin:6px 0 4px;font-weight:700">Drag the patient's Halaxy download here</p><p class="small muted" style="margin:0 0 14px">or</p>
-     <label class="btn navy">Choose file<input type="file" accept=".zip,.pdf,.docx,.html,.htm,.txt" multiple hidden onchange="hxPick(this.files)"></label>
-     <p class="small muted" style="margin:16px auto 0;max-width:480px">Choose the zip exactly as Halaxy gave it to you. Nothing is saved until you check it.</p></div></div>
-   <div class="card" style="margin-top:18px"><h3>How to get the file from Halaxy</h3><ol style="margin:0;padding-left:20px;line-height:1.8"><li>Open the patient, go to <b>Clinical Notes</b> and open any note.</li><li>Choose <b>Actions</b>, then <b>Print clinical note</b>.</li><li>For Content, choose <b>All patient notes/files</b>, leave the dates empty, then <b>Export</b>.</li><li>When it's ready, choose <b>Actions</b>, then <b>Download clinical notes</b>.</li></ol><p class="small muted" style="margin:12px 0 0">Delete the downloaded file from your computer, and empty the recycle bin, once you've checked the import.</p></div>`
-  :`<div class="card"><h3>1. Check the patient</h3><p class="small muted" style="margin-top:-6px">${esc(hx.zip)}</p>
-     ${hx.fixed?`<p><b>${esc(p.name)}</b> · ${p.no} · DOB ${p.dob}</p>`:`<div class="field"><label for="hxPid">Patient record</label><select class="inp" id="hxPid" onchange="hxSetPid(this.value)"><option value="">Choose patient…</option>${db.patients.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(x=>`<option value="${x.id}" ${x.id===hx.pid?"selected":""}>${esc(x.name)} · ${x.dob}</option>`).join("")}</select></div>`}
-     ${p&&ids.includes(hx.pid)&&!other.length?`<p style="color:var(--green);font-weight:600;margin:0">✓ This patient's name and date of birth are in the files.</p>`:""}
-     ${p&&!ids.includes(hx.pid)?`<p style="color:#a86a05;font-weight:600;margin:0">The files don't show this patient's name and date of birth together. Check carefully that they belong to ${esc(p.name)}.</p>`:""}
-     ${p&&other.length?`<p style="color:var(--red);font-weight:600;margin:0">Stop and check: ${other.map(i=>esc(db.patients.find(x=>x.id===i).name)).join(", ")} also appear${other.length===1?"s":""} in these files.</p>`:""}
-     ${!p?`<p style="color:#a86a05;font-weight:600;margin:0">Choose who these notes belong to.</p>`:""}</div>
-   <div class="card" style="margin-top:18px"><h3>2. Check what will be saved</h3><p class="small muted" style="margin-top:-6px">Everything is saved as staff only. The original file is kept with each note.</p>
-     ${hx.files.map((f,i)=>`<div style="padding:16px 0;border-top:1px solid var(--line)"><div class="row" style="flex-wrap:wrap;align-items:flex-start"><div style="min-width:0;flex:1 1 240px;overflow-wrap:anywhere"><b>${esc(f.name)}</b><div class="small muted">${sizeTxt(f.size)}${f.err?" · "+esc(f.err):""}${f.dup?" · Already imported for this patient":""}</div></div>
-       <select class="inp" style="width:auto" aria-label="What to do with ${esc(f.name)}" onchange="hx.files[${i}].mode=this.value;render()" ${f.dup||f.size>HX_MAX?"disabled":""}>${f.text?`<option value="note" ${f.mode==="note"?"selected":""}>Save as clinical note</option>`:""}<option value="doc" ${f.mode==="doc"?"selected":""}>Keep the file only</option><option value="skip" ${f.mode==="skip"?"selected":""}>Don't import</option></select></div>
-       ${f.mode==="note"?`<div class="row" style="margin-top:12px;flex-wrap:wrap;align-items:flex-end"><div style="flex:1 1 160px"><label class="small" for="hxOn${i}">Date of the note</label><input class="inp" type="date" id="hxOn${i}" max="${today()}" value="${f.on||""}" onchange="hx.files[${i}].on=this.value;hx.files[${i}].touched=1"></div><div style="flex:2 1 220px"><label class="small" for="hxBy${i}">Original author</label><input class="inp" id="hxBy${i}" maxlength="150" value="${esc(f.author)}" placeholder="Not stated in Halaxy file" onchange="hx.files[${i}].author=this.value"></div></div>
-       <details style="margin-top:10px"><summary class="small" style="cursor:pointer;font-weight:600">Read the text that will be saved</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f9fb;border-radius:12px;padding:12px 14px;margin-top:8px;max-height:360px;overflow:auto">${esc(f.text)}</div></details>`:""}</div>`).join("")}</div>
-   <div class="card" style="margin-top:18px"><h3>3. Save</h3><label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="hxOk" style="width:20px;height:20px;flex:none;margin:2px 0 0"><span>I've checked these ${save} file${save===1?"":"s"} belong to ${p?`<b>${esc(p.name)}</b>, born ${p.dob}`:"the chosen patient"}</span></label>
-     <div class="row" style="margin-top:16px;flex-wrap:wrap"><button class="btn ghost" onclick="startHalaxy(${hx.fixed?`'${hx.pid}'`:""})">Start again</button><button class="btn right" onclick="saveHalaxy()" ${p&&save?"":"disabled"}>Import to ${p?esc(p.name)+"'s":"patient's"} record</button></div></div>`}`;
-  const d=$("hxDrop"); if(d){d.ondragover=e=>{e.preventDefault();d.classList.add("over")};d.ondragleave=()=>d.classList.remove("over");d.ondrop=e=>{e.preventDefault();d.classList.remove("over");hxPick(e.dataTransfer.files)}}
-}
-async function saveHalaxy(){
-  const pid=hx.pid, p=db.patients.find(x=>x.id===pid); if(!p) return toast("Choose the patient first.");
-  if(!$("hxOk").checked) return toast("Please tick to confirm these belong to "+p.name+".");
-  const t=hx.tally||(hx.tally={notes:0,docs:0,dup:0}), fail=[], todo=hx.files.filter(f=>f.mode!=="skip");
-  await guard(async()=>{
-    let i=0; for(const f of todo){ setBusyText(`Saving ${++i} of ${todo.length}…`);
-      try{
-        if(f.mode==="note"&&!f.noteDone){
-          const {error}=await sb.from("clinical_notes").insert({patient_id:pid,body:f.text,author:(f.author||"").trim()||"Not stated in Halaxy file",noted_on:f.on||null,source:"halaxy",source_key:f.key});
-          if(error&&error.code==="23505"){t.dup++;f.mode="skip";f.dup=true;continue} if(error) throw new Error(error.message);
-          f.noteDone=true; t.notes++; }
-        if(!f.docDone){await uploadFile(pid,"halaxy",{name:f.name,size:f.size,type:hxType(f.name)},f.buf,"other",null,false); f.docDone=true; if(f.mode==="doc") t.docs++;
-          audit("imported_halaxy_file",{patient_id:pid,details:{name:f.name}});}
-        f.mode="skip"; f.saved=true;
-      }catch(e){console.error(e);fail.push(f)}
-    }
-    await reloadPatient(pid);
-  },"Saving…");
-  if(fail.length){hx.files=fail;render();return toast(`${fail.length} file${fail.length>1?"s":""} didn't save. They're still listed here, so you can try again.`)}
-  hx={pid:null,fixed:false,files:[],zip:"",done:{pid,text:`${t.notes} note${t.notes===1?"":"s"}${t.docs?` and ${t.docs} other file${t.docs===1?"":"s"}`:""} imported for ${p.name}.${t.dup?` ${t.dup} already there, so skipped.`:""}`}};
-  render(); window.scrollTo(0,0);
-}
 /* =====================================================================
    CLINIC: rest of the patient record (staff only). Contact log, medical history and
    consent can only be added to: the newest entry is current, older ones are the history.
@@ -1528,7 +1412,7 @@ async function saveContact(pid){const body=$("clBody").value.trim();if(!body)ret
 /* ---------- copy of record (for a patient who asks for their data) ---------- */
 function recordText(p){
   const L=[`${p.name} (${p.no})`,`Date of birth: ${p.dob}`,`Email: ${p.email}`,`Phone: ${p.phone}`,`Address: ${[p.addr1,p.addr2,p.town,p.postcode].filter(Boolean).join(", ")}`,`Emergency contact: ${[p.emName,p.emPhone].filter(Boolean).join(", ")||"not recorded"}`,`Heard about us: ${p.heard||"not recorded"}`,`Preferences: reminder emails ${p.noReminders?"no":"yes"}, repeat test invites ${p.okRepeat?"yes":"no"}, offers ${p.okOffers?"yes":"no"}`,"",`STAFF ALERTS: ${p.alerts.map(a=>a.body).join("; ")||"none"}`,"","MEDICAL HISTORY",...p.history.map(h=>`${stampTxt(h.created_at)}, ${h.recorded_by}: conditions: ${h.conditions}; medicines: ${h.medicines}; allergies: ${h.allergies}`),"","CONSENT",...p.consents.map(c=>`${stampTxt(c.created_at)}, ${c.taken_by}: blood sample ${c.blood_sample?"yes":"no"}, share with lab ${c.share_with_lab?"yes":"no"}, contact GP ${c.contact_gp?"yes":"no"}`),"","CLINICAL NOTES"];
-  p.notes.forEach(n=>{L.push(`${noteWhen(n)}, ${n.setting?n.setting+", ":""}${n.author}${n.source==="halaxy"?" (imported from Halaxy)":""}:`,n.body,...n.old.map(v=>`  Earlier version ${v.version}, ${v.author}, ${stampTxt(v.at)}, note dated ${noteWhen(v)}${v.setting?", "+v.setting:""}: ${v.body}`),"")});
+  p.notes.forEach(n=>{L.push(`${noteWhen(n)}, ${n.setting?n.setting+", ":""}${n.author}:`,n.body,...n.old.map(v=>`  Earlier version ${v.version}, ${v.author}, ${stampTxt(v.at)}, note dated ${noteWhen(v)}${v.setting?", "+v.setting:""}: ${v.body}`),"")});
   L.push("RESULTS");p.reports.forEach(r=>{L.push(`${r.title}, sample ${dt(r.date)}${r.status==="released"?`, reviewed by ${r.doctor}`:" (NOT YET RELEASED)"}`,...r.markers.map(m=>`  ${m.name}: ${m.value??m.text??""} ${m.unit||""} (range ${rangeText(m)})`),...(r.note?[`  Message: ${r.note}`]:[]),"")});
   L.push("SAMPLES",...p.samples.map(x=>`${x.tests}, ${x.lab}, sent ${x.sent?dt(x.sent):"date not recorded"}, ${x.tracking||"no tracking number"}`),"","CONTACT LOG",...p.contacts.map(c=>`${stampTxt(c.created_at)}, ${c.how}: ${c.body}`),"","FOLLOW-UPS",...db.tasks.filter(t=>t.patient_id===p.id).map(t=>`${t.title}, due ${dt(t.due_on)}, ${t.status}`),"","DOCUMENTS (send separately)",...p.docs.map(d=>d.name));
   return L.join("\n");
