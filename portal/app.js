@@ -1263,13 +1263,15 @@ function alertsCard(p){
 function alertModal(pid){
   const p=db.patients.find(x=>x.id===pid), has=p.alerts.map(a=>a.body.toLowerCase());
   modal(`<h3>Add staff alert</h3><p class="small muted">${esc(p.name)} · ${p.no} · DOB ${p.dob}</p>
-   <div class="row" style="flex-wrap:wrap;margin-bottom:16px">${QUICK_ALERTS.filter(q=>!has.includes(q.toLowerCase())).map(q=>`<button type="button" class="btn ghost" style="padding:8px 14px" onclick="$('alBody').value='${q}'">${q}</button>`).join("")}</div>
-   <form onsubmit="event.preventDefault();saveAlert('${pid}')"><div class="field"><label for="alBody">Alert</label><input class="inp" id="alBody" required maxlength="160" placeholder="Choose one above or write your own" autocomplete="off"></div>
+   <form onsubmit="event.preventDefault();saveAlert('${pid}')"><div class="field"><label for="alBody">Write your own alert</label><textarea class="inp" id="alBody" rows="4" required maxlength="500" placeholder="Type anything staff need to know"></textarea></div>
+   <p class="small" style="font-weight:600;margin:0 0 8px">Or tap a common one to add it</p>
+   <div class="row" style="flex-wrap:wrap;margin-bottom:16px">${QUICK_ALERTS.filter(q=>!has.includes(q.toLowerCase())).map(q=>`<button type="button" class="btn ghost" style="padding:8px 14px" onclick="quickAlert('${q}')">${q}</button>`).join("")}</div>
    <p class="small muted">Only staff see this. Keep it factual, because patients can legally ask for a copy of their record.</p>
    <div class="row"><button type="button" class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn right">Add alert</button></div></form>`);
 }
+function quickAlert(q){const t=$("alBody"), v=t.value.trim(); if(!v.toLowerCase().includes(q.toLowerCase())) t.value=(v?v.replace(/[.,;]$/,"")+". "+q:q).slice(0,500)}   // keeps anything already typed
 async function saveAlert(pid){
-  const body=$("alBody").value.trim(); if(!body) return toast("Please choose or write an alert.");
+  const body=$("alBody").value.replace(/\s+/g," ").trim(); if(!body) return toast("Please choose or write an alert.");
   await guard(async()=>{const {error}=await sb.from("patient_alerts").insert({patient_id:pid,body});
     if(error) throw new Error(error.code==="23505"?"That alert is already on this record.":"Couldn't save the alert: "+error.message);
     await reloadPatient(pid);closeModal();toast("Alert added. Only staff can see it.");render()});

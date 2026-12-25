@@ -357,7 +357,7 @@ function paBox(b){ if(DEMO||!b.patient_id) return ""; const l=PA[b.patient_id]||
   return `<div class="pa-box ${l.length?"on":""}" id="pa-box" data-pid="${esc(b.patient_id)}"><b>Staff alerts</b> <span class="muted">(the patient can't see these)</span>
     ${PA_ERR?`<div class="pa-line">Alerts couldn't be loaded. Refresh the page before taking blood.</div>`:""}
     ${l.map(a=>`<div class="pa-row"><span class="pa-line">${esc(a.body)}</span><button type="button" class="btn sec sm" data-pa-del="${esc(a.id)}">Remove</button></div>`).join("")}
-    <div class="pa-row"><input id="pa-new" list="pa-list" maxlength="160" placeholder="Add an alert, e.g. Difficult to bleed" aria-label="New staff alert" autocomplete="off"><button type="button" class="btn sm" data-pa-add="1">Add</button></div>
+    <div class="pa-row"><input id="pa-new" list="pa-list" maxlength="500" placeholder="Type your own alert or choose one" aria-label="New staff alert" autocomplete="off"><button type="button" class="btn sm" data-pa-add="1">Add</button></div>
     <datalist id="pa-list">${PA_QUICK.map(q=>`<option value="${q}">`).join("")}</datalist></div>`; }
 document.addEventListener("click",async e=>{   // changes only the alert box, so unsaved text elsewhere in the booking is kept
   const add=e.target.closest("[data-pa-add]"), del=e.target.closest("[data-pa-del]"); if(!add&&!del) return;
