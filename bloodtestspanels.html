@@ -3460,11 +3460,11 @@
         if (hits(title, list)) {
             return { score: 0, note: category };
         }
-        const markers = card.dataset.markers.split("|").filter(function (m) { return hits(m, list); });
+        const markers = (card.dataset.markers || "").split("|").filter(function (m) { return m && hits(m, list); });
         if (markers.length) return { score: 2, note: "Includes " + markers[0] };
         const chips = [].filter.call(card.querySelectorAll(".panel-measures li"), function (li) { return hits(li.textContent, list); });
         if (chips.length) return { score: 2, note: "Includes " + chips[0].textContent };
-        if (hits([title, category, card.dataset.alias, card.dataset.category, cleanText(card, ".panel-description")].join(" "), list)) {
+        if (hits([title, category, card.dataset.alias || "", card.dataset.category || "", cleanText(card, ".panel-description")].join(" "), list)) {
             return { score: 3, note: category };
         }
         return null;
@@ -3757,7 +3757,7 @@
         scrollToEl(card);
         document.querySelectorAll(".panel-card.found").forEach(function (c) { c.classList.remove("found"); });
         card.classList.add("found");
-        setTimeout(function () { card.querySelector(".learn-link").focus({ preventScroll: true }); }, calm ? 0 : 700);
+        setTimeout(function () { const link = card.querySelector("a"); if (link) link.focus({ preventScroll: true }); }, calm ? 0 : 700);
         setTimeout(function () { card.classList.remove("found"); }, 4000);
     }
 

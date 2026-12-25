@@ -32,11 +32,11 @@
         if (hits(title, list)) {
             return { score: 0, note: category };
         }
-        const markers = card.dataset.markers.split("|").filter(function (m) { return hits(m, list); });
+        const markers = (card.dataset.markers || "").split("|").filter(function (m) { return m && hits(m, list); });
         if (markers.length) return { score: 2, note: "Includes " + markers[0] };
         const chips = [].filter.call(card.querySelectorAll(".panel-measures li"), function (li) { return hits(li.textContent, list); });
         if (chips.length) return { score: 2, note: "Includes " + chips[0].textContent };
-        if (hits([title, category, card.dataset.alias, card.dataset.category, cleanText(card, ".panel-description")].join(" "), list)) {
+        if (hits([title, category, card.dataset.alias || "", card.dataset.category || "", cleanText(card, ".panel-description")].join(" "), list)) {
             return { score: 3, note: category };
         }
         return null;
@@ -91,7 +91,7 @@
         found = cards.map(function (card, order) {
             const m = findMatch(card, term);
             return m && { name: cleanText(card, ".panel-title"), note: m.note, first: m.score === 0 ? 0 : 1, order: order,
-                link: card.querySelector(".learn-link").getAttribute("href"), priceText: cleanText(card, ".new-price"),
+                link: (card.querySelector(".learn-link") || card.querySelector("a") || { getAttribute: function () { return PAGE; } }).getAttribute("href"), priceText: cleanText(card, ".new-price"),
                 price: parseFloat(cleanText(card, ".new-price").replace(/[^0-9.]/g, "")) || 0 };
         }).filter(Boolean).sort(function (a, b) { return a.first - b.first || b.price - a.price || a.order - b.order; });
         list.textContent = "";
