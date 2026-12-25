@@ -1,16 +1,16 @@
 /* Homepage test search */
 .home-search{position:relative;z-index:50;background:#fff;border-bottom:1px solid #e3eaf0}
-.hs-in{max-width:80rem;margin:0 auto;padding:18px 20px;display:flex;align-items:center;gap:28px}
+.hs-in{max-width:80rem;margin:0 auto;padding:8px 20px;display:flex;align-items:center;gap:24px}
 .hs-field{position:relative;flex:1;min-width:0}
-.hs-field>svg{position:absolute;left:18px;top:50%;transform:translateY(-50%);width:21px;height:21px;color:#1769aa;pointer-events:none}
-.home-search input{width:100%;height:56px;border:1.5px solid #b9cddb;border-radius:6px;padding:0 50px 0 52px;font-size:17px;color:#102a43;background:#fff;outline:none;appearance:none}
+.hs-field>svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:#1769aa;pointer-events:none}
+.home-search input{width:100%;height:42px;border:1px solid #b9cddb;border-radius:6px;padding:0 46px 0 42px;font-size:16px;color:#102a43;background:#fff;outline:none;appearance:none}
 .home-search input::placeholder{color:#5a6b7c;opacity:1}
 .home-search input:focus{border-color:#1769aa;box-shadow:0 0 0 3px rgba(23,105,170,.18)}
 .home-search input::-webkit-search-cancel-button{display:none}
-.hs-clear{position:absolute;right:6px;top:6px;width:44px;height:44px;font-size:26px;line-height:1;color:#5a6b7c}
+.hs-clear{position:absolute;right:0;top:0;width:44px;height:42px;font-size:24px;line-height:1;color:#5a6b7c}
 .hs-side{flex:none;font-size:15px;line-height:1.4;color:#425466}
-.hs-side a{display:block;color:#1769aa;font-weight:600}.hs-side a:hover{text-decoration:underline}
-.hs-panel{position:absolute;left:0;right:0;top:calc(100% + 8px);background:#fff;border:1px solid #cfdde7;border-radius:8px;box-shadow:0 18px 44px rgba(16,42,67,.24);overflow:auto;max-height:min(560px,66vh)}
+.hs-side a{color:#1769aa;font-weight:600}.hs-side a:hover{text-decoration:underline}
+.hs-panel{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#fff;border:1px solid #cfdde7;border-radius:8px;box-shadow:0 18px 44px rgba(16,42,67,.24);overflow:auto;max-height:min(560px,66vh)}
 .home-search [hidden]{display:none!important}
 .hs-panel ul{list-style:none;margin:0;padding:0}
 .hs-panel li{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 18px;border-bottom:1px solid #edf1f5;cursor:pointer}
@@ -25,7 +25,7 @@
 .hs-help b{display:block;font-weight:600;margin-bottom:6px}
 .hs-help a{display:inline-flex;align-items:center;min-height:36px;margin-right:20px;color:#1769aa;font-weight:600}.hs-help a:hover{text-decoration:underline}
 .hs-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media (max-width:860px){.hs-in{flex-direction:column;align-items:stretch;gap:8px;padding:14px 20px 12px}.hs-side a{display:inline;padding:8px 0}.home-search input{height:52px;font-size:16px;padding-left:46px}.hs-field>svg{left:15px}.hs-clear{top:4px}.hs-panel li{padding:11px 14px}.hs-panel{max-height:52vh}}
+@media (max-width:860px){.hs-in{padding:7px 20px}.hs-side{display:none}.home-search input{height:44px}.hs-clear{height:44px}.hs-panel li{padding:11px 14px}.hs-panel{max-height:52vh}}
 /* "Can't see the test you need?" banner, same as the blood tests page */
 .custom-banner{display: flex;align-items: center;gap: 32px;width: 100%;margin-bottom: 36px;padding: 34px 40px;border-radius: 8px;background:linear-gradient(135deg,#102a43,#174d73);color: #ffffff;}
 .custom-banner-icon{flex-shrink: 0;width: 68px;height: 68px;border-radius: 50%;background: rgba(255,255,255,.10);display: flex;align-items: center;justify-content: center;}
