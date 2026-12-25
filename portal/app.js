@@ -204,7 +204,7 @@ function resetIdle(){clearTimeout(idleT);if(role)idleT=setTimeout(()=>{logout();
    DATA: load from Supabase and convert to the shape the screens use
    ===================================================================== */
 const PATIENT_SELECT="*, reports(*, results(*)), documents(*)";
-const CLINIC_SELECT=PATIENT_SELECT+", lab_samples(*), clinical_notes(*, clinical_note_versions(*)), patient_alerts(*), patient_contacts(*), patient_histories(*), patient_consents(*)";   // samples, clinical notes and alerts are staff-only
+const CLINIC_SELECT=PATIENT_SELECT+", lab_samples(*), clinical_notes(*, clinical_note_versions(*)), patient_alerts(*), patient_contacts(*, patient_contact_versions(*)), patient_histories(*), patient_consents(*)";   // samples, clinical notes and alerts are staff-only
 async function loadClinicData(){
   const rows=must(await sb.from("patients").select(CLINIC_SELECT).order("created_at",{ascending:false}),"Loading patients");
   FILES={};db.patients=rows.map(toPatient);
@@ -233,7 +233,7 @@ function toPatient(row){
     notes:(row.clinical_notes||[]).map(toNote).sort(byNoteDate),
     alerts:(row.patient_alerts||[]).filter(a=>!a.removed_at).sort((a,b)=>a.created_at.localeCompare(b.created_at)).map(a=>({id:a.id,body:a.body,at:a.created_at})),
     emName:row.emergency_name||"",emPhone:row.emergency_phone||"",heard:row.heard_from||"",okRepeat:!!row.ok_repeat_invites,okOffers:!!row.ok_offers,
-    contacts:(row.patient_contacts||[]).slice().sort(newest),history:(row.patient_histories||[]).slice().sort(newest),consents:(row.patient_consents||[]).slice().sort(newest)};
+    contacts:(row.patient_contacts||[]).slice().sort(byContact),history:(row.patient_histories||[]).slice().sort(newest),consents:(row.patient_consents||[]).slice().sort(newest)};
   return p;
 }
 function resultRows(rid,markers){
@@ -1350,13 +1350,15 @@ async function saveNote(pid,nid){
 const PTABS=[["overview","Overview"],["results","Results"],["clinical","Clinical"],["docs","Documents"],["contact","Contact log"]];
 const HEARD=["Google search","Instagram or Facebook","Friend or family","Gym or business","Pharmacy","GP or clinician","ChatGPT or other AI","Been before","Other"];
 const HOW=["Phone call","Email","Text or WhatsApp","In person"];
+function byContact(a,b){return new Date(b.contacted_at)-new Date(a.contacted_at)||b.created_at.localeCompare(a.created_at)}
+function dtLocal(d){d=d?new Date(d):new Date();const z=n=>String(n).padStart(2,"0");return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`}   // for date-and-time boxes
 function newest(a,b){return b.created_at.localeCompare(a.created_at)}
 function kv(rows){return `<div style="display:grid;grid-template-columns:minmax(110px,auto) minmax(0,1fr);gap:8px 18px">${rows.map(([k,v])=>`<span class="muted">${k}</span><span style="overflow-wrap:anywhere;white-space:pre-wrap">${v}</span>`).join("")}</div>`}
 function cardHead(t,btn,sub){return `<div class="row" style="margin-bottom:14px;flex-wrap:wrap"><div><h3 style="margin:0">${t}</h3>${sub?`<span class="small muted">${sub}</span>`:""}</div>${btn||""}</div>`}
 function overviewCards(p){
   const h=p.history[0],c=p.consents[0],t=db.tasks.filter(x=>x.patient_id===p.id&&x.status==="open"),aw=p.reports.filter(r=>r.status!=="released").length;
   return `<div class="grid g2"><div class="card">${cardHead("Contact and preferences",`<button class="btn ghost right" onclick="editPatientModal('${p.id}')">Edit</button>`)}${kv([["Emergency contact",p.emName||p.emPhone?esc([p.emName,p.emPhone].filter(Boolean).join(", ")):"Not added"],["Heard about us",esc(p.heard||"Not recorded")],["Reminder emails",p.noReminders?"Doesn't want them":"Yes"],["Repeat test invites",p.okRepeat?"Agreed":"Not agreed"],["Offers and news",p.okOffers?"Agreed":"Not agreed"]])}</div>
-   <div class="card">${cardHead("At a glance",`<button class="btn ghost right" onclick="recordCopy('${p.id}')">Copy of record</button>`)}${kv([["Results",p.reports.length?`${p.reports.length-aw} released${aw?`, <b>${aw} waiting for review</b>`:""}`:"None yet"],["Medical history",h?"Recorded "+dt(h.created_at):"Not recorded"],["Allergies",h?esc(h.allergies):"Not recorded"],["Consent",c?"Recorded "+dt(c.created_at):"Not recorded"],["Last contact",p.contacts[0]?`${esc(p.contacts[0].how)}, ${dt(p.contacts[0].created_at)}`:"None logged"]])}</div></div>
+   <div class="card">${cardHead("At a glance",`<button class="btn ghost right" onclick="recordCopy('${p.id}')">Copy of record</button>`)}${kv([["Results",p.reports.length?`${p.reports.length-aw} released${aw?`, <b>${aw} waiting for review</b>`:""}`:"None yet"],["Medical history",h?"Recorded "+dt(h.created_at):"Not recorded"],["Allergies",h?esc(h.allergies):"Not recorded"],["Consent",c?"Recorded "+dt(c.created_at):"Not recorded"],["Last contact",p.contacts[0]?`${esc(p.contacts[0].how)}, ${dt(p.contacts[0].contacted_at)}`:"None logged"]])}</div></div>
    <div class="card" style="margin-top:18px">${cardHead("Follow-ups",`<button class="btn ghost right" onclick="taskModal('${p.id}','repeat')">Set repeat test</button><button class="btn ghost" onclick="taskModal('${p.id}')">+ Add task</button>`)}${t.map(taskRow).join("")||'<p class="muted" style="margin:0">Nothing to follow up.</p>'}</div>`;
 }
 /* ---------- results over time ---------- */
@@ -1403,18 +1405,47 @@ async function saveConsent(pid){
   await guard(async()=>{must(await sb.from("patient_consents").insert({patient_id:pid,...v}),"Couldn't save");await reloadPatient(pid);closeModal();toast("Consent recorded.");render()});
 }
 /* ---------- contact log ---------- */
+function contactOld(c){return (c.patient_contact_versions||[]).slice().sort((a,b)=>a.version-b.version)}
+function contactHtml(p,c){
+  const old=contactOld(c), late=Math.abs(new Date(c.created_at)-new Date(c.contacted_at))>=300000;   // say when it was typed in, if not at the time
+  return `<div style="border-top:1px solid var(--line);padding:12px 0"><div class="row" style="align-items:flex-start"><div style="min-width:0;flex:1"><b>${esc(c.how)}</b> <span class="small muted">${stampTxt(c.contacted_at)}</span>${old.length?' <span class="chip amber">Edited</span>':""}
+     ${late?`<div class="small muted">Added ${stampTxt(c.created_at)}</div>`:""}</div><button class="btn ghost" style="padding:8px 14px" onclick="contactModal('${p.id}','${c.id}')">Edit</button></div>
+    <div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px">${esc(c.body)}</div>
+    ${old.length?`<details style="margin-top:10px"><summary class="small" style="cursor:pointer;font-weight:600">Edit history (${old.length})</summary>${[...old,{...c,saved_at:c.updated_at}].map((v,i)=>`<div style="background:#f6f9fb;border-radius:12px;padding:12px 14px;margin-top:8px"><b>${i?"Edit "+i:"Original"}${i===old.length?" (current)":""}</b> <span class="small muted">saved ${stampTxt(v.saved_at)}</span><div class="small muted">${esc(v.how)}, ${stampTxt(v.contacted_at)}</div>${v.edit_reason?`<div class="small muted">Reason: ${esc(v.edit_reason)}</div>`:""}<div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px">${esc(v.body)}</div></div>`).join("")}</details>`:""}</div>`;
+}
+function contactModal(pid,cid){
+  const p=db.patients.find(x=>x.id===pid), c=p.contacts.find(x=>x.id===cid);
+  modal(`<h3>Edit contact log entry</h3><p class="small muted">${esc(p.name)} · ${p.no} · DOB ${p.dob}</p><form onsubmit="event.preventDefault();saveContactEdit('${pid}','${cid}')">
+   <div class="field"><label for="ceHow">How</label><select class="inp" id="ceHow">${HOW.map(h=>`<option${h===c.how?" selected":""}>${h}</option>`).join("")}</select></div>
+   <div class="field"><label for="ceAt">Date and time of the contact</label><input class="inp" id="ceAt" type="datetime-local" required value="${dtLocal(c.contacted_at)}" max="${today()}T23:59"></div>
+   <div class="field"><label for="ceBody">What was said or agreed</label><textarea class="inp" id="ceBody" rows="6" maxlength="4000" required>${esc(c.body)}</textarea></div>
+   <div class="field"><label for="ceWhy">Reason for the edit</label><input class="inp" id="ceWhy" required maxlength="300"></div>
+   <p class="small muted">The current version is kept in the edit history.</p>
+   <div class="row"><button type="button" class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn right">Save edit</button></div></form>`);
+}
+function contactAt(id){const v=$(id).value, d=new Date(v); if(!v||isNaN(d)) throw new Error("Please choose the date and time of the contact."); if(d>new Date()) throw new Error("The date and time of the contact can't be in the future."); return d.toISOString()}
+async function saveContactEdit(pid,cid){
+  await guard(async()=>{
+    const c=db.patients.find(x=>x.id===pid).contacts.find(x=>x.id===cid), body=$("ceBody").value.trim(), how=$("ceHow").value, reason=$("ceWhy").value.trim();
+    const same=$("ceAt").value===dtLocal(c.contacted_at), at=same?c.contacted_at:contactAt("ceAt");
+    if(!body) throw new Error("Please write what was said."); if(!reason) throw new Error("Please give a reason for the edit.");
+    if(same&&how===c.how&&body===c.body.trim()) throw new Error("Nothing has changed in the entry.");
+    const res=must(await sb.from("patient_contacts").update({how,body,contacted_at:at,edit_reason:reason}).eq("id",cid).eq("version",c.version).select("id"),"Couldn't save");
+    if(!res.length){await reloadPatient(pid);throw new Error("Someone else has just edited this entry. Close this, check their version, then try again.")}
+    await reloadPatient(pid);closeModal();toast("Edit saved. The earlier version is kept.");render()});
+}
 function contactCard(p){
-  return `<div class="grid g2"><div class="card"><h3>Record a contact</h3><form onsubmit="event.preventDefault();saveContact('${p.id}')"><div class="field"><label for="clHow">How</label><select class="inp" id="clHow">${HOW.map(h=>`<option>${h}</option>`).join("")}</select></div><div class="field"><label for="clBody">What was said or agreed</label><textarea class="inp" id="clBody" rows="4" maxlength="4000" required></textarea></div><p class="small muted">For messages and arrangements. Clinical details belong in clinical notes. Entries can't be changed afterwards.</p><button class="btn">Save to contact log</button></form></div>
-   <div class="card">${cardHead("Contact log","","Staff only.")}${p.contacts.map(c=>`<div style="border-top:1px solid var(--line);padding:12px 0"><b>${esc(c.how)}</b> <span class="small muted">${stampTxt(c.created_at)}</span><div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px">${esc(c.body)}</div></div>`).join("")||'<p class="muted" style="margin:0">Nothing recorded yet.</p>'}</div></div>`;
+  return `<div class="grid g2"><div class="card"><h3>Record a contact</h3><form onsubmit="event.preventDefault();saveContact('${p.id}')"><div class="field"><label for="clHow">How</label><select class="inp" id="clHow">${HOW.map(h=>`<option>${h}</option>`).join("")}</select></div><div class="field"><label for="clAt">Date and time of the contact</label><input class="inp" id="clAt" type="datetime-local" required value="${dtLocal()}" max="${today()}T23:59" data-auto="1" oninput="delete this.dataset.auto"></div><div class="field"><label for="clBody">What was said or agreed</label><textarea class="inp" id="clBody" rows="4" maxlength="4000" required oninput="const t=$('clAt');if(t.dataset.auto)t.value=dtLocal()"></textarea></div><p class="small muted">For messages and arrangements. Clinical details belong in clinical notes. You can edit an entry later. Every version is kept.</p><button class="btn">Save to contact log</button></form></div>
+   <div class="card">${cardHead("Contact log","","Staff only.")}${p.contacts.map(c=>contactHtml(p,c)).join("")||'<p class="muted" style="margin:0">Nothing recorded yet.</p>'}</div></div>`;
 }
 async function saveContact(pid){const body=$("clBody").value.trim();if(!body)return toast("Please write what was said.");
-  await guard(async()=>{must(await sb.from("patient_contacts").insert({patient_id:pid,how:$("clHow").value,body}),"Couldn't save");await reloadPatient(pid);toast("Saved to contact log.");render()})}
+  await guard(async()=>{must(await sb.from("patient_contacts").insert({patient_id:pid,how:$("clHow").value,body,contacted_at:contactAt("clAt")}),"Couldn't save");await reloadPatient(pid);toast("Saved to contact log.");render()})}
 /* ---------- copy of record (for a patient who asks for their data) ---------- */
 function recordText(p){
   const L=[`${p.name} (${p.no})`,`Date of birth: ${p.dob}`,`Email: ${p.email}`,`Phone: ${p.phone}`,`Address: ${[p.addr1,p.addr2,p.town,p.postcode].filter(Boolean).join(", ")}`,`Emergency contact: ${[p.emName,p.emPhone].filter(Boolean).join(", ")||"not recorded"}`,`Heard about us: ${p.heard||"not recorded"}`,`Preferences: reminder emails ${p.noReminders?"no":"yes"}, repeat test invites ${p.okRepeat?"yes":"no"}, offers ${p.okOffers?"yes":"no"}`,"",`STAFF ALERTS: ${p.alerts.map(a=>a.body).join("; ")||"none"}`,"","MEDICAL HISTORY",...p.history.map(h=>`${stampTxt(h.created_at)}, ${h.recorded_by}: conditions: ${h.conditions}; medicines: ${h.medicines}; allergies: ${h.allergies}`),"","CONSENT",...p.consents.map(c=>`${stampTxt(c.created_at)}, ${c.taken_by}: blood sample ${c.blood_sample?"yes":"no"}, share with lab ${c.share_with_lab?"yes":"no"}, contact GP ${c.contact_gp?"yes":"no"}`),"","CLINICAL NOTES"];
   p.notes.forEach(n=>{L.push(`${noteWhen(n)}, ${n.setting?n.setting+", ":""}${n.author}:`,n.body,...n.old.map(v=>`  Earlier version ${v.version}, ${v.author}, ${stampTxt(v.at)}, note dated ${noteWhen(v)}${v.setting?", "+v.setting:""}: ${v.body}`),"")});
   L.push("RESULTS");p.reports.forEach(r=>{L.push(`${r.title}, sample ${dt(r.date)}${r.status==="released"?`, reviewed by ${r.doctor}`:" (NOT YET RELEASED)"}`,...r.markers.map(m=>`  ${m.name}: ${m.value??m.text??""} ${m.unit||""} (range ${rangeText(m)})`),...(r.note?[`  Message: ${r.note}`]:[]),"")});
-  L.push("SAMPLES",...p.samples.map(x=>`${x.tests}, ${x.lab}, sent ${x.sent?dt(x.sent):"date not recorded"}, ${x.tracking||"no tracking number"}`),"","CONTACT LOG",...p.contacts.map(c=>`${stampTxt(c.created_at)}, ${c.how}: ${c.body}`),"","FOLLOW-UPS",...db.tasks.filter(t=>t.patient_id===p.id).map(t=>`${t.title}, due ${dt(t.due_on)}, ${t.status}`),"","DOCUMENTS (send separately)",...p.docs.map(d=>d.name));
+  L.push("SAMPLES",...p.samples.map(x=>`${x.tests}, ${x.lab}, sent ${x.sent?dt(x.sent):"date not recorded"}, ${x.tracking||"no tracking number"}`),"","CONTACT LOG",...p.contacts.flatMap(c=>[`${stampTxt(c.contacted_at)}, ${c.how}: ${c.body}`,...contactOld(c).map(v=>`  Earlier version ${v.version}, ${stampTxt(v.contacted_at)}, ${v.how}: ${v.body}`)]),"","FOLLOW-UPS",...db.tasks.filter(t=>t.patient_id===p.id).map(t=>`${t.title}, due ${dt(t.due_on)}, ${t.status}`),"","DOCUMENTS (send separately)",...p.docs.map(d=>d.name));
   return L.join("\n");
 }
 function recordCopy(pid){const p=db.patients.find(x=>x.id===pid);audit("prepared_record_copy",{patient_id:pid});
