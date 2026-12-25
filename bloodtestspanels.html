@@ -1072,6 +1072,21 @@
         @media (min-width:768px){.tier-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
         @media (min-width:1024px){.g2{grid-template-columns:repeat(6,minmax(0,1fr))}.g2>*{grid-column:span 2}.g2>.half{grid-column:span 3}}
         @media (max-width:640px){.tier-1 .panel-content{padding:26px 22px}.tier-1 .panel-title{font-size:24px}.tier{margin-bottom:32px}}
+        /* Search suggestions */
+        .search-panel{position:absolute;left:0;right:0;top:calc(100% + 8px);z-index:60;background:#fff;border:1px solid #cfdde7;border-radius:8px;box-shadow:0 16px 40px rgba(16,42,67,.16);overflow:auto;max-height:min(460px,60vh)}
+        .search-panel[hidden],.search-panel ul[hidden]{display:none}
+        .search-panel ul{list-style:none;margin:0;padding:0}
+        .search-panel li{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 18px;border-bottom:1px solid #edf1f5;cursor:pointer}
+        .search-panel li[aria-selected=true]{background:#e8f2fa}
+        .search-panel strong{display:block;font-size:16px;font-weight:600;line-height:1.35;color:#102a43}
+        .search-panel small{display:block;font-size:14px;line-height:1.4;color:#5a6b7c;margin-top:1px}
+        .search-panel li>b{font-size:16px;font-weight:600;color:#1769aa;white-space:nowrap}
+        .search-panel mark{background:none;color:#1769aa;font-weight:700}
+        .search-more{display:block;width:100%;min-height:48px;padding:12px 18px;text-align:left;font-size:15px;font-weight:600;color:#1769aa;background:#f5f9fc;position:sticky;bottom:0}
+        .search-more:hover,.search-more:focus-visible{background:#e8f2fa}
+        .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+        .panel-card.found{outline:3px solid #1769aa;outline-offset:4px}.tier-1.found{outline-color:#d8b56d}
+        @media (max-width:640px){.search-panel li{padding:11px 14px}.search-panel strong{font-size:15px}.search-panel{max-height:46vh}}
     </style>
 
 
@@ -1379,6 +1394,12 @@
             <input
                 type="text"
                 id="searchInput"
+                role="combobox"
+                aria-expanded="false"
+                aria-controls="searchList"
+                aria-autocomplete="list"
+                autocomplete="off"
+                spellcheck="false"
                 aria-label="Search blood tests"
                 placeholder="Search blood tests, vitamins, hormones, cholesterol...">
 
@@ -1394,6 +1415,13 @@
                 </i>
 
             </button>
+
+            <div id="searchPanel" class="search-panel" hidden>
+                <ul id="searchList" role="listbox" aria-label="Matching blood tests"></ul>
+                <button type="button" id="searchMore" class="search-more"></button>
+            </div>
+
+            <p id="searchStatus" class="sr-only" aria-live="polite"></p>
 
         </div>
 
@@ -1528,6 +1556,8 @@
                 class="panel-card tier-1"
                 id="comprehensive"
                 data-aos="fade-up"
+                data-markers="Total Testosterone|Free Testosterone|SHBG|Albumin|Free Androgen Index (FAI)|Oestradiol|Haemoglobin|Red Blood Cell (RBC) Count|Haematocrit (HCT)|Mean Corpuscular Volume (MCV)|Mean Corpuscular Haemoglobin (MCH)|Mean Corpuscular Haemoglobin Concentration (MCHC)|Red Cell Distribution Width (RDW)|Platelets|Mean Platelet Volume (MPV)|White Blood Cell (WBC) Count|Neutrophils|Lymphocytes|Monocytes|Eosinophils|Basophils|Alanine Transaminase (ALT)|Alkaline Phosphatase (ALP)|Aspartate Aminotransferase (AST)|Gamma-glutamyl Transferase (GGT)|Bilirubin|Total protein|Globulin|Creatinine|Estimated Glomerular Filtration Rate (eGFR)|Urea|Sodium|Chloride|Total Cholesterol|HDL Cholesterol (High-density lipoprotein)|LDL Cholesterol (Low-density lipoprotein)|Non-HDL Cholesterol|Triglycerides|Total Cholesterol / HDL Ratio|HbA1c|Thyroid Stimulating Hormone (TSH)|Free Thyroxine (T4)|Free Triiodothyronine (T3)|High-sensitivity CRP|Uric Acid|Ferritin|Serum Iron|Transferrin|Total Iron Binding Capacity (TIBC)|Unsaturated Iron Binding Capacity (UIBC)|Transferrin Saturation|Vitamin D (25-OH Vitamin D)|Folate|Active Vitamin B12 (Holotranscobalamin)|Calcium"
+                data-alias="fbc full blood count lft lipid blood sugar glucose men male mens"
                 data-category="comprehensive male men's health health">
 
                 
@@ -1583,6 +1613,8 @@
             <article
                 class="panel-card tier-1"
                 data-aos="fade-up"
+                data-markers="Follicle-Stimulating Hormone (FSH)|Luteinising Hormone (LH)|Oestradiol (E2)|Prolactin|Testosterone (Female)|Sex Hormone-Binding Globulin (SHBG)|Haemoglobin|Red Blood Cell (RBC) Count|Haematocrit (HCT)|Mean Corpuscular Volume (MCV)|Mean Corpuscular Haemoglobin (MCH)|Mean Corpuscular Haemoglobin Concentration (MCHC)|Red Cell Distribution Width (RDW)|Platelets|Mean Platelet Volume (MPV)|White Blood Cell (WBC) Count|Neutrophils|Lymphocytes|Monocytes|Eosinophils|Basophils|Alanine Transaminase (ALT)|Alkaline Phosphatase (ALP)|Aspartate Aminotransferase (AST)|Gamma-glutamyl Transferase (GGT)|Bilirubin|Albumin|Total protein|Globulin|Creatinine|Estimated Glomerular Filtration Rate (eGFR)|Urea|Sodium|Chloride|Total Cholesterol|HDL Cholesterol (High-density lipoprotein)|LDL Cholesterol (Low-density lipoprotein)|Non-HDL Cholesterol|Triglycerides|Total Cholesterol / HDL Ratio|HbA1c|Thyroid Stimulating Hormone (TSH)|Free Thyroxine (T4)|Free Triiodothyronine (T3)|High-sensitivity CRP|Uric Acid|Ferritin|Serum Iron|Transferrin|Total Iron Binding Capacity (TIBC)|Unsaturated Iron Binding Capacity (UIBC)|Transferrin Saturation|Vitamin D (25-OH Vitamin D)|Folate|Active Vitamin B12 (Holotranscobalamin)|Calcium"
+                data-alias="fbc full blood count lft lipid blood sugar glucose women female womens"
                 data-category="comprehensive female women's health health">
 
                 
@@ -1639,6 +1671,8 @@
             <article
                 class="panel-card tier-2"
                 data-aos="fade-up"
+                data-markers="Total Cholesterol|HDL Cholesterol (High-density lipoprotein)|LDL Cholesterol (Low-density lipoprotein)|Non-HDL Cholesterol|Triglycerides|Total Cholesterol / HDL Ratio|Thyroid Stimulating Hormone (TSH)|Free Thyroxine (T4)|Free Triiodothyronine (T3)|HbA1c|Alanine Transaminase (ALT)|Alkaline Phosphatase (ALP)|Aspartate Aminotransferase (AST)|Gamma-glutamyl Transferase (GGT)|Bilirubin|Albumin|Total protein|Globulin|Creatinine|Estimated Glomerular Filtration Rate (eGFR)|Urea|Sodium|Chloride|Vitamin D (25-OH Vitamin D)"
+                data-alias="lft lipid blood sugar glucose"
                 data-category="weight loss metabolic health">
 
                 
@@ -1696,6 +1730,8 @@
             <article
                 class="panel-card tier-2"
                 data-aos="fade-up"
+                data-markers="Haemoglobin|Red Blood Cell (RBC) Count|Haematocrit (HCT)|Mean Corpuscular Volume (MCV)|Mean Corpuscular Haemoglobin (MCH)|Mean Corpuscular Haemoglobin Concentration (MCHC)|Red Cell Distribution Width (RDW)|Platelets|Mean Platelet Volume (MPV)|White Blood Cell (WBC) Count|Neutrophils|Lymphocytes|Monocytes|Eosinophils|Basophils|Ferritin|Serum Iron|Transferrin|Total Iron Binding Capacity (TIBC)|Unsaturated Iron Binding Capacity (UIBC)|Transferrin Saturation|Creatinine|Estimated Glomerular Filtration Rate (eGFR)|Urea|Sodium|Chloride|Thyroid Stimulating Hormone (TSH)|Free Thyroxine (T4)|HbA1c|Vitamin D (25-OH Vitamin D)|Folate|Active Vitamin B12 (Holotranscobalamin)"
+                data-alias="fbc full blood count anaemia"
                 data-category="fatigue vitamins thyroid iron general health">
 
                 
@@ -1752,6 +1788,8 @@
                 class="panel-card tier-2"
                 id="hormones"
                 data-aos="fade-up"
+                data-markers="Total Testosterone|Free Testosterone|SHBG|LH|FSH|Albumin|Free Androgen Index"
+                data-alias="men male mens"
                 data-category="male hormone testosterone hormones">
 
                 
@@ -1807,6 +1845,8 @@
             <article
                 class="panel-card tier-2"
                 data-aos="fade-up"
+                data-markers="Total Testosterone|Free Testosterone|SHBG|Albumin|Free Androgen Index"
+                data-alias="men male mens"
                 data-category="male hormone testosterone">
 
                 
@@ -1861,6 +1901,8 @@
             <article
                 class="panel-card tier-2"
                 data-aos="fade-up"
+                data-markers="FSH|LH|Oestradiol|Testosterone|SHBG|Free Androgen Index"
+                data-alias="menopause perimenopause fertility periods women female womens"
                 data-category="female hormone women's health hormones">
 
                 
@@ -1915,6 +1957,8 @@
             <article
                 class="panel-card tier-2"
                 data-aos="fade-up"
+                data-markers="Ferritin|Serum Iron|Transferrin|Total Iron Binding Capacity (TIBC)|Unsaturated Iron Binding Capacity (UIBC)|Transferrin Saturation"
+                data-alias="anaemia"
                 data-category="iron anaemia fatigue general health">
 
                 
@@ -1971,6 +2015,8 @@
                 class="panel-card tier-2"
                 id="vitamins"
                 data-aos="fade-up"
+                data-markers="Vitamin D|Active vitamin B12|Folate"
+                data-alias=""
                 data-category="vitamins vitamin d b12 folate">
 
                 
@@ -2026,6 +2072,8 @@
             <article
                 class="panel-card tier-2"
                 data-aos="fade-up"
+                data-markers="Vitamin D"
+                data-alias=""
                 data-category="vitamin vitamins vitamin d">
 
                 
@@ -2080,6 +2128,8 @@
             <article
                 class="panel-card tier-2"
                 data-aos="fade-up"
+                data-markers="Active vitamin B12"
+                data-alias="cobalamin"
                 data-category="vitamin vitamins b12 fatigue">
 
                 
@@ -2135,6 +2185,8 @@
                 class="panel-card tier-2"
                 id="heart"
                 data-aos="fade-up"
+                data-markers="Total Cholesterol|HDL Cholesterol (High-Density Lipoprotein)|LDL Cholesterol (Low-Density Lipoprotein)|Non-HDL Cholesterol|Triglycerides|Total Cholesterol / HDL Ratio|Creatinine|Estimated Glomerular Filtration Rate (eGFR)|Urea|Sodium|Chloride|HbA1c|High-sensitivity C-Reactive Protein (hs-CRP)"
+                data-alias=""
                 data-category="heart cholesterol diabetes kidney cardiovascular">
 
                 
@@ -2190,6 +2242,8 @@
             <article
                 class="panel-card tier-2"
                 data-aos="fade-up"
+                data-markers="Total Cholesterol|HDL Cholesterol (High-Density Lipoprotein)|LDL Cholesterol (Low-Density Lipoprotein)|Non-HDL Cholesterol|Triglycerides|Total Cholesterol : HDL Ratio"
+                data-alias="lipid profile"
                 data-category="cholesterol lipids heart cardiovascular">
 
                 
@@ -2245,6 +2299,8 @@
             <article
                 class="panel-card tier-2"
                 data-aos="fade-up"
+                data-markers="Alanine Transaminase (ALT)|Aspartate Transaminase (AST)|Alkaline Phosphatase (ALP)|Gamma-Glutamyl Transferase (GGT)|Bilirubin|Albumin|Total Protein|Globulin|Creatinine|Estimated Glomerular Filtration Rate (eGFR)|Urea|Sodium|Chloride|High-sensitivity CRP"
+                data-alias="lft liver kidney renal"
                 data-category="abdominal liver kidney inflammation">
 
                 
@@ -2299,6 +2355,8 @@
             <article
                 class="panel-card tier-2 half"
                 data-aos="fade-up"
+                data-markers="Thyroid Stimulating Hormone (TSH)|Free T4 (Thyroxine)"
+                data-alias="thyroxine underactive overactive"
                 data-category="thyroid tsh t4 hormones fatigue">
 
                 
@@ -2353,6 +2411,8 @@
             <article
                 class="panel-card tier-2 half"
                 data-aos="fade-up"
+                data-markers="CA-125"
+                data-alias="women female womens"
                 data-category="ovarian female women's health ca125">
 
                 
@@ -2406,6 +2466,8 @@
             <article
                 class="panel-card tier-2 half"
                 data-aos="fade-up"
+                data-markers="Prostate-Specific Antigen (PSA)"
+                data-alias="men male mens"
                 data-category="prostate male men's health psa">
 
                 
@@ -2460,6 +2522,8 @@
             <article
                 class="panel-card tier-2 half"
                 data-aos="fade-up"
+                data-markers="HbA1c"
+                data-alias="blood sugar glucose prediabetes"
                 data-category="diabetes hba1c glucose metabolic">
 
                 
@@ -3371,6 +3435,41 @@
         document.querySelectorAll(".panel-card");
 
 
+    /* How well a test matches: name first, then its markers, then its description */
+    function words(term) {
+        return term.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    }
+
+    function hits(text, list) {
+        const w = words(text);
+        return list.every(function (q) {
+            return w.some(function (x) { return x.indexOf(q) === 0; });
+        });
+    }
+
+    function cleanText(card, selector) {
+        const el = card.querySelector(selector);
+        return el ? el.textContent.replace(/\s+/g, " ").trim() : "";
+    }
+
+    function findMatch(card, term) {
+        const list = words(term);
+        if (!list.length) return null;
+        const title = cleanText(card, ".panel-title");
+        const category = cleanText(card, ".panel-category");
+        if (hits(title, list)) {
+            return { score: words(title)[0].indexOf(list[0]) === 0 ? 0 : 1, note: category };
+        }
+        const markers = card.dataset.markers.split("|").filter(function (m) { return hits(m, list); });
+        if (markers.length) return { score: 2, note: "Includes " + markers[0] };
+        const chips = [].filter.call(card.querySelectorAll(".panel-measures li"), function (li) { return hits(li.textContent, list); });
+        if (chips.length) return { score: 2, note: "Includes " + chips[0].textContent };
+        if (hits([title, category, card.dataset.alias, card.dataset.category, cleanText(card, ".panel-description")].join(" "), list)) {
+            return { score: 3, note: category };
+        }
+        return null;
+    }
+
     function performSearch() {
 
         const searchTerm =
@@ -3384,32 +3483,7 @@
 
         cards.forEach(function (card) {
 
-            const title =
-                card
-                    .querySelector(".panel-title")
-                    ?.textContent
-                    .toLowerCase() || "";
-
-
-            const description =
-                card
-                    .querySelector(".panel-description")
-                    ?.textContent
-                    .toLowerCase() || "";
-
-
-            const category =
-                card
-                    .getAttribute("data-category")
-                    ?.toLowerCase() || "";
-
-
-            const matches =
-                title.includes(searchTerm) ||
-                description.includes(searchTerm) ||
-                category.includes(searchTerm) ||
-                (card.querySelector(".panel-measures")?.textContent.toLowerCase() || "").includes(searchTerm);
-
+            const matches = searchTerm === "" || findMatch(card, searchTerm) !== null;
 
             if (matches) {
 
@@ -3638,6 +3712,141 @@
     window.addEventListener('resize', fitNav);
 })();
 </script>
+
+<!-- Search suggestions -->
+<script>
+(function () {
+    const input = document.getElementById("searchInput");
+    const panel = document.getElementById("searchPanel");
+    const list = document.getElementById("searchList");
+    const more = document.getElementById("searchMore");
+    const status = document.getElementById("searchStatus");
+    const wrapper = document.querySelector(".search-wrapper");
+    const nav = document.querySelector(".main-nav");
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const MAX = 6;
+    let found = [], active = -1;
+
+    /* Keep the sticky search bar just below the menu, with or without the offer banner */
+    function place() { wrapper.style.setProperty("top", Math.round(nav.getBoundingClientRect().bottom) + "px", "important"); }
+    new MutationObserver(place).observe(nav, { attributes: true, attributeFilter: ["style"] });
+    window.addEventListener("load", place);
+    window.addEventListener("resize", place);
+    place();
+
+    function close() {
+        panel.hidden = true;
+        active = -1;
+        input.setAttribute("aria-expanded", "false");
+        input.removeAttribute("aria-activedescendant");
+    }
+
+    function scrollToEl(el) {
+        const gap = nav.getBoundingClientRect().bottom + wrapper.offsetHeight + 24;
+        let y = 0;
+        for (let n = el; n; n = n.offsetParent) y += n.offsetTop;
+        window.scrollTo({ top: y - gap, behavior: calm ? "auto" : "smooth" });
+    }
+
+    function pick(i) {
+        const card = found[i].card;
+        input.value = "";
+        performSearch();
+        close();
+        input.blur();
+        scrollToEl(card);
+        document.querySelectorAll(".panel-card.found").forEach(function (c) { c.classList.remove("found"); });
+        card.classList.add("found");
+        setTimeout(function () { card.querySelector(".learn-link").focus({ preventScroll: true }); }, calm ? 0 : 700);
+        setTimeout(function () { card.classList.remove("found"); }, 4000);
+    }
+
+    function showResults() {
+        close();
+        input.blur();
+        scrollToEl(found.length ? document.getElementById("panelGrid") : document.getElementById("customBanner"));
+    }
+
+    function mark(el, text, term) {
+        const list = words(term);
+        text.split(/([A-Za-z0-9]+)/).forEach(function (part) {
+            const q = list.find(function (w) { return part.toLowerCase().indexOf(w) === 0; });
+            if (q) {
+                const m = document.createElement("mark");
+                m.textContent = part.slice(0, q.length);
+                el.append(m, part.slice(q.length));
+            } else el.append(part);
+        });
+    }
+
+    function setActive(i) {
+        active = i;
+        [].forEach.call(list.children, function (li, n) { li.setAttribute("aria-selected", String(n === i)); });
+        if (i >= 0) {
+            input.setAttribute("aria-activedescendant", "opt" + i);
+            list.children[i].scrollIntoView({ block: "nearest" });
+        } else input.removeAttribute("aria-activedescendant");
+    }
+
+    function render() {
+        const term = input.value.trim();
+        if (!words(term).length) { found = []; status.textContent = ""; close(); return; }
+        found = [].map.call(cards, function (card, order) {
+            const m = findMatch(card, term);
+            return m && { card: card, score: m.score, note: m.note, order: order, size: card.dataset.markers.split("|").length };
+        }).filter(Boolean).sort(function (a, b) { return a.score - b.score || a.size - b.size || a.order - b.order; });
+        list.textContent = "";
+        found.slice(0, MAX).forEach(function (r, i) {
+            const li = document.createElement("li");
+            li.id = "opt" + i;
+            li.setAttribute("role", "option");
+            li.setAttribute("aria-selected", "false");
+            const left = document.createElement("span"), name = document.createElement("strong"), note = document.createElement("small"), price = document.createElement("b");
+            mark(name, cleanText(r.card, ".panel-title"), term);
+            mark(note, r.note, term);
+            price.textContent = cleanText(r.card, ".new-price");
+            left.append(name, note);
+            li.append(left, price);
+            li.addEventListener("click", function () { pick(i); });
+            li.addEventListener("mousemove", function () { if (active !== i) setActive(i); });
+            list.append(li);
+        });
+        list.hidden = !found.length;
+        more.textContent = found.length ? (found.length === 1 ? "Show this test below" : "Show all " + found.length + " matching tests below") : "No matching test. Ask us about bespoke testing";
+        status.textContent = found.length ? found.length + (found.length === 1 ? " test found" : " tests found") : "No matching test";
+        panel.hidden = false;
+        input.setAttribute("aria-expanded", "true");
+        active = -1;
+        input.removeAttribute("aria-activedescendant");
+    }
+
+    input.addEventListener("input", render);
+    input.addEventListener("focus", render);
+    more.addEventListener("click", showResults);
+    panel.addEventListener("mousedown", function (e) { e.preventDefault(); });
+    clearSearch.addEventListener("click", close);
+    input.addEventListener("keydown", function (e) {
+        const n = Math.min(found.length, MAX);
+        if (e.key === "Escape") { close(); return; }
+        if (e.key === "Enter" && words(input.value).length) {
+            e.preventDefault();
+            if (panel.hidden) render();
+            if (active >= 0) pick(active); else if (found.length === 1) pick(0); else showResults();
+            return;
+        }
+        if ((e.key === "ArrowDown" || e.key === "ArrowUp") && n) {
+            e.preventDefault();
+            if (panel.hidden) { render(); return; }
+            setActive(e.key === "ArrowDown" ? (active + 1) % n : (active <= 0 ? n - 1 : active - 1));
+        }
+    });
+    document.addEventListener("click", function (e) { if (!e.target.closest(".search-box")) close(); });
+    document.querySelector(".search-box").addEventListener("focusout", function (e) {
+        if (e.relatedTarget && !e.relatedTarget.closest(".search-box")) close();
+    });
+})();
+</script>
+
 </body>
 
 </html>
