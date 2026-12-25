@@ -344,6 +344,13 @@ body{touch-action:manipulation}
 .st-sel{border:1px solid transparent;border-radius:20px;padding:6px 10px;font-weight:700;font-size:13px!important;cursor:pointer;max-width:100%}
 .st-sel.amber{background:var(--amber-soft);color:#a86a05}.st-sel.teal{background:var(--sky-soft);color:#0d6f9c}.st-sel.green{background:var(--green-soft);color:#187a4d}
 @media (max-width:700px){.st-sel{font-size:16px!important;margin:6px 0}}
+/* ---------- Bookings inside the portal ---------- */
+body.bk-on{overflow:hidden}
+body.bk-on #app{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column}
+body.bk-on .topbar{flex:none}
+#bkHost{flex:1;min-height:0}
+#bkHost iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}
+@media (max-width:700px){#bkHost{padding-bottom:calc(68px + env(safe-area-inset-bottom))}}
 </style>
 </head>
 <body>
@@ -442,6 +449,7 @@ body{touch-action:manipulation}
     <div class="who"><div class="who-av" id="whoAv"></div><div class="who-txt"><b id="whoName"></b><span id="whoRole"></span></div><button onclick="logout()">Sign out</button></div>
   </div></header>
   <main id="view"></main>
+  <div id="bkHost" class="hidden"></div>
 </section>
 
 <div class="toast" id="toast"></div>
@@ -450,6 +458,6 @@ body{touch-action:manipulation}
 
 <script src="native.js" onerror="void 0"></script>
 <script src="config.js?v=23"></script>
-<script src="app.js?v=31"></script>
+<script src="app.js?v=32"></script>
 </body>
 </html>

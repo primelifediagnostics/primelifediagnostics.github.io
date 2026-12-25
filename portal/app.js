@@ -10,6 +10,7 @@ const CLINIC_EMAIL = "info@primelifediagnostics.co.uk";
 const CLINIC_PHONE = "01302 203565";
 const IDLE_MINUTES = 30;               // automatic sign-out after inactivity
 const pendingPatient = new URLSearchParams(location.search).get("patient");   // "Patient record" button in the Bookings manager
+const pendingBookings = new URLSearchParams(location.search).get("tab")==="bookings";   // /portal/?tab=bookings opens straight on Bookings
 const LINK_HASH = location.hash;       // read now: Supabase clears the email-link details from the address as it starts
 let sb = null;
 if (CFG.supabaseUrl && CFG.supabaseKey && window.supabase) {
@@ -174,7 +175,7 @@ async function afterSignIn(){
     role="clinic"; me={name:staff.full_name,role:staff.role,user_id:user.id};
     busy(true,"Loading patients…");
     try{await loadClinicData()}finally{busy(false)}
-    showApp(); if(pendingPatient&&db.patients.some(p=>p.id===pendingPatient)) go("patient",{pid:pendingPatient,navParent:"patients"}); else go("clinic-home");
+    showApp(); if(pendingPatient&&db.patients.some(p=>p.id===pendingPatient)) go("patient",{pid:pendingPatient,navParent:"patients"}); else go(pendingBookings?"bookings":"clinic-home");
   } else {
     if(await needsMfaCode()) return startMfa();
     role="patient";
@@ -192,7 +193,7 @@ async function afterSignIn(){
   }
 }
 function addSignOutToMsg(){$("msgBody").insertAdjacentHTML("beforeend",`<div style="margin-top:18px"><button class="btn block" onclick="logout()">Sign out</button></div>`)}
-async function logout(){if(NB){try{await nativeBeforeSignOut()}catch(e){}}else{try{await disableWebPush(true)}catch(e){}}try{await sb.auth.signOut()}catch(e){}role=null;me=null;db.patients=[];FILES={};ctx={};showLogin();setTab("in")}
+async function logout(){closeBookings();if(NB){try{await nativeBeforeSignOut()}catch(e){}}else{try{await disableWebPush(true)}catch(e){}}try{await sb.auth.signOut()}catch(e){}role=null;me=null;db.patients=[];FILES={};ctx={};showLogin();setTab("in")}
 
 /* ---------- automatic sign-out when idle ---------- */
 let idleT=null;
@@ -273,13 +274,37 @@ function render(){
   const nav = role==="patient"
    ? [["dashboard","Overview",ICON.home],["reports","My results",ICON.rep],["documents","Documents",ICON.doc],["profile","My details",ICON.user]]
    : [["clinic-home","Review queue",ICON.inbox,awaiting().length],["upload","Upload lab report",ICON.up],["samples","Samples",ICON.tube],["patients","Patients",ICON.users],["follow","Follow-ups",ICON.check,dueTasks().length],["bookings","Bookings",ICON.cal]];
-  $("navItems").innerHTML = nav.map(n=>`<button class="nav ${page===n[0]||(ctx.navParent===n[0])?'on':''}" onclick="${n[0]==="bookings"&&role!=="patient"?"location.href='/bookings/'":`go('${n[0]}')`}">${n[2]}${n[1]}${n[3]?`<span class="count">${n[3]}</span>`:""}</button>`).join("");
+  $("navItems").innerHTML = nav.map(n=>`<button class="nav ${page===n[0]||(ctx.navParent===n[0])?'on':''}" onclick="go('${n[0]}')">${n[2]}${n[1]}${n[3]?`<span class="count">${n[3]}</span>`:""}</button>`).join("");
   const V=$("view");
+  if(showBookings(page==="bookings"&&role!=="patient")) return;
   const views=role==="patient"?{dashboard:pDash,reports:pReports,report:pReport,documents:pDocs,profile:pProfile}:{"clinic-home":cHome,upload:cUpload,samples:cSamples,patients:cPatients,patient:cPatient,review:cReview,halaxy:cHalaxy,follow:cFollow};
   (views[page]||Object.values(views)[0])(V);
 }
 function closeModal(){$("modalRoot").innerHTML="";resetZoom()}
 function modal(html){$("modalRoot").innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`}
+
+/* =====================================================================
+   BOOKINGS (staff only): the bookings manager opens inside the portal.
+   It stays loaded while staff look at other pages, so a half-finished
+   booking isn't lost, and it is removed completely on sign-out.
+   ===================================================================== */
+const BOOKINGS_URL="/bookings/";
+function showBookings(on){
+  document.body.classList.toggle("bk-on",on);
+  $("bkHost").classList.toggle("hidden",!on); $("view").classList.toggle("hidden",on);
+  if(on){ $("view").innerHTML=""; if(!$("bkFrame")){ const f=document.createElement("iframe"); f.id="bkFrame"; f.name="pldPortalBookings"; f.title="Bookings"; f.src=BOOKINGS_URL; $("bkHost").append(f); } }
+  return on;
+}
+function closeBookings(){ document.body.classList.remove("bk-on"); $("bkHost").innerHTML=""; $("bkHost").classList.add("hidden"); $("view").classList.remove("hidden"); $("view").innerHTML=""; }
+// "Patient record" button on a booking: refresh the record first, as it may be new or changed
+async function openPatientFromBooking(pid){ await guard(async()=>{ await reloadPatient(pid); go("patient",{pid,navParent:"patients"}); },"Opening record…"); }
+// "Book appointment" button on a patient record: opens Bookings with their details filled in
+function bookPatient(pid){
+  const p=db.patients.find(x=>x.id===pid); if(!p) return; go("bookings");
+  const parts=p.name.trim().split(/\s+/), who={first_name:parts.shift()||"",last_name:parts.join(" "),dob:p.dobIso||"",sex:p.sex==="M"?"male":p.sex==="F"?"female":"",email:p.email,phone:p.phone,address_line1:p.addr1,address_line2:p.addr2,town:p.town,postcode:p.postcode};
+  let n=0; const t=setInterval(()=>{ const f=$("bkFrame"), w=f&&f.contentWindow; if(!f||++n>80){ clearInterval(t); if(f) toast("Bookings is taking a while to load. Please try again."); return; }
+    if(w.bookingsReady){ clearInterval(t); w.newBookingFor(who); } },250);
+}
 
 /* =====================================================================
    START-UP
@@ -876,7 +901,7 @@ function cPatient(V){
   <div class="top"><div><h1>${esc(p.name)}</h1><p class="sub">${p.no} · DOB ${p.dob}${p.sex?" · "+(p.sex==="F"?"Female":"Male"):""} · ${esc(p.email||"no email")} · ${esc(p.phone||"no mobile")}</p>
      <p class="sub" style="margin-top:2px">${p.postcode?esc([p.addr1,p.addr2,p.town,p.postcode].filter(Boolean).join(", ")):"No address on record"}</p>
      <div style="margin-top:8px">${p.user_id?'<span class="chip green">Portal account active</span>':'<span class="chip amber">Not signed up to the portal yet</span>'}</div></div>
-   <div class="row"><button class="btn ghost" onclick="editPatientModal('${p.id}')">Edit details</button><button class="btn ghost" style="color:var(--red);border-color:#f3c9c6" onclick="deletePatientModal('${p.id}')">Delete patient</button>${p.user_id?"":`<button class="btn ghost" onclick="inviteModal('${p.id}')">Invite to portal</button>`}<button class="btn" onclick="up={step:1,pid:'${p.id}',file:null,markers:[],meta:{}};go('upload',{navParent:'upload'})">${ICON.up} Upload report</button></div></div>
+   <div class="row"><button class="btn navy" onclick="bookPatient('${p.id}')">${ICON.cal} Book appointment</button><button class="btn ghost" onclick="editPatientModal('${p.id}')">Edit details</button><button class="btn ghost" style="color:var(--red);border-color:#f3c9c6" onclick="deletePatientModal('${p.id}')">Delete patient</button>${p.user_id?"":`<button class="btn ghost" onclick="inviteModal('${p.id}')">Invite to portal</button>`}<button class="btn" onclick="up={step:1,pid:'${p.id}',file:null,markers:[],meta:{}};go('upload',{navParent:'upload'})">${ICON.up} Upload report</button></div></div>
   ${p.unchecked?`<div class="card" style="margin-bottom:18px;border-left:4px solid var(--sky)"><div class="row" style="align-items:center"><div><b>New online registration</b><div class="small muted">Filled in by the patient on ${p.registeredOnline?dt(p.registeredOnline.slice(0,10)):"the registration form"}. Please check the details above, then mark as checked.</div></div><button class="btn right" onclick="markChecked('${p.id}')">Mark as checked</button></div></div>`:""}
   ${alertsCard(p)}
   <div class="filters" style="margin:0 0 18px;flex-wrap:wrap" role="group" aria-label="Sections">${PTABS.map(t=>`<button class="${tab===t[0]?"on":""}" onclick="ctx.tab='${t[0]}';render()">${t[1]}</button>`).join("")}</div>

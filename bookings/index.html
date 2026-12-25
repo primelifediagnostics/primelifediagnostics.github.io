@@ -219,7 +219,18 @@
   .nb-tnote{margin:8px 0 0;font-size:13.5px;color:var(--muted)} .nb-tnote.warn{background:#fff4e5;border:1px solid #f5d38a;border-radius:8px;padding:8px 10px;color:#7a4b00}
   .p-staff{background:#fef3e2;color:#9a5b00}
   @media (max-width:700px){ .nb-mrow{grid-template-columns:1fr auto 90px auto} .nb-mrow input{font-size:16px} }
-  @media print{ .bar,.tools,.stats,.demo{display:none} body{background:#fff} }
+  .in-portal{--navy:#2f3660;--blue:#1477a8;--blue-d:#0f6590;--bg:#f5f7fb;--line:#e6eaf1;--muted:#626a82}
+  .in-portal body{font-family:Manrope,system-ui,sans-serif}.in-portal h1{font-family:Montserrat,Manrope,sans-serif;font-weight:600;font-size:26px}
+  .in-portal .btn{font-weight:600}.in-portal .panel,.in-portal .stat{border-radius:16px}
+  .in-portal main{max-width:1240px;padding-top:24px}
+  .sub{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--line);padding:0 max(20px,calc((100% - 1200px)/2));display:flex;align-items:center;gap:16px}
+  .sub nav{display:flex;gap:22px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}.sub nav::-webkit-scrollbar{display:none}
+  .sub nav button{border:0;background:none;padding:16px 0 13px;border-bottom:3px solid transparent;color:var(--muted);font-weight:600;font-size:14.5px;white-space:nowrap;cursor:pointer;flex:none}
+  .sub nav button:hover{color:var(--navy)}.sub nav button[aria-current="page"]{color:var(--navy);border-bottom-color:var(--blue)}
+  .sub-r{display:flex;gap:8px;flex:none;padding:8px 0}
+  @media (max-width:1000px){.sub .lbl{display:none}}
+  @media (max-width:700px){.sub{flex-wrap:wrap;padding:0 14px;gap:0}.sub nav{order:2;flex:1 1 100%;gap:18px}.sub-r{width:100%;padding:10px 0 0}.sub-r .btn:last-child{flex:1}.in-portal h1{font-size:22px}}
+  @media print{ .sub,.bar,.tools,.stats,.demo{display:none} body{background:#fff} }
 </style>
 </head>
 <body>
@@ -231,6 +242,11 @@ const CONFIG = {
   SUPABASE_ANON_KEY: "sb_publishable_PWbMFdfCpF4OzZatPeETbA_fm9nY8zJ",
   BOOKING_PAGE: "/appointment.html"
 };
+// true when this page is open inside the portal (see portal/app.js), false when opened on its own
+const IN_PORTAL = (()=>{ try{ return window.name==="pldPortalBookings" && parent!==window && typeof parent.openPatientFromBooking==="function"; }catch(e){ return false; } })();
+// Opened on its own in a browser: go to Bookings in the portal. The installed "PLD Bookings" phone app
+// (needed for new-booking alerts) keeps using this page; /bookings/?app opens it so it can be added to a phone.
+if(window===top && !matchMedia("(display-mode: standalone)").matches && navigator.standalone!==true && !new URLSearchParams(location.search).has("app")) location.replace("/portal/?tab=bookings");
 const DEMO = !CONFIG.SUPABASE_ANON_KEY || CONFIG.SUPABASE_ANON_KEY.startsWith("PASTE_");
 
 /* ===================== helpers ===================== */
@@ -267,7 +283,7 @@ function alertsPanel(){
   const st=alertState();
   const body={
     demo:`<p>Alerts work once the dashboard is connected to Supabase.</p>`,
-    "needs-install":`<p>On iPhone, notifications only work from the Home Screen app:</p><ol style="padding-left:20px;line-height:1.7"><li>In Safari, tap the <b>Share</b> button (square with an arrow).</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>PLD Bookings</b> from your Home Screen, sign in, and tap <b>🔔 Booking alerts</b> again.</li></ol><p class="muted">Needs iOS 16.4 or later.</p>`,
+    "needs-install":`<p>On iPhone, notifications only work from the Home Screen app:</p><ol style="padding-left:20px;line-height:1.7"><li>${IN_PORTAL?`Open <a href="/bookings/?app" target="_blank" rel="noopener">the bookings app page</a> in Safari and tap`:"In Safari, tap"} the <b>Share</b> button (square with an arrow).</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>PLD Bookings</b> from your Home Screen, sign in, and tap <b>🔔 Booking alerts</b> again.</li></ol><p class="muted">Needs iOS 16.4 or later.</p>`,
     unsupported:`<p>This browser doesn't support notifications. Try Chrome, Edge or Safari (iPhone: from the Home Screen app).</p>`,
     blocked:`<p>Notifications are blocked for this site. Allow them in your browser or phone settings (Settings → Notifications), then try again.</p>`,
     off:`<p>Get a notification on this device whenever a patient books online. It shows only the booking reference, date/time and type – no names or test details. Tap it to open this dashboard.</p><div class="row-actions"><button class="btn" data-act="alerts-on">Turn on booking alerts</button></div>`,
@@ -406,9 +422,13 @@ const api={
 /* ===================== state & views ===================== */
 const S={codeMonth:londonToday().slice(0,7),codeRate:Number(lsGet("pld_code_rate")||10),codeRows:[],payouts:[],promos:[],tab:"bookings",layout:["list","day","week","month"].includes(lsGet("pld_layout"))?lsGet("pld_layout"):"list",day:londonToday(),repMonth:londonToday().slice(0,7),rep:null,range:"upcoming",status:"active",q:"",list:[],open:null,services:[],settings:null,hours:[],blocked:[]};
 
+const TABS=[["bookings","Bookings"],["tests","Tests & prices"],["settings","Hours & settings"],["promos","Promo codes"],["closed","Closed dates"],["reports","Reports"]];
 function shell(inner){
+  if(IN_PORTAL) return `<header class="sub"><nav aria-label="Bookings sections">${TABS.map(([k,l])=>`<button data-tab="${k}" ${S.tab===k?'aria-current="page"':""}>${l}</button>`).join("")}</nav>
+    <div class="sub-r"><button class="btn sec" data-act="alerts" title="Booking alerts on this device">🔔<span class="lbl"> ${alertState()==="on"?"Alerts on":"Booking alerts"}</span></button><button class="btn" data-act="new-booking">+ New booking</button></div></header>
+    <main>${inner}</main>`;
   return `<header class="bar"><div class="in"><div class="brand"><b>Prime Life Diagnostics</b><br><small>Bookings manager</small></div>
-  <nav>${[["bookings","Bookings"],["tests","Tests & prices"],["settings","Hours & settings"],["promos","Promo codes"],["closed","Closed dates"],["reports","Reports"]].map(([k,l])=>`<button data-tab="${k}" ${S.tab===k?'aria-current="page"':""}>${l}</button>`).join("")}
+  <nav>${TABS.map(([k,l])=>`<button data-tab="${k}" ${S.tab===k?'aria-current="page"':""}>${l}</button>`).join("")}
   <button data-act="new-booking">+ New booking</button><a href="/portal/">Patients & results</a></nav>
   <div class="hdr-btns"><button class="out" data-act="alerts" title="Booking alerts on this device">🔔<span class="lbl"> ${alertState()==="on"?"Alerts on":"Booking alerts"}</span></button>
   <button class="out" data-act="logout">Sign out</button></div></div></header>
@@ -1102,6 +1122,37 @@ function exportCsv(){
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`bookings-${londonToday()}.csv`; a.click();
 }
 
+/* ===================== automatic sign-out (phone app) =====================
+   Same 30 minutes as the portal. Inside the portal, the portal's own timer is used. */
+const IDLE_MINUTES=30;
+function idleWatch(){
+  let last=Date.now(), out=false;
+  const check=()=>{ if(out||Date.now()-last<IDLE_MINUTES*60000) return false; out=true;
+    document.querySelectorAll(".modal").forEach(m=>m.remove()); $("#app").innerHTML="";   // take patient details off the screen straight away
+    try{ sessionStorage.setItem("pld_idle_out","1"); }catch(e){}
+    sb.auth.signOut({scope:"local"}).finally(()=>location.reload()); return true; };
+  const seen=()=>{ if(!check()) last=Date.now(); };
+  ["click","keydown","mousemove","touchstart","scroll"].forEach(ev=>addEventListener(ev,seen,{passive:true,capture:true}));
+  document.addEventListener("visibilitychange",check); setInterval(check,15000);
+}
+
+/* ===================== inside the portal ===================== */
+if(IN_PORTAL){
+  document.documentElement.classList.add("in-portal");
+  document.head.insertAdjacentHTML("beforeend",`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600&family=Manrope:wght@400;600;700&display=swap">`);
+  // working in Bookings counts as activity, so the portal's 30-minute sign-out timer stays correct
+  ["click","keydown","mousemove","touchstart","scroll"].forEach(ev=>addEventListener(ev,()=>parent.resetIdle(),{passive:true,capture:true}));
+  document.addEventListener("click",e=>{ const l=e.target.closest('a[href^="/portal/?patient="]'); if(!l) return; e.preventDefault(); parent.openPatientFromBooking(new URL(l.href).searchParams.get("patient")); });
+}
+// called by the portal's "Book appointment" button
+window.newBookingFor=async who=>{
+  if(document.querySelector("#nbf")){ toast("Finish or close the booking that's already open first.",true); return; }
+  if(S.tab!=="bookings") await load("bookings");
+  await openNewBooking(); if(!document.querySelector("#nbf")) return;
+  Object.entries(who).forEach(([k,v])=>{ const f=nbF(k); if(f) f.value=v||""; });
+  document.querySelector(".nb-find").hidden=true; nbQuiet(); nbTotal();
+};
+
 /* ===================== login & start ===================== */
 function loginView(msg=""){
   $("#app").innerHTML=`<form class="login" id="login"><h1>Manager sign in</h1>
@@ -1139,14 +1190,17 @@ async function mfaView(msg=""){
     start(); };
 }
 async function start(){
-  if(DEMO){ demo.seed(); return load("bookings"); }
+  if(DEMO){ demo.seed(); await load("bookings"); window.bookingsReady=true; return; }
   const {data:{session}}=await sb.auth.getSession();
-  if(!session) return loginView();
+  if(!session){ if(IN_PORTAL) return parent.logout();
+    let idle=false; try{ idle=!!sessionStorage.getItem("pld_idle_out"); sessionStorage.removeItem("pld_idle_out"); }catch(e){}
+    return loginView(idle?"You were signed out after "+IDLE_MINUTES+" minutes of inactivity.":""); }
   const {data:aal}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
-  if(!aal || aal.currentLevel!=="aal2") return mfaView();
+  if(!aal || aal.currentLevel!=="aal2") return IN_PORTAL?parent.logout():mfaView();
   const {data:ok}=await sb.rpc("is_booking_staff");
+  if(!ok&&IN_PORTAL){ $("#app").innerHTML=`<p class="login">This login can't manage bookings. Please speak to the practice manager.</p>`; return; }
   if(!ok){ await sb.auth.signOut(); return loginView("This login isn't a staff account. Bookings can only be managed by clinic staff."); }
-  load("bookings");
+  await load("bookings"); window.bookingsReady=true; if(!IN_PORTAL) idleWatch();
   setInterval(()=>{ if(S.tab==="bookings"&&!S.open) load("bookings"); }, 120000);
 }
 if("serviceWorker" in navigator && !DEMO) addEventListener("load",()=>navigator.serviceWorker.register("/bookings/sw.js",{scope:"/bookings/"}).catch(()=>{}));
