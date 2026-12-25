@@ -1286,19 +1286,21 @@ async function removeAlert(pid,aid){
    ===================================================================== */
 const NOTE_AUTHORS=[...REVIEW_DOCTORS,"Ahmad Salha (physician associate)"];   // can write notes; only REVIEW_DOCTORS appear on released results
 function stampTxt(d){return new Date(d).toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})}
-function toNote(n){return {id:n.id,body:n.body,author:n.author,on:n.noted_on,source:n.source,key:n.source_key,version:n.version,reason:n.edit_reason||"",created:n.created_at,updated:n.updated_at,
-  old:(n.clinical_note_versions||[]).slice().sort((a,b)=>a.version-b.version).map(v=>({version:v.version,body:v.body,author:v.author,on:v.noted_on,reason:v.edit_reason||"",at:v.saved_at}))}}
-function byNoteDate(a,b){return (b.on||"").localeCompare(a.on||"")||b.created.localeCompare(a.created)}
+function toNote(n){return {id:n.id,body:n.body,author:n.author,on:n.noted_on,time:(n.noted_time||"").slice(0,5),setting:n.setting||"",source:n.source,key:n.source_key,version:n.version,reason:n.edit_reason||"",created:n.created_at,updated:n.updated_at,
+  old:(n.clinical_note_versions||[]).slice().sort((a,b)=>a.version-b.version).map(v=>({version:v.version,body:v.body,author:v.author,on:v.noted_on,time:(v.noted_time||"").slice(0,5),setting:v.setting||"",reason:v.edit_reason||"",at:v.saved_at}))}}
+const NOTE_SETTINGS=["At the clinic","Home visit","Telephone consultation","Video consultation","Email or message","Administrative note"];   // plus "Other", typed in
+function noteWhen(n){return (n.on?dt(n.on):"Date not stated")+(n.time?`, ${n.time}`:"")}
+function byNoteDate(a,b){return (b.on||"").localeCompare(a.on||"")||(b.time||"").localeCompare(a.time||"")||b.created.localeCompare(a.created)}
 const notesSeen=new Set();
 function noteHtml(p,n){
   const long=n.body.length>900, first=n.old[0]||{author:n.author,at:n.updated};
   return `<div style="padding:16px 0;border-top:1px solid var(--line)">
-    <div class="row" style="align-items:flex-start;flex-wrap:wrap"><div style="min-width:0;flex:1 1 240px"><b>${n.on?dt(n.on):"Date not stated"}</b> · ${esc(first.author)}
+    <div class="row" style="align-items:flex-start;flex-wrap:wrap"><div style="min-width:0;flex:1 1 240px"><b>${noteWhen(n)}</b> · ${esc(first.author)}${n.setting?` <span class="chip teal">${esc(n.setting)}</span>`:""}
       ${n.source==="halaxy"?' <span class="chip teal">Imported from Halaxy</span>':""}${n.old.length?' <span class="chip amber">Edited</span>':""}
       <div class="small muted">${n.source==="halaxy"?"Imported":"Added"} ${stampTxt(n.created)}${n.old.length?` · Last edited by ${esc(n.author)}, ${stampTxt(n.updated)}`:""}</div></div>
      <button class="btn ghost" style="padding:8px 14px" onclick="noteModal('${p.id}','${n.id}')">Edit</button></div>
     ${long?`<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere">${esc(n.body.slice(0,260))}…<br><span class="small" style="color:var(--sky)">Show the full note</span></summary><div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px">${esc(n.body)}</div></details>`:`<div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px">${esc(n.body)}</div>`}
-    ${n.old.length?`<details style="margin-top:10px"><summary class="small" style="cursor:pointer;font-weight:600">Edit history (${n.old.length})</summary>${[...n.old,{version:n.version,body:n.body,author:n.author,reason:n.reason,at:n.updated}].map((v,i)=>`<div style="background:#f6f9fb;border-radius:12px;padding:12px 14px;margin-top:8px"><b>${i?"Edit "+i:"Original"}${v.version===n.version?" (current)":""}</b> <span class="small muted">${esc(v.author)}, ${stampTxt(v.at)}</span>${v.reason?`<div class="small muted">Reason: ${esc(v.reason)}</div>`:""}<div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px">${esc(v.body)}</div></div>`).join("")}</details>`:""}</div>`;
+    ${n.old.length?`<details style="margin-top:10px"><summary class="small" style="cursor:pointer;font-weight:600">Edit history (${n.old.length})</summary>${[...n.old,{version:n.version,body:n.body,author:n.author,on:n.on,time:n.time,setting:n.setting,reason:n.reason,at:n.updated}].map((v,i)=>`<div style="background:#f6f9fb;border-radius:12px;padding:12px 14px;margin-top:8px"><b>${i?"Edit "+i:"Original"}${v.version===n.version?" (current)":""}</b> <span class="small muted">${esc(v.author)}, ${stampTxt(v.at)}</span><div class="small muted">Note dated: ${noteWhen(v)}${v.setting?` · ${esc(v.setting)}`:""}</div>${v.reason?`<div class="small muted">Reason: ${esc(v.reason)}</div>`:""}<div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px">${esc(v.body)}</div></div>`).join("")}</details>`:""}</div>`;
 }
 function notesCard(p){
   if(p.notes.length&&!notesSeen.has(p.id)){notesSeen.add(p.id);audit("viewed_clinical_notes",{patient_id:p.id})}
@@ -1308,24 +1310,34 @@ function notesCard(p){
 }
 function authorOptions(cur){const l=[...NOTE_AUTHORS];if(cur&&!l.includes(cur))l.push(cur);return `<option value="">Choose name…</option>`+l.map(n=>`<option>${esc(n)}</option>`).join("")}
 function noteModal(pid,nid){
-  const p=db.patients.find(x=>x.id===pid), n=nid?p.notes.find(x=>x.id===nid):null;
+  const p=db.patients.find(x=>x.id===pid), n=nid?p.notes.find(x=>x.id===nid):null, set=n?n.setting:"", other=!!set&&!NOTE_SETTINGS.includes(set);
   modal(`<h3>${n?"Edit clinical note":"New clinical note"}</h3><p class="small muted">${esc(p.name)} · ${p.no} · DOB ${p.dob}</p><form onsubmit="event.preventDefault();saveNote('${pid}','${nid||""}')">
    <div class="field"><label for="cnBody">Note</label><textarea class="inp" id="cnBody" rows="10" maxlength="200000" required>${esc(n?n.body:"")}</textarea></div>
-   <div class="field"><label for="cnOn">Date of the note</label><input class="inp" id="cnOn" type="date" max="${today()}" value="${n?n.on||"":today()}" ${n?"":"required"}></div>
+   <div class="field"><label for="cnOn">Date of the note</label><input class="inp" id="cnOn" type="date" max="${today()}" value="${n?n.on||"":today()}" ${n?"":"required"} onchange="noteDateChanged()"></div>
+   <div class="field"><label for="cnTime">Time (optional)</label><input class="inp" id="cnTime" type="time" value="${n?n.time:ukTimeNow()}" ${n?"":'data-auto="1"'} oninput="delete this.dataset.auto"></div>
+   <div class="field"><label for="cnSet">Location or type (optional)</label><select class="inp" id="cnSet" onchange="noteSettingChanged()"><option value="">Not stated</option>${NOTE_SETTINGS.map(x=>`<option${x===set?" selected":""}>${x}</option>`).join("")}<option value="other"${other?" selected":""}>Other…</option></select>
+     <input class="inp" id="cnSetOther" maxlength="80" aria-label="Other location or type" placeholder="Type the location or type" style="margin-top:8px;${other?"":"display:none"}" value="${other?esc(set):""}"></div>
    <div class="field"><label for="cnBy">${n?"Edited by":"Written by"}</label><select class="inp" id="cnBy" required>${authorOptions()}</select></div>
    ${n?`<div class="field"><label for="cnWhy">Reason for the edit</label><input class="inp" id="cnWhy" required maxlength="300"></div>`:""}
    <p class="small muted">${n?"The current version is kept in the edit history.":"You can edit this later. Every version is kept."}</p>
    <div class="row"><button type="button" class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn right">${n?"Save edit":"Save note"}</button></div></form>`);
 }
+function ukTimeNow(){return new Date().toLocaleTimeString("en-GB",{timeZone:"Europe/London",hour:"2-digit",minute:"2-digit"})}
+// the time starts as "now"; if the note is dated another day, clear it unless staff typed it themselves
+function noteDateChanged(){const t=$("cnTime"); if(t.dataset.auto) t.value=$("cnOn").value===today()?ukTimeNow():""}
+function noteSettingChanged(){const o=$("cnSet").value==="other"; $("cnSetOther").style.display=o?"":"none"; if(o) $("cnSetOther").focus()}
 async function saveNote(pid,nid){
-  const body=$("cnBody").value.trim(), author=$("cnBy").value, on=$("cnOn").value||null;
+  const body=$("cnBody").value.trim(), author=$("cnBy").value, on=$("cnOn").value||null, time=$("cnTime").value||null, other=$("cnSet").value==="other", setting=(other?$("cnSetOther").value.trim():$("cnSet").value)||null;
+  if(other&&!setting) return toast("Please type the location or type.");
+  if(time&&!on) return toast("Please add the date as well as the time.");
+  if(time&&on===today()&&time>ukTimeNow()) return toast("The time of the note can't be in the future.");
   if(!body) return toast("Please write the note."); if(!author) return toast("Please choose a name.");
   await guard(async()=>{
     if(nid){const reason=$("cnWhy").value.trim(); if(!reason) throw new Error("Please give a reason for the edit.");
-      const n=db.patients.find(x=>x.id===pid).notes.find(x=>x.id===nid); if(body===n.body.trim()&&on===(n.on||null)) throw new Error("Nothing has changed in the note.");
-      const res=must(await sb.from("clinical_notes").update({body,author,noted_on:on,edit_reason:reason}).eq("id",nid).eq("version",n.version).select("id"),"Couldn't save note");
+      const n=db.patients.find(x=>x.id===pid).notes.find(x=>x.id===nid); if(body===n.body.trim()&&on===(n.on||null)&&(time||"")===n.time&&(setting||"")===n.setting) throw new Error("Nothing has changed in the note.");
+      const res=must(await sb.from("clinical_notes").update({body,author,noted_on:on,noted_time:time,setting,edit_reason:reason}).eq("id",nid).eq("version",n.version).select("id"),"Couldn't save note");
       if(!res.length){await reloadPatient(pid);throw new Error("Someone else has just edited this note. Close this, check their version, then try again.")}
-    } else must(await sb.from("clinical_notes").insert({patient_id:pid,body,author,noted_on:on}),"Couldn't save note");
+    } else must(await sb.from("clinical_notes").insert({patient_id:pid,body,author,noted_on:on,noted_time:time,setting}),"Couldn't save note");
     await reloadPatient(pid); closeModal(); toast(nid?"Edit saved. The earlier version is kept.":"Note saved."); render();
   });
 }
@@ -1515,7 +1527,7 @@ async function saveContact(pid){const body=$("clBody").value.trim();if(!body)ret
 /* ---------- copy of record (for a patient who asks for their data) ---------- */
 function recordText(p){
   const L=[`${p.name} (${p.no})`,`Date of birth: ${p.dob}`,`Email: ${p.email}`,`Phone: ${p.phone}`,`Address: ${[p.addr1,p.addr2,p.town,p.postcode].filter(Boolean).join(", ")}`,`Emergency contact: ${[p.emName,p.emPhone].filter(Boolean).join(", ")||"not recorded"}`,`Heard about us: ${p.heard||"not recorded"}`,`Preferences: reminder emails ${p.noReminders?"no":"yes"}, repeat test invites ${p.okRepeat?"yes":"no"}, offers ${p.okOffers?"yes":"no"}`,"",`STAFF ALERTS: ${p.alerts.map(a=>a.body).join("; ")||"none"}`,"","MEDICAL HISTORY",...p.history.map(h=>`${stampTxt(h.created_at)}, ${h.recorded_by}: conditions: ${h.conditions}; medicines: ${h.medicines}; allergies: ${h.allergies}`),"","CONSENT",...p.consents.map(c=>`${stampTxt(c.created_at)}, ${c.taken_by}: blood sample ${c.blood_sample?"yes":"no"}, share with lab ${c.share_with_lab?"yes":"no"}, contact GP ${c.contact_gp?"yes":"no"}`),"","CLINICAL NOTES"];
-  p.notes.forEach(n=>{L.push(`${n.on?dt(n.on):"Date not stated"}, ${n.author}${n.source==="halaxy"?" (imported from Halaxy)":""}:`,n.body,...n.old.map(v=>`  Earlier version ${v.version}, ${v.author}, ${stampTxt(v.at)}: ${v.body}`),"")});
+  p.notes.forEach(n=>{L.push(`${noteWhen(n)}, ${n.setting?n.setting+", ":""}${n.author}${n.source==="halaxy"?" (imported from Halaxy)":""}:`,n.body,...n.old.map(v=>`  Earlier version ${v.version}, ${v.author}, ${stampTxt(v.at)}, note dated ${noteWhen(v)}${v.setting?", "+v.setting:""}: ${v.body}`),"")});
   L.push("RESULTS");p.reports.forEach(r=>{L.push(`${r.title}, sample ${dt(r.date)}${r.status==="released"?`, reviewed by ${r.doctor}`:" (NOT YET RELEASED)"}`,...r.markers.map(m=>`  ${m.name}: ${m.value??m.text??""} ${m.unit||""} (range ${rangeText(m)})`),...(r.note?[`  Message: ${r.note}`]:[]),"")});
   L.push("SAMPLES",...p.samples.map(x=>`${x.tests}, ${x.lab}, sent ${x.sent?dt(x.sent):"date not recorded"}, ${x.tracking||"no tracking number"}`),"","CONTACT LOG",...p.contacts.map(c=>`${stampTxt(c.created_at)}, ${c.how}: ${c.body}`),"","FOLLOW-UPS",...db.tasks.filter(t=>t.patient_id===p.id).map(t=>`${t.title}, due ${dt(t.due_on)}, ${t.status}`),"","DOCUMENTS (send separately)",...p.docs.map(d=>d.name));
   return L.join("\n");
