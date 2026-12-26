@@ -464,7 +464,7 @@ const views={
         <td class="time">${b.appt_time?ampm(b.appt_time.slice(0,5)):`<span class="pill p-home">Home</span>`}</td>
         <td><b>${esc(b.first_name)} ${esc(b.last_name)}</b><div class="muted">${esc(b.ref)} · ${age(b.dob)}y${b.sex?" · "+(b.sex==="male"?"M":"F"):""}${b.referral_code?` · <b>Ref: ${esc(b.referral_code)}</b>`:""}${b.discount_code?` · Promo: ${esc(b.discount_code)}`:""}</div>${paLine(b)}</td>
         <td class="hide-m">${(b.services||[]).map(s=>esc(s.name)+(s.misc?` <span class="pill p-staff">misc</span>`:"")).join("<br>")}${b.source==="staff"?`<div class="muted">${b.booked_by?"Booked":"Changed"} by staff</div>`:""}</td>
-        <td><span class="pill p-${b.mode}">${b.mode==="home"?"Home":"Clinic"}</span>${b.offer==="festive_free_home"?`<div style="color:#b91c1c;font-weight:700;font-size:12px">🎄 Free home visit</div>`:""}${b.mode==="home"?`<div class="muted">${esc(b.postcode||"")}</div>`:""}</td>
+        <td><span class="pill p-${b.mode}">${b.mode==="home"?"Home":"Clinic"}</span>${b.offer==="festive_free_home"?`<div style="color:#7a5a14;font-weight:700;font-size:12px">Free home visit</div>`:""}${b.mode==="home"?`<div class="muted">${esc(b.postcode||"")}</div>`:""}</td>
         <td><span class="pill p-${b.status}">${SL[b.status]}</span></td>
         <td class="hide-m">${money(b.total)}<div><span class="pill p-${b.paid?"paid":"unpaid"}">${b.paid?(b.payment_method==="online"?"Paid online":"Paid"):(b.payment_method==="online"?"Online – not paid":b.mode==="home"?"Pay at visit":"Pay at clinic")}</span></div>${balance(b)?`<div style="color:var(--warn);font-weight:700;font-size:12.5px">${balanceText(b)}</div>`:""}</td>
         <td class="hide-m muted">${esc(b.phone)}</td></tr>`);
@@ -519,8 +519,8 @@ const views={
       <label class="chk full"><input type="checkbox" name="home_visits_enabled" ${s.home_visits_enabled?"checked":""}> Offer home visits online</label>
       <label>Home visit fee £<input name="home_visit_fee" type="number" step="0.01" min="0" value="${s.home_visit_fee}"></label>
       <label>Home visit notice (days)<input name="home_visit_days_notice" type="number" min="0" max="30" value="${s.home_visit_days_notice}"></label>
-      <label class="chk full"><input type="checkbox" name="festive_home_free" ${s.festive_home_free?"checked":""}> 🎄 Festive offer: free home visits for South Yorkshire postcodes</label>
-      <label>Festive offer last day <em>(optional)</em><input name="festive_home_until" type="date" value="${s.festive_home_until||""}"></label>
+      <label class="chk full"><input type="checkbox" name="festive_home_free" ${s.festive_home_free?"checked":""}> Free home visit offer: free home visits for South Yorkshire postcodes</label>
+      <label>Free home visit offer: last day <em>(optional)</em><input name="festive_home_until" type="date" value="${s.festive_home_until||""}"></label>
       <p class="muted full" style="grid-column:1/-1;margin:0">Discount codes are now managed in the <b>Promo codes</b> tab.</p>
       <label class="chk full"><input type="checkbox" name="online_payments_enabled" ${s.online_payments_enabled?"checked":""}> Card payments with Square (needed for home collection bookings)</label>
     </div></div>
@@ -626,7 +626,7 @@ function drawer(b){
     <div class="row-actions" style="flex-wrap:wrap">${b.status==="cancelled"?"":`<button class="btn" data-edit-bk="${esc(b.id)}">✎ Edit booking</button><button class="btn sec" data-dy="invoice">${invDue(b)>0?"Invoice":"Receipt"}</button>`}${b.patient_id?`<a class="btn sec" style="text-decoration:none" href="/portal/?patient=${encodeURIComponent(b.patient_id)}">Patient record</a>`:""}</div>
     <dl class="kv">
       <dt>When</dt><dd>${b.appt_date?niceDate(b.appt_date)+(b.appt_time?" at "+ampm(b.appt_time.slice(0,5)):""):(b.offer==="festive_free_home"?"To be arranged – we call the patient":"To be arranged by the home collection service")}</dd>
-      <dt>Type</dt><dd>${b.mode==="home"?(b.offer==="festive_free_home"?"Home visit – <b style=\"color:#b91c1c\">FREE festive offer (South Yorkshire)</b>":"Home collection"):"In clinic"}</dd>
+      <dt>Type</dt><dd>${b.mode==="home"?(b.offer==="festive_free_home"?"Home visit – <b style=\"color:#b91c1c\">FREE home visit offer (South Yorkshire)</b>":"Home collection"):"In clinic"}</dd>
       <dt>Payment</dt><dd>${b.paid?`<span class="pill p-paid">Paid</span> ${b.payment_method==="online"?"online by card (Square)":"at clinic"}${b.paid_at?` <span class="muted">${new Date(b.paid_at).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})}</span>`:""}`
         :b.payment_method==="online"&&b.source==="staff"?`<span class="pill p-unpaid">Not paid</span> paying by payment link${b.square_order_id?` <button class="btn sec sm" data-check-sq="${esc(b.id)}">Check Square payment</button>`:" (not opened yet)"} <button class="btn sec sm" data-copy-pay="${esc(payLink(b))}">Copy payment link</button>`
         :b.payment_method==="online"?`<span class="pill p-unpaid">Not paid</span> chose to pay online${b.square_order_id?` <button class="btn sec sm" data-check-sq="${esc(b.id)}">Check Square payment</button>`:" (didn't reach the card page)"}`
@@ -820,7 +820,7 @@ async function openNewBooking(ed=null,pre=null){
       <label>Town<input name="town"></label><label>Postcode<input name="postcode"></label>
     </div>
     </section><section style="order:1"><h3 class="nb-h">Appointment</h3>
-    <div class="seg nb-seg" role="group" aria-label="Place"><button type="button" data-nb-mode="clinic" aria-pressed="true">In clinic</button><button type="button" data-nb-mode="home" aria-pressed="false">Home collection</button>${nbFestiveOn()||ed?.offer==="festive_free_home"?`<button type="button" data-nb-mode="festive" aria-pressed="false">🎄 Free home visit</button>`:""}</div>
+    <div class="seg nb-seg" role="group" aria-label="Place"><button type="button" data-nb-mode="clinic" aria-pressed="true">In clinic</button><button type="button" data-nb-mode="home" aria-pressed="false">Home collection</button>${nbFestiveOn()||ed?.offer==="festive_free_home"?`<button type="button" data-nb-mode="festive" aria-pressed="false">Free home visit</button>`:""}</div>
     <div class="form" id="nb-when" style="margin-top:10px">
       <label>Date<input name="appt_date" type="date" ${ed?"":`min="${londonToday()}"`}></label>
       <label>Time – any time<input name="appt_time" type="time"></label>
@@ -828,7 +828,7 @@ async function openNewBooking(ed=null,pre=null){
     </div>
     <p class="nb-tnote" id="nb-place-note" hidden></p>
     <p class="muted" id="nb-home-note" hidden>The home collection service arranges the date with the patient once it's paid. The patient pays online through the link in their email.</p>
-    <p class="muted" id="nb-festive-note" hidden>🎄 <b>Free festive home visit</b> – no home visit fee. Meant for South Yorkshire postcodes (S and DN1–DN12), but staff can make exceptions. We call the patient to arrange the date. The address entered above is where we'll visit.</p>
+    <p class="muted" id="nb-festive-note" hidden><b>Free home visit</b> – no home visit fee. Meant for South Yorkshire postcodes (S and DN1–DN12), but staff can make exceptions. We call the patient to arrange the date. The address entered above is where we'll visit.</p>
     <p id="nb-sy-warn" hidden style="background:#fff4e5;border:1px solid #f5d38a;border-radius:8px;padding:8px 10px;font-size:13px;margin:8px 0 0">⚠️ This postcode is outside South Yorkshire. You can still book the free home visit as an exception – it will be noted on the booking.</p>
     </section><section style="order:2"><h3 class="nb-h">Tests</h3>
     <input id="nb-svc-q" class="s" type="search" placeholder="Search the price list…" style="width:100%;margin-bottom:8px">
@@ -876,7 +876,7 @@ function nbMode(m){
     if(switched&&!ed.paid) document.querySelector(`#nbf [name="payment_method"][value="${m==="home"?"online":ed.payment_method}"]`).checked=true;
     n.hidden=m==="clinic"&&was==="clinic";
     n.textContent=m==="clinic"?(was!=="clinic"?"Changing to an in-clinic appointment – choose a date and time. No home visit fee.":"")
-      :(m==="festive"?"Free festive home visit – no home visit fee. ":"Home collection – the home visit fee is added below"+(ed.paid?". ":", and the patient pays online. "))+"Leave the date and time empty if they're still to be arranged. We visit the address below.";
+      :(m==="festive"?"Free home visit – no home visit fee. ":"Home collection – the home visit fee is added below"+(ed.paid?". ":", and the patient pays online. "))+"Leave the date and time empty if they're still to be arranged. We visit the address below.";
   }
   nbTotal();
 }
@@ -905,7 +905,7 @@ function nbTotal(){ nbSyWarn();
   const items=[...nbList().filter(s=>NB.svc.has(s.id)).map(s=>({name:(nbOrig(s.id)||s).name,price:nbPrice(s)})), ...NB.misc.filter(m=>m.name||m.price!=="").map(m=>({name:(m.name||"Miscellaneous test")+" (misc)",price:Number(m.price)||0}))];
   const sub=items.reduce((a,x)=>a+x.price,0), fee=home?Number(nbF("home_fee").value)||0:0, ed=NB.edit;
   const disc=ed?Math.round(sub*nbPct())/100:0, total=sub-disc+fee, diff=ed?Math.round((total-Number(ed.paid&&ed.amount_paid!=null?ed.amount_paid:ed.total))*100)/100:0;
-  $("#nb-total").innerHTML=items.length?`${items.map(x=>`<div class="nb-line"><span>${esc(x.name)}</span><span>${money(x.price)}</span></div>`).join("")}${home?`<div class="nb-line"><span>Home visit</span><span>${money(fee)}</span></div>`:""}${festive?`<div class="nb-line"><span>🎄 Home visit (festive offer)</span><span><s class="muted">${money(S.settings?.home_visit_fee||59)}</s> <b style="color:#15803d">FREE</b></span></div>`:""}${disc?`<div class="nb-line"><span>Promo ${esc(ed.discount_code||"")} (${nbPct()}% off)</span><span>−${money(disc)}</span></div>`:""}<div class="nb-line nb-sum"><span>Total${nbF("discount_code").value.trim()?" (before promo)":""}</span><span>${money(total)}</span></div>${diff?`<div class="nb-line" style="color:var(--warn);font-weight:700"><span>${ed.paid?(diff>0?"Still to collect (already paid "+money(ed.amount_paid??ed.total)+")":"To refund (already paid "+money(ed.amount_paid??ed.total)+")"):"Was "+money(ed.total)}</span><span>${ed.paid?money(Math.abs(diff)):(diff>0?"+":"−")+money(Math.abs(diff))}</span></div>`:""}`:`<span class="muted">No tests added yet.</span>`;
+  $("#nb-total").innerHTML=items.length?`${items.map(x=>`<div class="nb-line"><span>${esc(x.name)}</span><span>${money(x.price)}</span></div>`).join("")}${home?`<div class="nb-line"><span>Home visit</span><span>${money(fee)}</span></div>`:""}${festive?`<div class="nb-line"><span>Home visit (free offer)</span><span><s class="muted">${money(S.settings?.home_visit_fee||59)}</s> <b style="color:#15803d">FREE</b></span></div>`:""}${disc?`<div class="nb-line"><span>Promo ${esc(ed.discount_code||"")} (${nbPct()}% off)</span><span>−${money(disc)}</span></div>`:""}<div class="nb-line nb-sum"><span>Total${nbF("discount_code").value.trim()?" (before promo)":""}</span><span>${money(total)}</span></div>${diff?`<div class="nb-line" style="color:var(--warn);font-weight:700"><span>${ed.paid?(diff>0?"Still to collect (already paid "+money(ed.amount_paid??ed.total)+")":"To refund (already paid "+money(ed.amount_paid??ed.total)+")"):"Was "+money(ed.total)}</span><span>${ed.paid?money(Math.abs(diff)):(diff>0?"+":"−")+money(Math.abs(diff))}</span></div>`:""}`:`<span class="muted">No tests added yet.</span>`;
 }
 const nbBookLabel=()=>nbF("notify")?.checked===false?"Book without emailing":"Book and email the patient";
 // new bookings: say what happens when the confirmation email is switched off
