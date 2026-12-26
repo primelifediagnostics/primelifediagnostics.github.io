@@ -49,3 +49,9 @@
 .custom-banner-actions{width: 100%;flex-direction: column;}
 }
 .custom-banner{margin:48px 0 0}
+/* Lighter bespoke testing box, so it doesn't look like the two dark packages below it */
+.custom-banner{background:#e6f2fa;border:1px solid #b9d7ea;box-shadow:none}
+.custom-banner .custom-banner-icon{background:#fff;color:#1769aa}.custom-banner .custom-banner-icon svg{color:#1769aa;stroke:#1769aa}
+.custom-banner .custom-banner-label{color:#1769aa}.custom-banner .custom-banner-title{color:#102a43}.custom-banner .custom-banner-desc{color:#40566a}
+.custom-banner .custom-banner-btn.solid{background:#1769aa;color:#fff;border-color:#1769aa}.custom-banner .custom-banner-btn.solid:hover{background:#125789}
+.custom-banner .custom-banner-btn.outline{background:#fff;color:#125789;border-color:#1769aa;outline-style:none}.custom-banner .custom-banner-btn:focus-visible{outline:3px solid #102a43;outline-offset:2px}.custom-banner .custom-banner-btn.outline:hover{background:#d3e7f4}
