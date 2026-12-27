@@ -58,7 +58,7 @@
             + '<span class="pld-festive-tag">' + SPARK + ' New Year offer</span>'
             + '<span class="pld-festive-text">'
             + '<span class="pld-festive-long"><b>FREE home blood testing</b> across South Yorkshire this New Year</span>'
-            + '<span class="pld-festive-short">' + SPARK + ' <b>FREE home blood testing</b> across South Yorkshire</span>'
+            + '<span class="pld-festive-short">' + SPARK + ' <b>New Year offer:</b> <b>FREE home blood testing</b> across South Yorkshire</span>'
             + '</span>'
             + '<span class="pld-festive-arrow">Book →</span>'
             + '<a class="pld-festive-cta" href="' + BOOK_URL + '">Book a home visit →</a>'
