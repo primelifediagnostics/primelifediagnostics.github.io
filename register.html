@@ -266,7 +266,12 @@
           <div class="hp" aria-hidden="true"><label>Website <input id="website" tabindex="-1" autocomplete="off"></label></div>
 
           <div class="field" style="margin-top:24px">
-            <label class="consent"><input type="checkbox" id="consent">
+            <label class="consent" style="cursor:pointer"><input type="checkbox" id="consent_terms">
+              <span>I'm 18 or over and I agree to the <a class="underline font-semibold" style="color:var(--blue)" href="terms.html" target="_blank" rel="noopener">terms and conditions</a>. I understand my results will be reviewed by a Prime Life Diagnostics doctor.</span></label>
+            <p class="ferr" data-for="consent_terms"></p>
+          </div>
+          <div class="field">
+            <label class="consent" style="cursor:pointer"><input type="checkbox" id="consent">
               <span>I agree that Prime Life Diagnostics may keep these details on my patient record, as described in the <a class="underline font-semibold" style="color:var(--blue)" href="privacy-policy.html" target="_blank" rel="noopener">privacy policy</a>.</span></label>
             <p class="ferr" data-for="consent"></p>
           </div>
@@ -435,13 +440,14 @@
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('email'))) errs.push(['email', 'Please enter a valid email address.']);
         var digits = v('phone').replace(/\D/g, '');
         if (digits.length < 10 || digits.length > 15) errs.push(['phone', 'Please enter a valid phone number.']);
+        if (!$('consent_terms').checked) errs.push(['consent_terms', 'Please tick the box to confirm you\'re 18+ and accept the terms.']);
         if (!$('consent').checked) errs.push(['consent', 'Please tick the box to agree to our privacy policy.']);
         errs.forEach(function (e) { setErr(e[0], e[1]); });
         if (errs.length) { focusField(errs[0][0]); return null; }
         return {
           full_name: name, dob: dob, sex: sex.value,
           address_line1: v('address_line1'), address_line2: v('address_line2'), town: v('town'), postcode: v('postcode').toUpperCase(),
-          email: v('email').toLowerCase(), phone: v('phone'), consent: true,
+          email: v('email').toLowerCase(), phone: v('phone'), consent_terms: true, consent: true,
           website: $('website').value, elapsed_ms: Date.now() - started
         };
       }
