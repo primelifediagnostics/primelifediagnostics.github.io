@@ -689,14 +689,35 @@ function markerCard(m,patient){
     </div></div>`;
 }
 function trendSVG(hist,m){
+  hist=hist.filter(h=>!isNaN(+h.m.value)&&(h.m===m||(h.m.unit||"")===(m.unit||"")));   // never join results reported in different units
   if(hist.length<2) return `<p class="small muted">A trend will show once you have more than one result for this test.</p>`;
-  const vals=hist.map(h=>+h.m.value); const lo=Math.min(...vals,m.min??Infinity)*0.85, hi=Math.max(...vals,m.max??-Infinity)*1.1;
-  const W=300,H=90,P=18, x=i=>P+i*(W-2*P)/(hist.length-1), y=v=>H-P-(v-lo)/((hi-lo)||1)*(H-2*P);
-  const band=(m.min!=null||m.max!=null)?`<rect x="0" y="${y(m.max??hi)}" width="${W}" height="${Math.max(0,y(m.min??lo)-y(m.max??hi))}" fill="#e4f5ec"/>`:"";
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${band}
-    <polyline fill="none" stroke="#0f2b46" stroke-width="2" points="${hist.map((h,i)=>x(i)+","+y(+h.m.value)).join(" ")}"/>
-    ${hist.map((h,i)=>`<circle cx="${x(i)}" cy="${y(+h.m.value)}" r="4" fill="${{green:'#1f9d63',amber:'#d98a0b',red:'#d6453d'}[statusOf(h.m).key]||'#999'}"/><text x="${x(i)}" y="${y(+h.m.value)-8}" font-size="10" text-anchor="middle" fill="#334155">${h.m.value}</text><text x="${x(i)}" y="${H-3}" font-size="9" text-anchor="middle" fill="#64748b">${new Date(h.d).toLocaleDateString('en-GB',{month:'short',year:'2-digit'})}</text>`).join("")}
-  </svg><div class="small muted">Green band = normal range</div>`;
+  const i=hist.findIndex(h=>h.m===m), a=hist[i-1], my=d=>new Date(d).toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+  const diff=a?+m.value-+a.m.value:0;
+  return `${a?`<div class="tr-sum">${diff?(diff>0?"Up from ":"Down from "):"Unchanged from "}<b>${a.m.value}</b> in ${my(a.d)}</div>`:""}${trendChart(hist,m)}`;
+}
+/* One chart for patients and staff. hist = [{d,m}] oldest first; m = the result to highlight, whose range is drawn.
+   Labels are HTML placed by percentage, so text never stretches with the width of the card. */
+function trendChart(hist,m){
+  const H=184,T=36,B=42, n=hist.length, vs=hist.map(h=>+h.m.value), lo=m.min, hi=m.max, ranged=lo!=null||hi!=null;
+  const all=[...vs,...[lo,hi].filter(v=>v!=null).map(Number)], mn=Math.min(...all), mx=Math.max(...all), span=mx-mn||Math.abs(mx)*.2||1;
+  const y=v=>T+(mx-v)/span*(H-T-B), x=i=>n>1?i/(n-1)*100:50;
+  const top=hi!=null?y(+hi):0, bot=lo!=null?y(+lo):H;
+  let yh=top, yl=bot; if(hi!=null&&lo!=null&&yl-yh<15){const c=(yh+yl)/2;yh=c-7.5;yl=c+7.5}
+  const col={green:"var(--green)",amber:"var(--amber)",red:"var(--red)"}, words={green:"In range",amber:"Borderline",red:"Out of range"};
+  const pts=hist.map((h,i)=>{const s=statusOf(h.m), v=vs[i], now=h.m===m, dip=(i===0||vs[i-1]>v)&&(i===n-1||vs[i+1]>v);
+    const day=new Date(h.d).toLocaleDateString("en-GB",{day:"numeric",month:"short"}), yr=new Date(h.d).getFullYear();
+    return `<div class="tr-pt${now?" now":""}${dip?" dip":""} ${s.key}" style="left:${x(i)}%;top:${y(v)}px" title="${esc(`${dt(h.d)}: ${h.m.value} ${unitTxt(h.m.unit)} (${s.label})`)}"><i style="background:${col[s.key]||"#7a8096"}"></i><b>${h.m.value}</b></div><div class="tr-date${now?" now":""}" style="left:${x(i)}%">${day}<br>${yr}</div>`}).join("");
+  const seen=["green","amber","red"].filter(k=>hist.some(h=>statusOf(h.m).key===k));
+  const moved=hist.some(h=>(h.m.min??null)!==(lo??null)||(h.m.max??null)!==(hi??null));
+  return `<div class="tr" onclick="event.stopPropagation()" role="img" aria-label="${esc(`${info(m).name}, ${unitTxt(m.unit)}. ${hist.map(h=>`${dt(h.d)}: ${h.m.value}, ${statusOf(h.m).label}`).join("; ")}`)}">
+    <div class="tr-box">${ranged?`<div class="tr-axis" style="height:${H}px">${hi!=null?`<span style="top:${yh}px">${fmt(hi)}</span>`:""}${lo!=null?`<span style="top:${yl}px">${fmt(lo)}</span>`:""}</div>`:""}
+      <div class="tr-scroll"><div class="tr-plot" style="height:${H+38}px;min-width:${64+(n-1)*45}px">
+        ${ranged?`<div class="tr-band${hi!=null?" hi":""}${lo!=null?" lo":""}" style="top:${top}px;height:${Math.max(0,bot-top)}px"></div>`:""}<div class="tr-base" style="top:${H}px"></div>
+        <div class="tr-in"><svg viewBox="0 0 100 ${H}" preserveAspectRatio="none" style="height:${H}px" aria-hidden="true"><polyline points="${vs.map((v,i)=>x(i)+","+y(v)).join(" ")}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>${pts}</div>
+      </div></div></div>
+    <div class="tr-key">${ranged?`<span><i class="band"></i>Normal range ${esc(rangeText(m))} ${esc(unitTxt(m.unit))}</span>`:""}${seen.map(k=>`<span><i style="background:${col[k]}"></i>${words[k]}</span>`).join("")}</div>
+    ${n>5?`<div class="tr-note">Swipe or scroll the graph sideways to see earlier results.</div>`:""}
+    ${ranged&&moved?`<div class="tr-note">The lab's range has changed between tests. The band shows the range for the highlighted result; each dot is coloured using the range at the time.</div>`:""}</div>`;
 }
 function pDocs(V){
   V.innerHTML=`<div class="top"><div><h1>Documents</h1><p class="sub">Lab reports and letters from the clinic.</p></div></div>
@@ -1367,9 +1388,7 @@ function overviewCards(p){
 function trendCard(p){
   const by=new Map(); p.reports.slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach(r=>{const seen=new Set();r.markers.forEach(m=>{if(typeof m.value!=="number"||!m.name)return;const k=m.name.trim().toLowerCase()+"|"+(m.unit||"");if(seen.has(k))return;seen.add(k);if(!by.has(k))by.set(k,[]);by.get(k).push({d:r.date,m})})});
   const l=[...by.values()].filter(v=>v.length>1); if(!l.length) return "";
-  const col={green:"#1f9d61",amber:"#c98209",red:"#d64545"}, one=v=>{const L=v[v.length-1].m,vs=v.map(x=>x.m.value),lo=L.min,hi=L.max,all=[...vs,...[lo,hi].filter(x=>x!=null)],mn=Math.min(...all),mx=Math.max(...all),pad=(mx-mn)*.18||Math.abs(mx)*.1||1;
-    const y=q=>102-(q-mn+pad)/(mx-mn+2*pad)*76, w=Math.max(300,v.length*78), X=i=>40+i*((w-80)/(v.length-1)), top=hi!=null?y(hi):10, bot=lo!=null?y(lo):106;
-    return `<figure style="margin:0;min-width:0"><figcaption><b>${esc(L.name)}</b> <span class="small muted">${esc(L.unit||"")}${lo!=null||hi!=null?`, range ${esc(rangeText(L))}`:""}</span></figcaption><div style="overflow-x:auto"><svg viewBox="0 0 ${w} 130" style="width:100%;min-width:${v.length>4?w:0}px;max-width:${Math.max(420,w)}px;display:block;margin-top:6px" role="img" aria-label="${esc(L.name)}: ${v.map(x=>dt(x.d)+" "+x.m.value).join(", ")}">${lo!=null||hi!=null?`<rect x="0" width="${w}" y="${top}" height="${Math.max(0,bot-top)}" fill="#e2f4ea"/>`:""}<polyline points="${v.map((x,i)=>X(i)+","+y(x.m.value)).join(" ")}" fill="none" stroke="#2f3660" stroke-width="2"/>${v.map((x,i)=>`<circle cx="${X(i)}" cy="${y(x.m.value)}" r="5" fill="${col[statusOf(x.m).key]||"#7a8096"}"/><text x="${X(i)}" y="${y(x.m.value)-10}" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e2440">${x.m.value}</text><text x="${X(i)}" y="125" text-anchor="middle" font-size="12" fill="#6b7187">${new Date(x.d).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"2-digit"})}</text>`).join("")}</svg></div></figure>`};
+  const one=v=>{const L=v[v.length-1].m;return `<figure style="margin:0;min-width:0"><figcaption><b>${esc(L.name)}</b> <span class="small muted">${esc(unitTxt(L.unit))}</span></figcaption>${trendChart(v,L)}</figure>`};
   const grid=a=>`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:22px">${a.map(one).join("")}</div>`;
   return `<div class="card" style="margin-top:18px"><h3 style="margin-bottom:4px">Results over time</h3><p class="small muted" style="margin:0 0 16px">Staff only. Tests this patient has had more than once. The green band is the lab's range on the latest report.</p>${grid(l.slice(0,9))}${l.length>9?`<details style="margin-top:18px"><summary style="cursor:pointer;font-weight:600">Show ${l.length-9} more</summary><div style="margin-top:14px">${grid(l.slice(9))}</div></details>`:""}</div>`;
 }
