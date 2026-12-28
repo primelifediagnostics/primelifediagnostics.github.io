@@ -8,7 +8,7 @@
 (function () {
     var OFFER_ON = true;
     var SPARK = "<svg viewBox='0 0 24 24' fill='currentColor' aria-hidden='true' style='width:1em;height:1em;display:inline-block;vertical-align:-.12em'><path d='M10 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 2l.8 2.200L22 5l-2.200.8L19 8l-.8-2.200L16 5l2.200-.8zM19 16l.8 2.200L22 19l-2.200.8L19 22l-.8-2.200L16 19l2.200-.8z'/></svg>";
-    var BOOK_URL = "/appointment.html?mode=festive";
+    var BOOK_URL = "/appointment.html";
     if (!OFFER_ON) return;
 
     var css = ""
@@ -53,7 +53,7 @@
         bar.setAttribute("role", "region");
         bar.setAttribute("aria-label", "New Year offer");
         bar.innerHTML = ''
-            + '<a class="pld-festive-link" href="' + BOOK_URL + '" aria-label="Book a free home visit"></a>'
+            + '<a class="pld-festive-link" href="' + BOOK_URL + '" aria-label="Book a blood test"></a>'
             + '<div class="pld-festive-inner">'
             + '<span class="pld-festive-tag">' + SPARK + ' New Year offer</span>'
             + '<span class="pld-festive-text">'
@@ -61,7 +61,7 @@
             + '<span class="pld-festive-short">' + SPARK + ' <b>New Year offer:</b> <b>10% off all blood tests.</b> <b>FREE home visits</b> in South Yorkshire only</span>'
             + '</span>'
             + '<span class="pld-festive-arrow">Book →</span>'
-            + '<a class="pld-festive-cta" href="' + BOOK_URL + '">Book a home visit →</a>'
+            + '<a class="pld-festive-cta" href="' + BOOK_URL + '">Book now →</a>'
             + '</div>'
             + '<button class="pld-festive-close" type="button" aria-label="Close offer">×</button>';
         document.body.insertBefore(bar, document.body.firstChild);
