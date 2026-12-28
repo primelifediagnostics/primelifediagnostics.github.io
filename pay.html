@@ -326,7 +326,7 @@
           '<dt>Reference</dt><dd><b>' + esc(b.ref) + '</b></dd>' +
           '<dt>When</dt><dd>' + esc(whenText(b)) + '</dd>' +
           '<dt>Where</dt><dd>' + (b.mode === 'home' ? 'Home collection' : 'Prime Life Diagnostics, 105 Scrooby Road, Bircotes, Doncaster, DN11 8JN') + '</dd>' +
-          '<dt>Tests</dt><dd>' + (b.tests || []).map(esc).join('<br>') + '</dd>' +
+          '<dt>Tests</dt><dd>' + ((b.tests || []).map(esc).join('<br>') || 'None added yet') + '</dd>' +
           '<dt>Total</dt><dd><b>' + money(b.total) + '</b>' + (b.paid ? ' – paid, thank you' : '') + '</dd></dl>';
       }
 
