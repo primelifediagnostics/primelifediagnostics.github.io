@@ -57,8 +57,8 @@
             + '<div class="pld-festive-inner">'
             + '<span class="pld-festive-tag">' + SPARK + ' New Year offer</span>'
             + '<span class="pld-festive-text">'
-            + '<span class="pld-festive-long"><b>FREE home blood testing</b> across South Yorkshire this New Year</span>'
-            + '<span class="pld-festive-short">' + SPARK + ' <b>New Year offer:</b> <b>FREE home blood testing</b> across South Yorkshire</span>'
+            + '<span class="pld-festive-long"><b>10% off all blood tests</b> + <b>FREE home blood testing</b> across South Yorkshire</span>'
+            + '<span class="pld-festive-short">' + SPARK + ' <b>New Year offer:</b> <b>10% off all blood tests</b> + <b>FREE home visits</b> in South Yorkshire</span>'
             + '</span>'
             + '<span class="pld-festive-arrow">Book →</span>'
             + '<a class="pld-festive-cta" href="' + BOOK_URL + '">Book a home visit →</a>'
@@ -77,8 +77,8 @@
         a.innerHTML = ''
             + '<span class="pld-festive-hero-icon" aria-hidden="true">' + SPARK + '</span>'
             + '<span><small>New Year offer</small>'
-            + '<strong>FREE home blood testing across South Yorkshire</strong>'
-            + '<span class="pld-sub">We come to you at no extra cost. You only pay for your tests →</span></span>';
+            + '<strong>10% off all blood tests + FREE home blood testing across South Yorkshire</strong>'
+            + '<span class="pld-sub">We come to you at no extra cost. You only pay for your tests, with 10% already off the prices shown →</span></span>';
         spot.insertBefore(a, spot.firstChild);
         var hero = spot.closest(".hero");
         if (hero && parseFloat(getComputedStyle(hero).paddingTop) < 36) hero.classList.add("pld-has-callout");
