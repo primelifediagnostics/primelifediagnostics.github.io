@@ -692,6 +692,14 @@
   <link rel="stylesheet" href="/assets/test-gallery.css?v=2">
 <style>/* compact space above the page heading */.hero-tight{padding-top:38px}@media(max-width:767px){.hero-tight{padding-top:28px}}</style>
 <style id="platinum-badge">h1 .metal{width:fit-content;margin:16px 0 0;font-size:18px;line-height:1.2;font-weight:600;border-radius:4px;padding:6px 14px}.metal.platinum{display:flex;align-items:center;gap:6px;background:linear-gradient(120deg,#dde3e8,#fff 50%,#cfd7de);color:#102a43;box-shadow:inset 0 0 0 1.5px #d8b56d}</style>
+  <style>
+    /* Keep the desktop menu on one line on smaller laptop screens */
+    .desktop-links a { white-space: nowrap; }
+    @media (min-width: 1024px) and (max-width: 1279px) {
+      .desktop-links { gap: 1rem; }
+      .desktop-links .nav-how-it-works { display: none; }
+    }
+  </style>
 </head>
 
 
@@ -740,7 +748,7 @@
             <!-- Desktop Navigation -->
 
             <div
-                class="hidden lg:flex items-center gap-7">
+                class="desktop-links hidden lg:flex items-center gap-7">
 
                 <a
                     href="index.html"
@@ -788,6 +796,12 @@
                 </a>
 
 
+                <a href="/portal/"
+               class="inline-flex items-center gap-2 text-sm font-medium text-[#1a237e] border border-[#1a237e]/30 rounded-full px-4 py-2 hover:bg-[#1a237e] hover:text-white transition">
+                <i data-feather="user" class="w-4 h-4"></i>
+                Patient Login
+            </a>
+
                 <a
                     href="appointment.html?test=comprehensive-male"
                     class="btn-primary text-sm">
@@ -801,14 +815,27 @@
 
             <!-- Mobile Button -->
 
+            <!-- Mobile: Patient Login button + menu button -->
+
+        <div class="flex items-center gap-3 lg:hidden">
+
+            <a href="/portal/"
+               class="inline-flex items-center gap-1.5 text-sm font-semibold text-white bg-[#1a237e] rounded-full px-4 py-2 shadow-sm whitespace-nowrap"
+               aria-label="Patient Login">
+                <i data-feather="user" class="w-4 h-4"></i>
+                <span><span class="hidden sm:inline">Patient </span>Login</span>
+            </a>
+
             <button
                 id="menu-btn"
-                class="lg:hidden text-gray-700"
+                class="text-gray-700"
                 aria-label="Open menu">
 
                 <i data-feather="menu"></i>
 
             </button>
+
+        </div>
 
         </div>
 
@@ -883,6 +910,12 @@
 
         </a>
 
+
+        <a href="/portal/"
+           class="text-xl text-[#1a237e] font-medium inline-flex items-center gap-2">
+            <i data-feather="user"></i>
+            Patient Login
+        </a>
 
         <a
             href="appointment.html?test=comprehensive-male"
@@ -4263,6 +4296,10 @@ Calcium is an essential mineral that plays a vital role in maintaining strong bo
 
                         Book Appointment
 
+                    </a>
+
+                    <a href="/portal/" class="block text-gray-400 hover:text-white">
+                        Patient Login
                     </a>
 
                 </div>

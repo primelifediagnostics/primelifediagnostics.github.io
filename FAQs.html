@@ -1204,6 +1204,15 @@ nav {
   ]
 }</script>
 <style>/* compact space above the page heading */.hero-tight{padding-top:44px;padding-bottom:56px}@media(max-width:767px){.hero-tight{padding-top:28px;padding-bottom:44px}}</style>
+  <style>
+    /* Patient Login button in the menu */
+    .nav-links a { white-space: nowrap; }
+    .nav-links a.nav-portal { display: inline-flex; align-items: center; gap: 8px; color: #1a237e; font-size: 14px; font-weight: 500; border: 1px solid rgba(26,35,126,.3); border-radius: 999px; padding: 8px 16px; }
+    .nav-links a.nav-portal:hover { background: #1a237e; color: #fff; }
+    .nav-mobile-actions { display: none; align-items: center; gap: 12px; }
+    @media (max-width: 1279px) { .nav-links { gap: 16px; } }
+    @media (max-width: 1023px) { .nav-links { display: none; } .mobile-menu-btn { display: block; } .nav-mobile-actions { display: flex; } }
+  </style>
 </head>
 
 <body>
@@ -1271,6 +1280,11 @@ nav {
 
             </a>
 
+            <a href="/portal/" class="nav-portal">
+                <i data-feather="user" class="w-4 h-4"></i>
+                Patient Login
+            </a>
+
             <a
                 href="appointment.html"
                 class="btn-primary nav-book-button text-sm px-5 py-3">
@@ -1282,7 +1296,16 @@ nav {
         </nav>
 
 
-        <button
+        <div class="nav-mobile-actions">
+
+            <a href="/portal/"
+               class="inline-flex items-center gap-1.5 text-sm font-semibold text-white bg-[#1a237e] rounded-full px-4 py-2 shadow-sm whitespace-nowrap"
+               aria-label="Patient Login">
+                <i data-feather="user" class="w-4 h-4"></i>
+                <span><span class="hidden sm:inline">Patient </span>Login</span>
+            </a>
+
+            <button
             id="mobile-menu-btn"
             class="mobile-menu-btn"
             aria-label="Open menu"
@@ -1292,6 +1315,8 @@ nav {
             <i data-feather="menu"></i>
 
         </button>
+
+        </div>
 
     </div>
 
@@ -1342,6 +1367,10 @@ nav {
 
         <a href="FAQs.html" class="mobile-active">
             FAQs
+        </a>
+
+        <a href="/portal/">
+            Patient Login
         </a>
 
         <a
@@ -2637,6 +2666,10 @@ nav {
 
                         Book Appointment
 
+                    </a>
+
+                    <a href="/portal/" class="block text-gray-400 hover:text-white transition">
+                        Patient Login
                     </a>
 
                 </div>

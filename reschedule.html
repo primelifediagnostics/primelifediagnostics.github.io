@@ -129,6 +129,14 @@
   <!-- Cookie consent + Google Analytics / Google Ads (loads only after consent) -->
   <script src="/tracking.js"></script>
   <link rel="stylesheet" href="/assets/tailwind.css">
+  <style>
+    /* Keep the desktop menu on one line on smaller laptop screens */
+    .desktop-links a { white-space: nowrap; }
+    @media (min-width: 1024px) and (max-width: 1279px) {
+      .desktop-links { gap: 1rem; }
+      .desktop-links .nav-how-it-works { display: none; }
+    }
+  </style>
 </head>
 <body>
   <!-- PROMOTIONAL BAR (same as index.html) -->
@@ -151,20 +159,39 @@
         </a>
 
         <!-- Desktop navigation -->
-        <div class="hidden lg:flex items-center gap-7">
+        <div class="desktop-links hidden lg:flex items-center gap-7">
           <a href="bloodtestspanels.html" class="text-sm text-gray-600 hover:text-blue-700">Blood Tests</a>
-          <a href="index.html#how-it-works" class="text-sm text-gray-600 hover:text-blue-700">How It Works</a>
+          <a href="index.html#how-it-works" class="nav-how-it-works text-sm text-gray-600 hover:text-blue-700">How It Works</a>
           <a href="chooseus.html" class="text-sm text-gray-600 hover:text-blue-700">Why Us</a>
           <a href="ourmission.html" class="text-sm text-gray-600 hover:text-blue-700">About</a>
           <a href="location.html" class="text-sm text-gray-600 hover:text-blue-700">Find Us</a>
           <a href="FAQs.html" class="text-sm text-gray-600 hover:text-blue-700">FAQs</a>
+          <a href="/portal/"
+               class="inline-flex items-center gap-2 text-sm font-medium text-[#1a237e] border border-[#1a237e]/30 rounded-full px-4 py-2 hover:bg-[#1a237e] hover:text-white transition">
+                <i data-feather="user" class="w-4 h-4"></i>
+                Patient Login
+            </a>
+
           <a href="appointment.html" class="btn-primary text-sm px-5 py-3">Book Now</a>
         </div>
 
         <!-- Mobile button -->
-        <button id="menu-btn" class="lg:hidden text-gray-700" aria-label="Open menu">
+        <!-- Mobile: Patient Login button + menu button -->
+
+        <div class="flex items-center gap-3 lg:hidden">
+
+            <a href="/portal/"
+               class="inline-flex items-center gap-1.5 text-sm font-semibold text-white bg-[#1a237e] rounded-full px-4 py-2 shadow-sm whitespace-nowrap"
+               aria-label="Patient Login">
+                <i data-feather="user" class="w-4 h-4"></i>
+                <span><span class="hidden sm:inline">Patient </span>Login</span>
+            </a>
+
+            <button id="menu-btn" class="text-gray-700" aria-label="Open menu">
           <i data-feather="menu"></i>
         </button>
+
+        </div>
 
       </div>
     </div>
@@ -182,6 +209,12 @@
       <a href="ourmission.html" class="text-xl text-gray-700">About</a>
       <a href="location.html" class="text-xl text-gray-700">Find Us</a>
       <a href="FAQs.html" class="text-xl text-gray-700">FAQs</a>
+      <a href="/portal/"
+           class="text-xl text-[#1a237e] font-medium inline-flex items-center gap-2">
+            <i data-feather="user"></i>
+            Patient Login
+        </a>
+
       <a href="appointment.html" class="btn-primary">Book Appointment</a>
     </div>
   </div>
@@ -240,6 +273,10 @@
             <a href="ourmission.html" class="block text-gray-400 hover:text-white">Our Mission</a>
             <a href="FAQs.html" class="block text-gray-400 hover:text-white">FAQs</a>
             <a href="appointment.html" class="block text-gray-400 hover:text-white">Book Appointment</a>
+
+            <a href="/portal/" class="block text-gray-400 hover:text-white">
+                Patient Login
+            </a>
           </div>
         </div>
 

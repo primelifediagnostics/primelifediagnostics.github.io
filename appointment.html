@@ -553,6 +553,15 @@
     "@id": "https://primelifediagnostics.co.uk/#clinic"
   }
 }</script>
+  <style>
+    /* Patient Login button in the menu */
+    .nav-links a { white-space: nowrap; }
+    .nav-links a.nav-portal { display: inline-flex; align-items: center; gap: 8px; color: #1a237e; font-size: 14px; font-weight: 500; border: 1px solid rgba(26,35,126,.3); border-radius: 999px; padding: 8px 16px; }
+    .nav-links a.nav-portal:hover { background: #1a237e; color: #fff; }
+    .nav-mobile-actions { display: none; align-items: center; gap: 12px; }
+    @media (max-width: 1279px) { .nav-links { gap: 16px; } }
+    @media (max-width: 1023px) { .nav-links { display: none; } .mobile-menu-btn { display: block; } .nav-mobile-actions { display: flex; } }
+  </style>
 </head>
 
 <body>
@@ -591,10 +600,24 @@
             <a href="ourmission.html">About Us</a>
             <a href="location.html">Find Us</a>
             <a href="FAQs.html">FAQs</a>
+            <a href="/portal/" class="nav-portal">
+                <i data-feather="user" class="w-4 h-4"></i>
+                Patient Login
+            </a>
+
             <a href="appointment.html" class="btn-primary nav-book-button text-sm px-5 py-3">Book Now</a>
         </nav>
 
-        <button
+        <div class="nav-mobile-actions">
+
+            <a href="/portal/"
+               class="inline-flex items-center gap-1.5 text-sm font-semibold text-white bg-[#1a237e] rounded-full px-4 py-2 shadow-sm whitespace-nowrap"
+               aria-label="Patient Login">
+                <i data-feather="user" class="w-4 h-4"></i>
+                <span><span class="hidden sm:inline">Patient </span>Login</span>
+            </a>
+
+            <button
             id="mobile-menu-btn"
             class="mobile-menu-btn"
             aria-label="Open menu"
@@ -602,6 +625,8 @@
             aria-expanded="false">
             <i data-feather="menu"></i>
         </button>
+
+        </div>
 
     </div>
 
@@ -633,6 +658,10 @@
         <a href="location.html">Find Us</a>
         <a href="ourmission.html">About Us</a>
         <a href="FAQs.html">FAQs</a>
+        <a href="/portal/">
+            Patient Login
+        </a>
+
         <a href="appointment.html" class="btn-primary mobile-book-button">Book Appointment</a>
     </div>
 
@@ -822,6 +851,10 @@
                     <a href="location.html" class="block text-gray-400 hover:text-white transition">Find Us</a>
                     <a href="FAQs.html" class="block text-gray-400 hover:text-white transition">FAQs</a>
                     <a href="appointment.html" class="block text-gray-400 hover:text-white transition">Book Appointment</a>
+
+                    <a href="/portal/" class="block text-gray-400 hover:text-white transition">
+                        Patient Login
+                    </a>
                 </div>
             </div>
 

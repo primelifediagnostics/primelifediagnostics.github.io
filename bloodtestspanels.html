@@ -1117,6 +1117,14 @@
 </style>
   <link rel="stylesheet" href="/assets/tailwind.css">
     <script src="/festive-offer.js" defer></script>
+  <style>
+    /* Keep the desktop menu on one line on smaller laptop screens */
+    .desktop-links a { white-space: nowrap; }
+    @media (min-width: 1024px) and (max-width: 1279px) {
+      .desktop-links { gap: 1rem; }
+      .desktop-links .nav-how-it-works { display: none; }
+    }
+  </style>
 </head>
 
 
@@ -1161,7 +1169,7 @@
 
             <!-- Desktop Navigation -->
 
-            <div class="hidden lg:flex items-center gap-7">
+            <div class="desktop-links hidden lg:flex items-center gap-7">
 
                 <a
                     href="index.html"
@@ -1199,6 +1207,12 @@
                     FAQs
                 </a>
 
+                <a href="/portal/"
+               class="inline-flex items-center gap-2 text-sm font-medium text-[#1a237e] border border-[#1a237e]/30 rounded-full px-4 py-2 hover:bg-[#1a237e] hover:text-white transition">
+                <i data-feather="user" class="w-4 h-4"></i>
+                Patient Login
+            </a>
+
                 <a
                     href="appointment.html"
                     class="btn-primary text-sm">
@@ -1210,14 +1224,27 @@
 
             <!-- Mobile Menu Button -->
 
+            <!-- Mobile: Patient Login button + menu button -->
+
+        <div class="flex items-center gap-3 lg:hidden">
+
+            <a href="/portal/"
+               class="inline-flex items-center gap-1.5 text-sm font-semibold text-white bg-[#1a237e] rounded-full px-4 py-2 shadow-sm whitespace-nowrap"
+               aria-label="Patient Login">
+                <i data-feather="user" class="w-4 h-4"></i>
+                <span><span class="hidden sm:inline">Patient </span>Login</span>
+            </a>
+
             <button
                 id="menu-btn"
-                class="lg:hidden text-gray-700"
+                class="text-gray-700"
                 aria-label="Open menu">
 
                 <i data-feather="menu"></i>
 
             </button>
+
+        </div>
 
         </div>
 
@@ -1280,6 +1307,12 @@
             href="FAQs.html"
             class="text-xl text-gray-700">
             FAQs
+        </a>
+
+        <a href="/portal/"
+           class="text-xl text-[#1a237e] font-medium inline-flex items-center gap-2">
+            <i data-feather="user"></i>
+            Patient Login
         </a>
 
         <a
@@ -3162,6 +3195,10 @@
 
                         Book Appointment
 
+                    </a>
+
+                    <a href="/portal/" class="block text-gray-400 hover:text-white transition">
+                        Patient Login
                     </a>
 
                 </div>
