@@ -288,8 +288,7 @@ function navRender(y){const was=navLock;navLock=true;try{render()}finally{navLoc
 function navBlocked(){
   if(!$("busy").classList.contains("hidden")) return true;
   if($("modalRoot").innerHTML){
-    const typed=[...$("modalRoot").querySelectorAll("input,textarea")].some(x=>["checkbox","radio","file"].includes(x.type)?false:x.value!==x.defaultValue);
-    if(!typed||confirm("Close without saving? Anything you've typed will be lost.")) closeModal();
+    askCloseModal();
     return true;
   }
   if(page==="bookings"){try{return !!$("bkFrame").contentWindow.bookingsBack()}catch(e){}}
@@ -318,8 +317,13 @@ function render(){
   const views=role==="patient"?{dashboard:pDash,reports:pReports,report:pReport,documents:pDocs,profile:pProfile}:{"clinic-home":cHome,upload:cUpload,samples:cSamples,patients:cPatients,patient:cPatient,review:cReview,follow:cFollow};
   (views[page]||Object.values(views)[0])(V);
 }
+// closing by tapping outside, Cancel on a note, or Back: asks first if anything has been typed
+function askCloseModal(){
+  const typed=[...$("modalRoot").querySelectorAll("input,textarea")].some(x=>["checkbox","radio","file"].includes(x.type)?false:x.value!==x.defaultValue);
+  if(!typed||confirm("Close without saving? Anything you've typed will be lost.")) closeModal();
+}
 function closeModal(){$("modalRoot").innerHTML="";resetZoom()}
-function modal(html){$("modalRoot").innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`}
+function modal(html){$("modalRoot").innerHTML=`<div class="modal-bg" onclick="if(event.target===this)askCloseModal()"><div class="modal">${html}</div></div>`}
 
 /* =====================================================================
    BOOKINGS (staff only): the bookings manager opens inside the portal.
@@ -1397,7 +1401,7 @@ function noteModal(pid,nid,preset){
    <div class="field"><label for="cnBy">${n?"Edited by":"Written by"}</label><select class="inp" id="cnBy" required>${authorOptions()}</select></div>
    ${n?`<div class="field"><label for="cnWhy">Reason for the edit</label><input class="inp" id="cnWhy" required maxlength="300"></div>`:""}
    <p class="small muted">${n?"The current version is kept in the edit history.":"You can edit this later. Every version is kept."}</p>
-   <div class="row"><button type="button" class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn right">${n?"Save edit":"Save note"}</button></div></form>`);
+   <div class="row"><button type="button" class="btn ghost" onclick="askCloseModal()">Cancel</button><button class="btn right">${n?"Save edit":"Save note"}</button></div></form>`);
 }
 function ukTimeNow(){return new Date().toLocaleTimeString("en-GB",{timeZone:"Europe/London",hour:"2-digit",minute:"2-digit"})}
 // the time starts as "now"; if the note is dated another day, clear it unless staff typed it themselves
