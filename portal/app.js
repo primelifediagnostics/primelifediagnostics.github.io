@@ -1109,15 +1109,36 @@ function cSamples(V){
 function sampleModal(pid,sid){
   const x=sid?findSample(sid).x:null, lab=x?x.lab:SAMPLE_LABS[0], known=SAMPLE_LABS.includes(lab), p=db.patients.find(q=>q.id===pid);
   modal(`<h3>${x?"Edit sample":"Add sample"}</h3><form onsubmit="event.preventDefault();saveSample('${sid||""}')">
-   <div class="field"><label for="smPid">Patient</label>${p?`<input type="hidden" id="smPid" value="${p.id}"><div><b>${esc(p.name)}</b> <span class="small muted">${p.no} · DOB ${p.dob}</span></div>`:`<select class="inp" id="smPid" required><option value="">Choose patient…</option>${db.patients.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(q=>`<option value="${q.id}">${esc(q.name)} · ${q.dob}</option>`).join("")}</select>`}</div>
-   <div class="field"><label for="smTests">Tests requested</label><input class="inp" id="smTests" required value="${esc(x?x.tests:"")}" placeholder="e.g. Thyroid + thyroid antibodies"></div>
+   <div class="field"><label for="smPid">Patient</label>${p?`<input type="hidden" id="smPid" value="${p.id}"><div><b>${esc(p.name)}</b> <span class="small muted">${p.no} · DOB ${p.dob}</span></div>`:`<select class="inp" id="smPid" required onchange="loadBookedTests()"><option value="">Choose patient…</option>${db.patients.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(q=>`<option value="${q.id}">${esc(q.name)} · ${q.dob}</option>`).join("")}</select>`}</div>
+   <div class="field"><label for="smTests">Tests requested</label><input class="inp" id="smTests" required value="${esc(x?x.tests:"")}" placeholder="e.g. Thyroid + thyroid antibodies" oninput="smAuto=false">${x?"":`<div id="smBooked"></div>`}</div>
    <div class="field"><label for="smTrack">Tracking number</label><input class="inp" id="smTrack" value="${esc(x?x.tracking:"")}" placeholder="e.g. MZ123456789GB" autocapitalize="characters" autocomplete="off"></div>
    <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px"><div class="field"><label for="smLab">Lab</label><select class="inp" id="smLab" onchange="$('smOtherWrap').classList.toggle('hidden',this.value!=='__other')">${SAMPLE_LABS.map(l=>`<option${l===lab?" selected":""}>${l}</option>`).join("")}<option value="__other"${known?"":" selected"}>Other…</option></select></div>
     <div class="field"><label for="smSent">Date sent</label><input class="inp" id="smSent" type="date" value="${x?x.sent||"":today()}"></div></div>
    <div class="field${known?" hidden":""}" id="smOtherWrap"><label for="smOther">Lab name</label><input class="inp" id="smOther" value="${known?"":esc(lab)}"></div>
    <div class="field"><label for="smStatus">Status</label><select class="inp" id="smStatus">${Object.entries(SAMPLE_STATUS).map(([k,v])=>`<option value="${k}"${x&&x.status===k?" selected":""}>${v[0]}</option>`).join("")}</select></div>
    <div class="row"><button type="button" class="btn ghost" onclick="closeModal()">Cancel</button>${x?`<button type="button" class="btn ghost" style="color:var(--red);border-color:#f3c9c6" onclick="deleteSample('${sid}')">Delete</button>`:""}<button class="btn right">${x?"Save":"Add sample"}</button></div></form>`);
+  if(!x){ smAuto=true; loadBookedTests(); }
 }
+/* Add sample: fill in "Tests requested" from the patient's booking. The newest booking up to today is used, unless a
+   sample has already been logged since it. Staff can pick another booking or type over it; typed text is never replaced. */
+let smAuto=true, smBookings=[];
+const bookedOn=b=>b.appt_date||b.created_at.slice(0,10);
+const bookedTests=b=>(b.services||[]).map(s=>(s.name||"").trim()).filter(Boolean).join(", ");
+function pickBooking(list,samples){const b=list.find(b=>bookedOn(b)<=today()); return b&&!samples.some(x=>(x.sent||x.created.slice(0,10))>=bookedOn(b))?b:null}
+async function loadBookedTests(){
+  const pid=$("smPid").value, box=$("smBooked"); if(!box) return;
+  smBookings=[]; box.innerHTML=""; if(smAuto) $("smTests").value="";
+  if(!pid) return;
+  const {data,error}=await sb.from("bookings").select("id,appt_date,created_at,mode,services").eq("patient_id",pid).in("status",["confirmed","requested","completed","awaiting_payment"]);
+  if($("smBooked")!==box||$("smPid").value!==pid) return;   // form closed or patient changed while loading
+  if(error){console.error("booked tests",error);box.innerHTML=`<p class="small muted" style="margin:6px 0 0">Couldn't load this patient's bookings. Please type the tests.</p>`;return}
+  smBookings=data.filter(bookedTests).sort((a,b)=>bookedOn(b).localeCompare(bookedOn(a))||b.created_at.localeCompare(a.created_at));
+  if(!smBookings.length){box.innerHTML=`<p class="small muted" style="margin:6px 0 0">No booked tests found for this patient. Please type the tests.</p>`;return}
+  const auto=smAuto?pickBooking(smBookings,(db.patients.find(q=>q.id===pid)||{samples:[]}).samples):null;
+  box.innerHTML=`<label for="smBk" style="margin-top:10px">Fill in from a booking</label><select class="inp" id="smBk" onchange="useBooking(this.value)"><option value="">Choose booking…</option>${smBookings.map(b=>`<option value="${b.id}"${b===auto?" selected":""}>${b.appt_date?dt(b.appt_date):"Booked "+dt(b.created_at)}${b.mode==="home"?" (home visit)":""} · ${esc(bookedTests(b))}</option>`).join("")}</select>`;
+  if(auto) $("smTests").value=bookedTests(auto);
+}
+function useBooking(id){const b=smBookings.find(b=>b.id===id); if(b){$("smTests").value=bookedTests(b);smAuto=true}}
 async function saveSample(sid){
   const pid=$("smPid").value, tests=$("smTests").value.trim(), lab=$("smLab").value==="__other"?$("smOther").value.trim():$("smLab").value;
   if(!pid) return toast("Please choose a patient."); if(!tests) return toast("Please enter the tests requested."); if(!lab) return toast("Please enter the lab's name.");
