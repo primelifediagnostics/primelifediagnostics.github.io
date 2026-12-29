@@ -1283,7 +1283,9 @@ const api = {
       store.set(all);
       return {id, ref, total:t.total, status:st, payment_method:pm};
     }
-    return rpc("create_booking",{p});
+    const res = await rpc("create_booking",{p});
+    if(!res || !res.ref) throw new Error((res && res.message) || "Something went wrong – please try again or call us.");
+    return res;
   },
   async square(body){
     const r = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/square`,{method:"POST",
@@ -1493,7 +1495,7 @@ const views = {
         <input id="dob_y" name="dob_y" inputmode="numeric" maxlength="4" placeholder="YYYY" value="${esc(d.dob_y)}" aria-label="Year" autocomplete="bday-year"></div>
         <span class="hint">You must be 18 or over.</span></div>
       <div class="f"><label for="sex">Sex at birth <em>(for reference ranges)</em></label><select id="sex" name="sex"><option value="">Please choose</option><option value="female" ${d.sex==="female"?"selected":""}>Female</option><option value="male" ${d.sex==="male"?"selected":""}>Male</option></select></div>
-      ${f("email","Email",'type="email" autocomplete="email" required',"","Your confirmation is sent here.")}
+      ${f("email","Email",'type="email" autocomplete="email" required',"","Your confirmation is sent here. Each patient needs their own email address.")}
       ${f("phone","Mobile number",'type="tel" autocomplete="tel" required')}
       <h3 class="section-t">${isHome()?"Address for your home visit":"Your address"}</h3>
         ${f("address_line1","Address line 1",'autocomplete="address-line1" required',"full")}
@@ -1668,7 +1670,8 @@ async function next(){
   }catch(err){
     S.busy=false; S.error=err.message;
     if(/booked|available|too soon/i.test(err.message)){ S.step=2; S.time=null; try{ await loadTaken(); }catch(_){} }
-    render();
+    else if(/this email address/i.test(err.message)) S.step=3;
+    render(); toBooking();
   }
 }
 
