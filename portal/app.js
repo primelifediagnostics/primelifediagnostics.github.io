@@ -10,6 +10,7 @@ const CLINIC_EMAIL = "info@primelifediagnostics.co.uk";
 const CLINIC_PHONE = "01302 203565";
 const IDLE_MINUTES = 30;               // automatic sign-out after inactivity
 const pendingPatient = new URLSearchParams(location.search).get("patient");   // "Patient record" button in the Bookings manager
+const pendingNote = new URLSearchParams(location.search).get("note");   // "Add clinical note" button in the Bookings manager
 const pendingBookings = new URLSearchParams(location.search).get("tab")==="bookings";   // /portal/?tab=bookings opens straight on Bookings
 const LINK_HASH = location.hash;       // read now: Supabase clears the email-link details from the address as it starts
 let sb = null;
@@ -175,7 +176,7 @@ async function afterSignIn(){
     role="clinic"; me={name:staff.full_name,role:staff.role,user_id:user.id};
     busy(true,"Loading patients…");
     try{await loadClinicData()}finally{busy(false)}
-    showApp(); if(pendingPatient&&db.patients.some(p=>p.id===pendingPatient)) go("patient",{pid:pendingPatient,navParent:"patients"}); else go(pendingBookings?"bookings":"clinic-home");
+    showApp(); if(pendingPatient&&db.patients.some(p=>p.id===pendingPatient)){ go("patient",{pid:pendingPatient,navParent:"patients"}); if(pendingNote) noteModal(pendingPatient,null,BOOKING_NOTE_SETTING[pendingNote]); } else go(pendingBookings?"bookings":"clinic-home");
   } else {
     if(await needsMfaCode()) return startMfa();
     role="patient";
@@ -335,6 +336,9 @@ function showBookings(on){
 function closeBookings(){ document.body.classList.remove("bk-on"); $("bkHost").innerHTML=""; $("bkHost").classList.add("hidden"); $("view").classList.remove("hidden"); $("view").innerHTML=""; }
 // "Patient record" button on a booking: refresh the record first, as it may be new or changed
 async function openPatientFromBooking(pid){ await guard(async()=>{ await reloadPatient(pid); go("patient",{pid,navParent:"patients"}); },"Opening record…"); }
+// "Add clinical note" button on a booking: the note form opens over the booking and saves to that patient's record
+const BOOKING_NOTE_SETTING={clinic:"At the clinic",home:"Home visit"};
+async function addNoteFromBooking(pid,where){ await guard(async()=>{ await reloadPatient(pid); noteModal(pid,null,BOOKING_NOTE_SETTING[where]); },"Opening notes…"); }
 // "Book appointment" button on a patient record: opens Bookings with their details filled in
 function bookPatient(pid){
   const p=db.patients.find(x=>x.id===pid); if(!p) return; go("bookings");
@@ -1382,8 +1386,8 @@ function notesCard(p){
     ${p.notes.length?p.notes.map(n=>noteHtml(p,n)).join(""):'<p class="muted" style="margin:0">No clinical notes yet.</p>'}</div>`;
 }
 function authorOptions(cur){const l=[...NOTE_AUTHORS];if(cur&&!l.includes(cur))l.push(cur);return `<option value="">Choose name…</option>`+l.map(n=>`<option>${esc(n)}</option>`).join("")}
-function noteModal(pid,nid){
-  const p=db.patients.find(x=>x.id===pid), n=nid?p.notes.find(x=>x.id===nid):null, set=n?n.setting:"", other=!!set&&!NOTE_SETTINGS.includes(set);
+function noteModal(pid,nid,preset){
+  const p=db.patients.find(x=>x.id===pid), n=nid?p.notes.find(x=>x.id===nid):null, set=n?n.setting:preset||"", other=!!set&&!NOTE_SETTINGS.includes(set);
   modal(`<h3>${n?"Edit clinical note":"New clinical note"}</h3><p class="small muted">${esc(p.name)} · ${p.no} · DOB ${p.dob}</p><form onsubmit="event.preventDefault();saveNote('${pid}','${nid||""}')">
    <div class="field"><label for="cnBody">Note</label><textarea class="inp" id="cnBody" rows="10" maxlength="200000" required>${esc(n?n.body:"")}</textarea></div>
    <div class="field"><label for="cnOn">Date of the note</label><input class="inp" id="cnOn" type="date" max="${today()}" value="${n?n.on||"":today()}" ${n?"":"required"} onchange="noteDateChanged()"></div>
@@ -1411,7 +1415,7 @@ async function saveNote(pid,nid){
       const res=must(await sb.from("clinical_notes").update({body,author,noted_on:on,noted_time:time,setting,edit_reason:reason}).eq("id",nid).eq("version",n.version).select("id"),"Couldn't save note");
       if(!res.length){await reloadPatient(pid);throw new Error("Someone else has just edited this note. Close this, check their version, then try again.")}
     } else must(await sb.from("clinical_notes").insert({patient_id:pid,body,author,noted_on:on,noted_time:time,setting}),"Couldn't save note");
-    await reloadPatient(pid); closeModal(); toast(nid?"Edit saved. The earlier version is kept.":"Note saved."); render();
+    await reloadPatient(pid); closeModal(); toast(nid?"Edit saved. The earlier version is kept.":page==="bookings"?"Note saved on the patient's record.":"Note saved."); render();
   });
 }
 

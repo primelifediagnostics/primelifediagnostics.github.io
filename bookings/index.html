@@ -617,14 +617,22 @@ function exportCodeCsv(){
 
 const balanceText=b=>{const x=balance(b);return x>0?`${money(x)} still to pay`:x<0?`${money(-x)} to refund`:""};
 
+// straight to the patient's page, or a new clinical note saved on that patient's record
+function patientBtns(b){
+  if(!b.patient_id) return `<p class="muted">This booking isn't linked to a patient record, so there's no patient page or clinical notes to open from here.</p>`;
+  const url=`/portal/?patient=${encodeURIComponent(b.patient_id)}`;
+  return `<div class="row-actions" style="margin-bottom:12px"><a class="btn" style="text-decoration:none" href="${url}&note=${b.mode==="home"?"home":"clinic"}">+ Add clinical note</a><a class="btn sec" style="text-decoration:none" href="${url}">Go to patient page</a></div>`;
+}
+
 function drawer(b){
   if(!b) return "";
   const addr=[b.address_line1,b.address_line2,b.town,b.postcode].filter(Boolean).map(esc).join(", ");
   return `<div class="modal" data-act="close-bg"><div class="drawer" role="dialog" aria-label="Booking ${esc(b.ref)}">
     <button class="x" data-act="close" aria-label="Close">×</button>
     <h2>${esc(b.first_name)} ${esc(b.last_name)}</h2><div class="muted">${b.source==="staff"?`<span class="pill p-staff">${b.booked_by?"Booked":"Changed"} by staff</span> `:""}${esc(b.ref)} · booked ${new Date(b.created_at).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})}</div>
+    ${patientBtns(b)}
     ${paBox(b)}
-    <div class="row-actions" style="flex-wrap:wrap">${b.status==="cancelled"?"":`<button class="btn" data-edit-bk="${esc(b.id)}">✎ Edit booking</button><button class="btn sec" data-dy="invoice">${invDue(b)>0?"Invoice":"Receipt"}</button>`}${b.patient_id?`<a class="btn sec" style="text-decoration:none" href="/portal/?patient=${encodeURIComponent(b.patient_id)}">Patient record</a>`:""}</div>
+    <div class="row-actions" style="flex-wrap:wrap">${b.status==="cancelled"?"":`<button class="btn" data-edit-bk="${esc(b.id)}">✎ Edit booking</button><button class="btn sec" data-dy="invoice">${invDue(b)>0?"Invoice":"Receipt"}</button>`}</div>
     <dl class="kv">
       <dt>When</dt><dd>${b.appt_date?niceDate(b.appt_date)+(b.appt_time?" at "+ampm(b.appt_time.slice(0,5)):""):(b.offer==="festive_free_home"?"To be arranged – we call the patient":"To be arranged by the home collection service")}</dd>
       <dt>Type</dt><dd>${b.mode==="home"?(b.offer==="festive_free_home"?"Home visit – <b style=\"color:#b91c1c\">FREE home visit offer (South Yorkshire)</b>":"Home collection"):"In clinic"}</dd>
@@ -1167,7 +1175,8 @@ if(IN_PORTAL){
   document.head.insertAdjacentHTML("beforeend",`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600&family=Manrope:wght@400;600;700&display=swap">`);
   // working in Bookings counts as activity, so the portal's 30-minute sign-out timer stays correct
   ["click","keydown","mousemove","touchstart","scroll"].forEach(ev=>addEventListener(ev,()=>parent.resetIdle(),{passive:true,capture:true}));
-  document.addEventListener("click",e=>{ const l=e.target.closest('a[href^="/portal/?patient="]'); if(!l) return; e.preventDefault(); parent.openPatientFromBooking(new URL(l.href).searchParams.get("patient")); });
+  document.addEventListener("click",e=>{ const l=e.target.closest('a[href^="/portal/?patient="]'); if(!l) return; e.preventDefault(); const q=new URL(l.href).searchParams;
+    if(q.get("note")&&typeof parent.addNoteFromBooking==="function") parent.addNoteFromBooking(q.get("patient"),q.get("note")); else parent.openPatientFromBooking(q.get("patient")); });
 }
 // called by the portal's "Book appointment" button
 // The browser's Back button, passed on by the portal: close what's open, then go back through the sections.
