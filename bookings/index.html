@@ -421,7 +421,7 @@ const api={
 };
 
 /* ===================== state & views ===================== */
-const S={codeMonth:londonToday().slice(0,7),codeRate:Number(lsGet("pld_code_rate")||10),codeRows:[],payouts:[],promos:[],tab:"bookings",layout:["list","day","week","month"].includes(lsGet("pld_layout"))?lsGet("pld_layout"):"list",day:londonToday(),repMonth:londonToday().slice(0,7),rep:null,range:"upcoming",status:"active",q:"",list:[],open:null,services:[],settings:null,hours:[],blocked:[]};
+const S={codeMonth:londonToday().slice(0,7),codeRate:Number(lsGet("pld_code_rate")||10),codeRows:[],payouts:[],promos:[],tab:"bookings",layout:["list","day","week","month"].includes(lsGet("pld_layout"))?lsGet("pld_layout"):matchMedia("(max-width:700px)").matches?"day":"week",day:londonToday(),repMonth:londonToday().slice(0,7),rep:null,range:"upcoming",status:"active",q:"",list:[],open:null,services:[],settings:null,hours:[],blocked:[]};
 
 const TABS=[["bookings","Bookings"],["tests","Tests & prices"],["settings","Hours & settings"],["promos","Promo codes"],["closed","Closed dates"],["reports","Reports"]];
 function shell(inner){
