@@ -921,6 +921,18 @@ function nbQuiet(){
 // booking with no tests: allowed, but staff must confirm it every time a booking is made or its last test is removed
 const nbNoTestsOk=(p,ed)=>confirm(ed?`This will leave ${p.first_name} ${p.last_name}'s booking with no tests.\n\nPress OK to confirm, or Cancel to go back and add tests.`
   :`No tests have been added to this booking for ${p.first_name} ${p.last_name}.\n\nPress OK to confirm you want to book without tests, or Cancel to go back and add them.`);
+// one email = one patient: staff are warned if someone else already uses the email, and can choose to go ahead
+async function nbEmailOk(p,ed){
+  if(DEMO) return true;
+  const norm=x=>String(x||"").trim().replace(/\s+/g," ").toLowerCase(), email=norm(p.email), name=norm(p.first_name+" "+p.last_name);
+  if(!email||(ed&&norm(ed.email)===email&&ed.dob===p.dob)) return true;
+  const [a,b]=await Promise.all([sb.from("patients").select("id,patient_no,full_name,dob").eq("email",email),
+    sb.from("bookings").select("id,ref,first_name,last_name,dob").eq("email",email).eq("status","awaiting_payment")]);
+  if(a.error||b.error) throw new Error("Couldn't check whether this email is already in use. Please try again.");
+  const who=[...a.data.filter(x=>x.id!==ed?.patient_id&&!(x.dob===p.dob||(!x.dob&&norm(x.full_name)===name))).map(x=>`${x.full_name} (${x.patient_no})`),
+    ...b.data.filter(x=>x.id!==ed?.id&&x.dob!==p.dob).map(x=>`${x.first_name} ${x.last_name} (unpaid booking ${x.ref})`)];
+  return !who.length||confirm(`Warning: this email is already used by ${who.join(", ")}.\n\nIf this is a different person, one portal login would be linked to both records and could show the wrong person's results. Please ask for a different email.\n\nIf it's the same person, check the date of birth.\n\nPress OK to go ahead anyway, or Cancel to go back and change it.`);
+}
 const isClash=e=>/overlaps another appointment/.test(e.message||"");
 async function nbSaveEdit(btn){
   const err=$("#nb-err"), g=n=>(nbF(n)?.value||"").trim(), ed=NB.edit; err.textContent="";
@@ -939,6 +951,7 @@ async function nbSaveEdit(btn){
   btn.disabled=true; btn.textContent="Saving…";
   const done=()=>{ btn.disabled=false; btn.textContent="Save changes"; };
   try{
+    if(!await nbEmailOk(p,ed)){ done(); return; }
     if(!ed.paid&&ed.square_order_id){   // they may have paid the old price online in the last few minutes
       const c=await api.checkSquare(ed.id);
       if(c.paid){ S.list=await api.bookings(); NB.edit=S.list.find(x=>x.id===ed.id); nbTotal(); done(); err.textContent="This patient has just paid online. Check the price below, then save again."; return; } }
@@ -977,7 +990,8 @@ async function nbSave(btn){
   if(miss.length){ err.textContent="Please add: "+miss.join(", ")+"."; return; }
   if(noTests){ if(!nbNoTestsOk(p)) return; p.no_tests=true; }
   btn.disabled=true; btn.textContent="Booking…";
-  try{ let r; try{ r=await api.createStaffBooking(p); }
+  try{ if(!await nbEmailOk(p)){ btn.disabled=false; btn.textContent=nbBookLabel(); return; }
+    let r; try{ r=await api.createStaffBooking(p); }
     catch(e){ if(!isClash(e)) throw e; if(!confirm("That time overlaps another appointment. Book it anyway?")){ btn.disabled=false; btn.textContent=nbBookLabel(); return; } r=await api.createStaffBooking({...p,allow_overlap:true}); }
     document.querySelector(".nb-modal")?.remove(); NB.open=false; NB.patients=null;
     S.list=await api.bookings(); S.open=r.id; render();
