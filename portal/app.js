@@ -72,7 +72,7 @@ async function doSignUp(e){
   if(pw!==pw2) return toast("The two passwords don't match.");
   await guard(async()=>{
     must(await sb.auth.signUp({email,password:pw,options:{emailRedirectTo:SITE_URL}}),"Couldn't create account");
-    loginMsg("Check your email",`We've sent a confirmation link to <b>${esc(email)}</b>. Click it to activate your account, then come back here to sign in.<br><br><span class="small muted">Please use the same email address you gave the clinic, so your results can be linked to your account.</span>`);
+    loginMsg("Check your email",`If <b>${esc(email)}</b> is new to the portal, we've sent it a confirmation link. Click it to activate your account, then come back here to sign in.<br><br><b>Already have an account?</b> You can't create a second one with the same email – please sign in, or use the forgotten password link to reset it.<br><br><span class="small muted">Please use the same email address you gave the clinic, so your results can be linked to your account.</span>`);
   },"Creating account…");
 }
 async function doForgot(e){
@@ -999,7 +999,18 @@ function readPatientForm(){const name=$("npName").value.trim(),dobTxt=$("npDob")
 function newPatientModal(pref={}){
   modal(`<h3>New patient</h3>${patientForm({name:pref.name,dob:pref.dob,sex:pref.sex})}
   <div class="row"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn right" onclick="createPatient(${pref.fromUpload?"true":"false"})">Create patient</button></div>`)}
+// warn staff if another patient already uses this email: one portal login would be linked to both records
+async function sharedEmailOk(v,pid){
+  if(!v.email) return true;
+  if(pid){const cur=db.patients.find(x=>x.id===pid);if(cur&&(cur.email||"").trim().toLowerCase()===v.email) return true}
+  let q=sb.from("patients").select("id,patient_no,full_name").eq("email",v.email); if(pid) q=q.neq("id",pid);
+  const {data,error}=await q;
+  if(error){console.error("email check",error);toast("Couldn't check whether this email is already in use. Please try again.");return false}
+  if(!data.length) return true;
+  return confirm(`This email is already used by ${data.map(r=>`${r.full_name} (${r.patient_no})`).join(", ")}.\n\nIf these are different people, one portal login would be linked to both records and could show the wrong person's results. Please ask for a different email.\n\nSave with this email anyway?`);
+}
 async function createPatient(fromUpload){const v=readPatientForm();if(!v)return;
+  if(!await sharedEmailOk(v)) return;
   await guard(async()=>{
     const row=must(await sb.from("patients").insert(v).select().single(),"Couldn't create patient");
     await reloadPatient(row.id); audit("created_patient",{patient_id:row.id}); closeModal();
@@ -1010,6 +1021,7 @@ async function createPatient(fromUpload){const v=readPatientForm();if(!v)return;
 function editPatientModal(pid){const p=db.patients.find(x=>x.id===pid);
   modal(`<h3>Edit patient details</h3>${patientForm(p)}<div class="row"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn right" onclick="savePatient('${pid}')">Save</button></div>`)}
 async function savePatient(pid){const v=readPatientForm();if(!v)return;
+  if(!await sharedEmailOk(v,pid)) return;
   await guard(async()=>{must(await sb.from("patients").update(v).eq("id",pid),"Couldn't save");await reloadPatient(pid);audit("edited_patient",{patient_id:pid});closeModal();toast("Saved.");render()})}
 
 /* =====================================================================

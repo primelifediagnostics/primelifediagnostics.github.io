@@ -254,7 +254,7 @@
           <div class="field">
             <label class="lbl" for="email">Email address</label>
             <input class="inp" id="email" type="email" autocomplete="email" maxlength="254" placeholder="name@example.com">
-            <p class="hint">We'll use this for your results portal login and to contact you about your tests.</p>
+            <p class="hint">We'll use this for your results portal login and to contact you about your tests. Each patient needs their own email address, so please don't use one that another patient has registered with.</p>
             <p class="ferr" data-for="email"></p>
           </div>
           <div class="field">
@@ -456,8 +456,8 @@
         $('c-title').textContent = 'Thank you' + (first ? ', ' + first : '');
         $('c-lead').textContent = 'Your details have been sent to Prime Life Diagnostics.';
         var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-        $('c-card').innerHTML = '<h2>You\'re registered</h2>' +
-          '<p>We\'ve added your details to your secure patient record. We\'ve also emailed you a confirmation, with a link to set up your online results portal.</p>' +
+        $('c-card').innerHTML = '<h2>Please check your email</h2>' +
+          '<p>We\'ve emailed you to confirm what happens next. If your email address is already used by another patient, we can\'t complete your registration with it, and the email will explain what to do.</p>' +
           '<p class="mt-3">Can\'t see the email? Please check your junk or spam folder.</p>' +
           '<div class="mt-6 flex flex-col gap-3 sm:flex-row"><a class="btn-primary" href="appointment.html">Book a blood test</a>' +
           '<a class="btn-outline" href="tel:01302203565">Call 01302 203565</a></div>';
