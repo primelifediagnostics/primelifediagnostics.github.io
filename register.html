@@ -266,7 +266,7 @@
               <input class="inp" id="dob_y" inputmode="numeric" maxlength="4" placeholder="YYYY" aria-label="Year" autocomplete="bday-year">
             </div>
             <p class="hint">For example 27 03 1985</p>
-            <p class="ferr" data-for="dob"></p>
+            <p class="ferr" data-for="dob" role="alert"></p>
           </div>
           <div class="field">
             <label class="lbl" id="sex-l">Sex</label>
@@ -481,12 +481,12 @@
       }
       function clearErrs() { form.querySelectorAll('.ferr').forEach(function (p) { p.textContent = ''; p.classList.remove('on'); }); form.querySelectorAll('.err').forEach(function (e) { e.classList.remove('err'); }); }
       function focusField(f) {
-        var el = f === 'dob' ? $('dob_d') : f === 'sex' ? form.querySelector('input[name=sex]') : f === 'tests' ? (form.querySelector('#tests .err') || form.querySelector('#tests select')) : $(f);
+        var el = f === 'dob' ? (form.querySelector('.dob .err') || $('dob_d')) : f === 'sex' ? form.querySelector('input[name=sex]') : f === 'tests' ? (form.querySelector('#tests .err') || form.querySelector('#tests select')) : $(f);
         if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(function () { el.focus({ preventScroll: true }); }, 300); }
       }
       // move on from day -> month -> year automatically
       [['dob_d', 'dob_m', 2], ['dob_m', 'dob_y', 2]].forEach(function (x) {
-        $(x[0]).addEventListener('input', function () { this.value = this.value.replace(/\D/g, ''); if (this.value.length >= x[2]) $(x[1]).focus(); });
+        $(x[0]).addEventListener('input', function () { this.value = this.value.replace(/\D/g, ''); if (this.value.length >= x[2] && +this.value >= 1 && +this.value <= (x[0] === 'dob_d' ? 31 : 12)) $(x[1]).focus(); });
       });
       $('dob_y').addEventListener('input', function () { this.value = this.value.replace(/\D/g, ''); });
 
@@ -576,22 +576,56 @@
         } catch (e) { if (promoAsked === code) promoMsg(''); }
       });
 
-      function dobIso() {
-        var d = +v('dob_d'), m = +v('dob_m'), y = +v('dob_y');
-        if (!d || !m || String(y).length !== 4) return null;
-        var dt = new Date(Date.UTC(y, m - 1, d));
-        if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
-        return y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+      /* ---- date of birth: each box is checked as soon as it is filled in, so slips show straight away ---- */
+      var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      var DOB_MIN_YEAR = 1900;
+      // returns { iso, msg, bad }: iso when the date is complete and valid, otherwise what is wrong and which boxes to mark
+      // final = true also reports boxes that are still empty or half typed
+      function readDob(final) {
+        var ds = v('dob_d'), ms = v('dob_m'), ys = v('dob_y'), d = +ds, m = +ms, y = +ys, now = new Date();
+        var no = function (msg, bad) { return { iso: null, msg: msg, bad: bad }; };
+        if (/\D/.test(ds + ms + ys)) return no('Please use numbers only, e.g. 27 03 1985.', ['dob_d', 'dob_m', 'dob_y']);
+        if (d > 31 || ds === '00') return no('The day must be between 1 and 31.', ['dob_d']);
+        if (m > 12 || ms === '00') return no('The month must be between 1 and 12. Please enter the day first, then the month.', ['dob_m']);
+        if (ys.length === 4 && y < DOB_MIN_YEAR) return no('Please check the year of birth.', ['dob_y']);
+        if (ys.length === 4 && y > now.getFullYear()) return no('The year of birth can\'t be in the future.', ['dob_y']);
+        if (d && m) {
+          // until the year is known, allow 29 February
+          var last = new Date(Date.UTC(ys.length === 4 ? y : 2000, m, 0)).getUTCDate();
+          if (d > last) return no(MONTHS[m - 1] + (m === 2 && ys.length === 4 ? ' ' + y : '') + ' only has ' + last + ' days. Please check the day and month.', ['dob_d', 'dob_m']);
+        }
+        if (!d || !m || ys.length !== 4) {
+          if (!final) return no('', []);
+          return no(!ds && !ms && !ys ? 'Please enter your date of birth.' : ys && ys.length < 4 && d && m ? 'Please enter the year in full, e.g. 1985.' : 'Please enter the day, month and year, e.g. 27 03 1985.',
+            [!d && 'dob_d', !m && 'dob_m', ys.length !== 4 && 'dob_y'].filter(Boolean));
+        }
+        if (new Date(Date.UTC(y, m - 1, d)) > new Date(Date.UTC(now.getFullYear() - 18, now.getMonth(), now.getDate()))) return no('Our service is for adults aged 18 and over. Please check your date of birth.', ['dob_y']);
+        return { iso: ys + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0'), msg: '', bad: [] };
       }
+      function showDob(r) {
+        setErr('dob', r.msg);
+        ['dob_d', 'dob_m', 'dob_y'].forEach(function (id) {
+          var bad = r.bad.indexOf(id) >= 0;
+          $(id).classList.toggle('err', bad); $(id).setAttribute('aria-invalid', bad ? 'true' : 'false');
+        });
+      }
+      ['dob_d', 'dob_m', 'dob_y'].forEach(function (id) {
+        $(id).addEventListener('input', function () { showDob(readDob(false)); });
+        $(id).addEventListener('change', function () { showDob(readDob(false)); });
+      });
+      // on leaving the date altogether, also point out a missing or half typed part
+      form.querySelector('.dob').addEventListener('focusout', function (e) {
+        if (this.contains(e.relatedTarget) || !(v('dob_d') || v('dob_m') || v('dob_y'))) return;
+        showDob(readDob(true));
+      });
 
       function check() {
         clearErrs();
         var errs = [];
         var name = v('full_name').replace(/\s+/g, ' ');
         if (name.length < 3 || name.indexOf(' ') < 0) errs.push(['full_name', 'Please enter your full name (first and last name).']);
-        var dob = dobIso();
-        if (!dob) errs.push(['dob', 'Please enter a real date of birth, e.g. 27 03 1985.']);
-        else { var n = new Date(), c = new Date(Date.UTC(n.getFullYear() - 18, n.getMonth(), n.getDate())); if (new Date(dob + 'T00:00:00Z') > c) errs.push(['dob', 'Our service is for adults aged 18 and over.']); }
+        var dob = readDob(true);
+        if (!dob.iso) errs.push(['dob', dob.msg]);
         var sex = form.querySelector('input[name=sex]:checked');
         if (!sex) errs.push(['sex', 'Please choose your sex.']);
         if (!v('address_line1')) errs.push(['address_line1', 'Please enter the first line of your address.']);
@@ -605,10 +639,11 @@
         if (!$('consent_terms').checked) errs.push(['consent_terms', 'Please tick the box to confirm you\'re 18+ and accept the terms.']);
         if (!$('consent').checked) errs.push(['consent', 'Please tick the box to agree to our privacy policy.']);
         errs.forEach(function (e) { setErr(e[0], e[1]); });
+        showDob(dob);
         if (tests.bad) tests.bad[0].classList.add('err');
         if (errs.length) { focusField(errs[0][0]); return null; }
         return {
-          full_name: name, dob: dob, sex: sex.value,
+          full_name: name, dob: dob.iso, sex: sex.value,
           address_line1: v('address_line1'), address_line2: v('address_line2'), town: v('town'), postcode: v('postcode').toUpperCase(),
           email: v('email').toLowerCase(), phone: v('phone'),
           tests: tests.ids, other_tests: tests.other, tests_unsure: tests.unsure, promo_code: v('promo_code').toUpperCase(), referral_code: v('referral_code').toUpperCase(), consent_terms: true, consent: true,
