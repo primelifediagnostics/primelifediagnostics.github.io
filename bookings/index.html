@@ -1058,7 +1058,7 @@ document.addEventListener("click", async e=>{
   const t=e.target.closest("[data-edit-bk],[data-settle],[data-check-sq],[data-tab],[data-range],[data-act],[data-open],[data-save-svc],[data-save-bk],[data-confirm-bk],[data-del-blocked],[data-toggle-promo],[data-del-promo],[data-pay],[data-unpay]"); if(!t) return;
   const d=t.dataset;
   if(d.act==="close-bg" && e.target!==t) return;
-  if(d.tab){ S.open=null; await load(d.tab); return; }
+  if(d.tab){ S.open=null; if(d.tab!==S.tab) window.bookingsTabs.push(S.tab); await load(d.tab); return; }
   if(d.range){ S.range=d.range; render(); return; }
   if(d.open){ S.open=d.open; render(); return; }
   if(d.act==="close"||d.act==="close-bg"){ S.open=null; render(); return; }
@@ -1170,6 +1170,16 @@ if(IN_PORTAL){
   document.addEventListener("click",e=>{ const l=e.target.closest('a[href^="/portal/?patient="]'); if(!l) return; e.preventDefault(); parent.openPatientFromBooking(new URL(l.href).searchParams.get("patient")); });
 }
 // called by the portal's "Book appointment" button
+// The browser's Back button, passed on by the portal: close what's open, then go back through the sections.
+// Returns false when there's nothing left to go back to here, so the portal leaves Bookings.
+window.bookingsTabs=[];
+window.bookingsBack=()=>{
+  const nb=document.querySelector('.nb-modal [data-nb="close"]'); if(nb){ nb.click(); return true; }   // asks before losing what's typed
+  const m=[...document.querySelectorAll("body > .modal")].pop(); if(m){ m.remove(); return true; }
+  if(S.open){ S.open=null; render(); return true; }
+  if(window.bookingsTabs.length){ load(window.bookingsTabs.pop()); return true; }
+  return false;
+};
 window.newBookingFor=async who=>{
   if(document.querySelector("#nbf")){ toast("Finish or close the booking that's already open first.",true); return; }
   if(S.tab!=="bookings") await load("bookings");

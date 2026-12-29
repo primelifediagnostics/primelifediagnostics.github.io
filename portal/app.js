@@ -193,7 +193,7 @@ async function afterSignIn(){
   }
 }
 function addSignOutToMsg(){$("msgBody").insertAdjacentHTML("beforeend",`<div style="margin-top:18px"><button class="btn block" onclick="logout()">Sign out</button></div>`)}
-async function logout(){closeBookings();if(NB){try{await nativeBeforeSignOut()}catch(e){}}else{try{await disableWebPush(true)}catch(e){}}try{await sb.auth.signOut()}catch(e){}role=null;me=null;db.patients=[];FILES={};ctx={};showLogin();setTab("in")}
+async function logout(){closeBookings();if(NB){try{await nativeBeforeSignOut()}catch(e){}}else{try{await disableWebPush(true)}catch(e){}}try{await sb.auth.signOut()}catch(e){}role=null;me=null;db.patients=[];FILES={};ctx={};navI=null;for(const k in NAV)delete NAV[k];showLogin();setTab("in")}
 
 /* ---------- automatic sign-out when idle ---------- */
 let idleT=null;
@@ -265,7 +265,44 @@ async function downloadFile(id){
 /* =====================================================================
    ROUTING + LAYOUT
    ===================================================================== */
-function go(p,c={}){page=p;ctx=c;render();window.scrollTo(0,0)}
+/* The browser's Back and Forward buttons move between portal pages. Each page gets a history entry holding only
+   the page name and record ids (never names or results); typed drafts and scroll position stay in memory. */
+let navI=null, navLock=false; const NAV={};   // navI: where we are in the history (null = signed out)
+try{history.scrollRestoration="manual"}catch(e){}
+function navState(i){const s={pld:1,i,u:me.user_id||null,page};["pid","rid","id","navParent"].forEach(k=>{if(ctx[k]!=null)s[k]=ctx[k]});return s}
+function navLeave(){if(navI===null)return;if(page==="review")keepDraft();NAV[navI]={page,ctx,y:window.scrollY}}
+function go(p,c={}){
+  if(!me){page=p;ctx=c;return}
+  const h=history.state, same=page===p&&["pid","rid","id"].every(k=>(ctx[k]||null)===(c[k]||null));
+  if(!navLock) navLeave();
+  page=p;ctx=c;
+  if(navI===null){navI=h&&h.pld?h.i:0;history.replaceState(navState(navI),"",location.pathname)}   // first page after signing in
+  else if(navLock||same) history.replaceState(navState(navI),"",location.pathname);                  // a redirect, or the same page again
+  else history.pushState(navState(++navI),"",location.pathname);
+  if(p==="bookings"&&!same&&!navLock){const w=$("bkFrame")?.contentWindow;if(w&&w.bookingsTabs)w.bookingsTabs.length=0}
+  navRender(0);
+}
+function navRender(y){const was=navLock;navLock=true;try{render()}finally{navLock=was}window.scrollTo(0,y)}
+// something open on top of the page (or still saving): Back deals with that first and stays on the page
+function navBlocked(){
+  if(!$("busy").classList.contains("hidden")) return true;
+  if($("modalRoot").innerHTML){
+    const typed=[...$("modalRoot").querySelectorAll("input,textarea")].some(x=>["checkbox","radio","file"].includes(x.type)?false:x.value!==x.defaultValue);
+    if(!typed||confirm("Close without saving? Anything you've typed will be lost.")) closeModal();
+    return true;
+  }
+  if(page==="bookings"){try{return !!$("bkFrame").contentWindow.bookingsBack()}catch(e){}}
+  return false;
+}
+addEventListener("popstate",e=>{
+  const s=e.state; if(!me||navI===null||!s||!s.pld||s.i===navI) return;
+  if(s.i<navI&&navBlocked()) return history.go(navI-s.i);
+  navLeave(); navI=s.i;
+  const m=NAV[s.i], mine=(s.u||null)===(me.user_id||null);
+  if(!mine){page=role==="patient"?"dashboard":"clinic-home";ctx={};history.replaceState(navState(navI),"",location.pathname)}   // left by another login
+  else{page=s.page;ctx=m&&m.page===s.page?m.ctx:{pid:s.pid,rid:s.rid,id:s.id,navParent:s.navParent};delete ctx.draftOk}   // the review tick must be given again
+  navRender(m&&mine?m.y:0);
+});
 function render(){
   if(!me) return;
   $("whoName").textContent=me.name;
@@ -318,7 +355,7 @@ async function boot(){
   const badLink=/error_code=|error=/.test(LINK_HASH);
   if(data.session){ if(NB && !(await nativeUnlockGate())){ await logout(); return } await guard(afterSignIn,"Loading…") } else { showLogin(); setTab("in");
     if(badLink) loginMsg("This link has expired or been used","Links in our emails only work once. If you were resetting your password, go back to sign in, choose <b>Forgotten your password?</b> and use the newest email.") }
-  history.replaceState(null,"",location.pathname);
+  history.replaceState(history.state,"",location.pathname);
 }
 /* ============================================================
    PLAIN-ENGLISH LIBRARY (matched to Inuvi test names)
