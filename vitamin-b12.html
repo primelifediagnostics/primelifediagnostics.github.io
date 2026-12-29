@@ -795,6 +795,11 @@ body {
       .desktop-links .nav-how-it-works { display: none; }
     }
   </style>
+  <style>
+    /* Small phones: keep the logo clear of the Login button */
+    @media (max-width: 429px) { .main-nav a[aria-label="Patient Login"] { padding: 8px 14px; } .main-nav a[aria-label="Patient Login"] svg, .main-nav a[aria-label="Patient Login"] i { display: none; } }
+    @media (max-width: 374px) { .main-nav a[href="index.html"] span { font-size: 12px; } .main-nav a[aria-label="Patient Login"] { padding: 8px 11px; font-size: 13px; } }
+  </style>
 </head>
 
 

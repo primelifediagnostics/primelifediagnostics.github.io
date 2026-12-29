@@ -222,6 +222,11 @@ footer { background: #0c2033; color: #dce7f0; }
     @media (max-width: 1279px) { .nav-links { gap: 16px; } }
     @media (max-width: 1023px) { .nav-links { display: none; } .mobile-menu-btn { display: block; } .nav-mobile-actions { display: flex; } }
   </style>
+  <style>
+    /* Small phones: keep the logo clear of the Login button */
+    @media (max-width: 429px) { .main-nav a[aria-label="Patient Login"] { padding: 8px 14px; } .main-nav a[aria-label="Patient Login"] svg, .main-nav a[aria-label="Patient Login"] i { display: none; } }
+    @media (max-width: 374px) { .main-nav a[href="index.html"] span { font-size: 12px; } .main-nav a[aria-label="Patient Login"] { padding: 8px 11px; font-size: 13px; } }
+  </style>
 </head>
 
 <body>
