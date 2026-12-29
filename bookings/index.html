@@ -779,11 +779,12 @@ async function nbPatients(){
   if(NB.patients) return NB.patients;
   const byKey=new Map();
   S.list.slice().sort((a,b)=>a.created_at<b.created_at?1:-1).forEach(b=>{const k=(b.email||"").toLowerCase()+"|"+b.dob; if(!byKey.has(k)) byKey.set(k,{first_name:b.first_name,last_name:b.last_name,dob:b.dob,sex:b.sex,email:b.email,phone:b.phone,address_line1:b.address_line1,address_line2:b.address_line2,town:b.town,postcode:b.postcode,src:"booking"})});
-  if(!DEMO){ try{ const {data}=await sb.from("patients").select("full_name,dob,sex,email,phone,address_line1,address_line2,town,postcode").limit(2000);
-    (data||[]).forEach(p=>{const k=(p.email||"").toLowerCase()+"|"+p.dob; const addr={address_line1:p.address_line1,address_line2:p.address_line2,town:p.town,postcode:p.postcode}, had=byKey.get(k);
-      if(had){ if(!had.address_line1&&!had.postcode) Object.assign(had,addr); return; }   // last booking had no address: use the one on their record
+  if(!DEMO){ try{ const {data}=await sb.from("patients").select("full_name,dob,sex,email,phone,address_line1,address_line2,town,postcode,requested_promo,requested_referral").limit(2000);
+    const {data:pc}=await sb.from("promo_codes").select("*").eq("active",true), day=londonToday(), live=c=>(pc||[]).some(x=>x.code===c&&(!x.valid_from||x.valid_from<=day)&&(!x.valid_until||x.valid_until>=day));
+    (data||[]).forEach(p=>{const k=(p.email||"").toLowerCase()+"|"+p.dob; const addr={address_line1:p.address_line1,address_line2:p.address_line2,town:p.town,postcode:p.postcode}, codes={discount_code:live(p.requested_promo)?p.requested_promo:"",referral_code:p.requested_referral||""}, had=byKey.get(k);
+      if(had){ Object.assign(had,codes); if(!had.address_line1&&!had.postcode) Object.assign(had,addr); return; }   // last booking had no address: use the one on their record
       const [f,...l]=String(p.full_name||"").split(" ");
-      byKey.set(k,{first_name:f,last_name:l.join(" "),dob:p.dob,sex:p.sex==="M"?"male":p.sex==="F"?"female":"",email:p.email,phone:p.phone,...addr,src:"portal"})}); }catch(e){} }
+      byKey.set(k,{first_name:f,last_name:l.join(" "),dob:p.dob,sex:p.sex==="M"?"male":p.sex==="F"?"female":"",email:p.email,phone:p.phone,...addr,...codes,src:"portal"})}); }catch(e){} }
   return NB.patients=[...byKey.values()];
 }
 function nbSlots(date){
@@ -850,6 +851,7 @@ async function openNewBooking(ed=null,pre=null){
       <label id="nb-fee-l" hidden>Home visit fee (£)<input name="home_fee" type="number" min="0" step="0.01" value="${fee}"></label>
       <label ${ed?"hidden":""}>Promo code (optional)<input name="discount_code" style="text-transform:uppercase"></label>
       <label ${ed?"hidden":""}>Referral code (optional)<input name="referral_code" style="text-transform:uppercase"></label>
+      <div class="muted full" id="nb-code-hint" style="grid-column:1/-1" hidden></div>
     </div>
     </section></div>
     <h3 class="nb-h">${ed?.paid?"Price":"Payment"}</h3>
@@ -1017,7 +1019,8 @@ document.addEventListener("click",async e=>{
   if(d.nbMode){ nbMode(d.nbMode); return; }
   if(d.nb==="add-misc"){ NB.misc.push({name:"",price:""}); nbMiscRows(); document.querySelector(`[data-nb-mname="${NB.misc.length-1}"]`).focus(); nbTotal(); return; }
   if(d.nbMdel!=null){ NB.misc.splice(+d.nbMdel,1); nbMiscRows(); nbTotal(); return; }
-  if(d.nbPick!=null){ const p=NB.found[+d.nbPick]; ["first_name","last_name","dob","sex","email","phone","address_line1","address_line2","town","postcode"].forEach(k=>{ if(nbF(k)) nbF(k).value=p[k]||""; });   // blanks too, so nothing is left over from a patient picked before
+  if(d.nbPick!=null){ const p=NB.found[+d.nbPick]; ["first_name","last_name","dob","sex","email","phone","address_line1","address_line2","town","postcode","discount_code","referral_code"].forEach(k=>{ if(nbF(k)) nbF(k).value=p[k]||""; });   // blanks too, so nothing is left over from a patient picked before
+    nbCodeHint(); nbTotal();
     $("#nb-found").innerHTML=`<div class="muted" style="margin:6px 0">Filled in from ${p.src==="booking"?"their last booking":"their portal record"} – please check the details with the patient.</div>`; $("#nb-find").value=""; return; }
   if(d.nb==="save"){ nbSave(t); return; }
 });
@@ -1189,12 +1192,15 @@ window.bookingsBack=()=>{
   if(window.bookingsTabs.length){ load(window.bookingsTabs.pop()); return true; }
   return false;
 };
+// codes carried over from the patient's record: staff can clear them if they shouldn't apply to this booking
+function nbCodeHint(){ const n=$("#nb-code-hint"), a=nbF("discount_code").value, b=nbF("referral_code").value; if(!n) return; n.hidden=!(a||b);
+  n.textContent=`${a&&b?"Promo and referral codes":a?"Promo code":"Referral code"} filled in from the patient's record. Clear ${a&&b?"them":"it"} if not needed for this booking.`; }
 window.newBookingFor=async who=>{
   if(document.querySelector("#nbf")){ toast("Finish or close the booking that's already open first.",true); return; }
   if(S.tab!=="bookings") await load("bookings");
   await openNewBooking(); if(!document.querySelector("#nbf")) return;
   Object.entries(who).forEach(([k,v])=>{ const f=nbF(k); if(f) f.value=v||""; });
-  document.querySelector(".nb-find").hidden=true; nbQuiet(); nbTotal();
+  document.querySelector(".nb-find").hidden=true; nbCodeHint(); nbQuiet(); nbTotal();
 };
 
 /* ===================== login & start ===================== */

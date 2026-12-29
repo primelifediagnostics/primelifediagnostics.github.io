@@ -327,6 +327,11 @@
             <input class="inp" id="promo_code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" style="text-transform:uppercase">
             <p id="promoMsg" class="pmsg" role="status"></p>
           </div>
+          <div class="field">
+            <label class="lbl" for="referral_code">Referral code <span class="opt">(optional)</span></label>
+            <input class="inp" id="referral_code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" style="text-transform:uppercase">
+            <p class="hint">If a service or professional referred you to us, enter the code they gave you.</p>
+          </div>
 
           <div class="hp" aria-hidden="true"><label>Website <input id="website" tabindex="-1" autocomplete="off"></label></div>
 
@@ -606,7 +611,7 @@
           full_name: name, dob: dob, sex: sex.value,
           address_line1: v('address_line1'), address_line2: v('address_line2'), town: v('town'), postcode: v('postcode').toUpperCase(),
           email: v('email').toLowerCase(), phone: v('phone'),
-          tests: tests.ids, other_tests: tests.other, tests_unsure: tests.unsure, promo_code: v('promo_code').toUpperCase(), consent_terms: true, consent: true,
+          tests: tests.ids, other_tests: tests.other, tests_unsure: tests.unsure, promo_code: v('promo_code').toUpperCase(), referral_code: v('referral_code').toUpperCase(), consent_terms: true, consent: true,
           website: $('website').value, elapsed_ms: Date.now() - started
         };
       }
