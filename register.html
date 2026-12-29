@@ -330,7 +330,8 @@
           <div class="field">
             <label class="lbl" for="referral_code">Referral code <span class="opt">(optional)</span></label>
             <input class="inp" id="referral_code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" style="text-transform:uppercase">
-            <p class="hint">If a service or professional referred you to us, enter the code they gave you.</p>
+            <p class="hint">If someone referred you to us, enter the code they gave you.</p>
+            <p id="refMsg" class="pmsg" role="status"></p>
           </div>
 
           <div class="hp" aria-hidden="true"><label>Website <input id="website" tabindex="-1" autocomplete="off"></label></div>
@@ -574,6 +575,20 @@
           if (!ok) return promoMsg("We don't recognise that code. Please check it, or you can still send the form without it.", 'no');
           promoMsg('✓ ' + ok.code + ': ' + Number(ok.percent) + '% off your tests' + (c.valid && h.valid ? '' : c.valid ? ' at the clinic' : ' for home visits'), 'ok');
         } catch (e) { if (promoAsked === code) promoMsg(''); }
+      });
+
+      var refAsked = '';
+      function refMsg(text, cls) { var m = $('refMsg'); m.textContent = text; m.className = 'pmsg' + (cls ? ' ' + cls : ''); }
+      $('referral_code').addEventListener('input', function () { refAsked = ''; refMsg(''); });
+      $('referral_code').addEventListener('change', async function () {
+        var code = v('referral_code').toUpperCase().replace(/\s+/g, ''); refAsked = code;
+        if (!code) return refMsg('');
+        try {
+          var r = await rpc('check_referral', { p_code: code });
+          if (refAsked !== code) return;
+          if (!r.valid) return refMsg("We don't recognise that code. Please check it, or you can still send the form without it.", 'no');
+          refMsg(Number(r.percent) > 0 ? '✓ ' + r.code + ': ' + Number(r.percent) + '% off your tests' : '✓ Referral code added', 'ok');
+        } catch (e) { if (refAsked === code) refMsg(''); }
       });
 
       /* ---- date of birth: each box is checked as soon as it is filled in, so slips show straight away ---- */

@@ -1295,6 +1295,10 @@ const api = {
     if(DEMO){ const c = structuredClone(DEMO_CONFIG); c.today = londonNow(); return c; }
     return rpc("get_booking_config");
   },
+  async referral(code){
+    if(DEMO) return {valid:false};
+    return rpc("check_referral",{p_code:code});
+  },
   async promo(code, mode){
     if(DEMO){ const P={}; const p=P[code.toUpperCase()]; return p&&(p.applies_to==="both"||p.applies_to===mode)?{valid:true,code:code.toUpperCase(),percent:p.percent}:{valid:false}; }
     return rpc("check_promo",{p_code:code,p_mode:mode});
@@ -1356,7 +1360,7 @@ const api = {
 const STEPS = [["mode","Where"],["tests","Tests"],["when","Date & time"],["details","Your details"],["review","Confirm"]];
 const S = { step:0, cfg:null, taken:{}, mode:null, tests:new Set(), cat:"All", q:"", date:null, time:null, win:null,
   month:null, d:{first_name:"",last_name:"",dob_d:"",dob_m:"",dob_y:"",sex:"",email:"",phone:"",address_line1:"",address_line2:"",town:"",postcode:"",notes:"",code:"",referral_code:"",pay:"clinic",consent:false,website:""},
-  busy:false, error:"", result:null, promo:null, pending:null, payProblem:null };
+  busy:false, error:"", result:null, promo:null, ref:null, pending:null, payProblem:null };
 
 const $ = s => document.querySelector(s);
 function toBooking(){ const el=document.getElementById("pldb"), nav=document.querySelector(".main-nav");
@@ -1385,9 +1389,17 @@ function payOnline(){ return S.mode==="home" || (S.cfg.settings.online_payments_
 function codeValid(){
   return !!S.promo;
 }
+// referral code: tells the patient if it's live, but never stops the booking
+const refCode=()=>S.d.referral_code.trim().toUpperCase().replace(/\s+/g,"");
+async function checkRef(){ const c=refCode(); if(!c){ S.ref=null; return; } if(S.ref&&S.ref.typed===c) return;
+  try{ const r=await api.referral(c); if(refCode()===c) S.ref={typed:c,code:c,valid:!!(r&&r.valid),percent:Number(r&&r.percent||0)}; }catch(e){ if(refCode()===c) S.ref=null; } }
+function refMsg(){ const r=S.ref; if(!r||r.typed!==refCode()) return "";
+  return !r.valid?`<span class="bad">We don't recognise that referral code. Please check it, or you can still book without it.</span>`
+    :r.percent>0?(S.promo?`<span class="ok">✓ Referral code added. Your promo code discount is being used.</span>`:`<span class="ok">✓ ${esc(r.code)}: ${r.percent}% off your tests</span>`):`<span class="ok">✓ Referral code added</span>`; }
 function totals(){
   const sub = selected().reduce((a,s)=>a+Number(s.price),0);
-  const disc = S.promo ? Math.round(sub*Number(S.promo.percent))/100 : 0;
+  const off = S.promo || (S.ref&&S.ref.valid&&S.ref.percent>0 ? S.ref : null);   // one discount per booking: a promo code is used first
+  const disc = off ? Math.round(sub*Number(off.percent))/100 : 0;
   const fee = S.mode==="home" ? Number(S.cfg.settings.home_visit_fee) : 0;
   return {sub,disc,fee,total:sub-disc+fee};
 }
@@ -1448,7 +1460,7 @@ function renderSummary(){
     ${sel.length? sel.map(s=>`<div class="line"><span>${esc(s.name)}</span><span>${money(s.price)}</span></div>`).join("") : `<p class="nothing">No tests selected yet.</p>`}
     ${t.fee?`<div class="line"><span>Home collection</span><span>${money(t.fee)}</span></div>`:""}
     ${S.mode==="festive"?`<div class="line festive-line"><span>Home visit (New Year offer)</span><span><s>${money(S.cfg.settings.home_visit_fee)}</s> FREE</span></div>`:""}
-    ${t.disc?`<div class="line disc"><span>Promo ${esc(S.promo.code)} (${Number(S.promo.percent)}% off)</span><span>−${money(t.disc)}</span></div>`:""}
+    ${t.disc?`<div class="line disc"><span>${S.promo?"Promo":"Referral"} ${esc((S.promo||S.ref).code)} (${Number((S.promo||S.ref).percent)}% off)</span><span>−${money(t.disc)}</span></div>`:""}
     <div class="line tot"><span>Total</span><span>${money(t.total)}</span></div>
     <div class="trust"><div>🩺 Results reviewed by our doctors</div><div>🔒 Your details are kept confidential</div><div>☎️ Questions? <a href="tel:01302203565">${CONFIG.PHONE}</a></div></div>`;
 }
@@ -1545,7 +1557,7 @@ const views = {
       <h3 class="section-t">Codes <em style="font-weight:400;color:var(--muted);font-size:14px">(optional)</em></h3>
       <div class="f"><label for="code">Promo code</label><div class="codebox"><input id="code" name="code" value="${esc(d.code)}" autocomplete="off" maxlength="30"><button type="button" class="btn sec small" data-act="promo">Apply</button></div>
         <div class="msg" id="codemsg">${S.promo?`<span class="ok">✓ ${esc(S.promo.code)}: ${Number(S.promo.percent)}% off your tests</span>`:""}</div></div>
-      ${f("referral_code","Referral code",'autocomplete="off" maxlength="40" style="text-transform:uppercase"',"","If a service or professional referred you to us, enter the code they gave you.")}
+      ${f("referral_code","Referral code",'autocomplete="off" maxlength="40" style="text-transform:uppercase"',"","If someone referred you to us, enter the code they gave you.")}<div class="msg full" id="refmsg" role="status" style="grid-column:1/-1">${refMsg()}</div>
       <div class="f full"><label for="notes">Anything we should know? <em>(optional)</em></label><textarea id="notes" name="notes" maxlength="1000" placeholder="e.g. access instructions, if you're nervous with needles, or a question for the clinic">${esc(d.notes)}</textarea></div>
       <h3 class="section-t">Payment</h3>
       ${S.mode==="festive"?`<div class="f full"><div class="pay">
@@ -1574,7 +1586,7 @@ const views = {
       ${row("Date of birth", `${esc(d.dob_d.padStart(2,"0"))}/${esc(d.dob_m)}/${esc(d.dob_y)}`, null)}
       ${row("Contact", esc(d.email)+"<br>"+esc(d.phone), null)}
       ${row("Address", [d.address_line1,d.address_line2,d.town,d.postcode.toUpperCase()].filter(Boolean).map(esc).join(", "), null)}
-      ${d.referral_code.trim()?row("Referral code", esc(d.referral_code.trim().toUpperCase()), null):""}
+      ${d.referral_code.trim()?row("Referral code", esc(refCode())+(S.ref&&!S.ref.valid?" – not recognised":S.ref&&S.ref.percent>0&&!S.promo?` – ${S.ref.percent}% off your tests`:""), 3):""}
       ${S.promo?row("Promo code", `${esc(S.promo.code)} – ${Number(S.promo.percent)}% off your tests`, null):""}
       ${row("Payment", payOnline()?"Online by card (Square) – you'll pay on the next page":S.mode==="festive"?"Pay when we visit":"Pay at the clinic", null)}
       ${row("Total", `<b>${money(t.total)}</b>`, null)}
@@ -1663,7 +1675,7 @@ document.addEventListener("click", async e=>{
       if(r&&r.valid){ S.promo={code:r.code,percent:Number(r.percent)}; msg.innerHTML=`<span class="ok">✓ ${esc(r.code)}: ${Number(r.percent)}% off your tests</span>`; }
       else { S.promo=null; msg.innerHTML=`<span class="bad">That promo code isn't valid${isHome()?" for home visits":""}.</span>`; } }
     catch(err){ S.promo=null; msg.innerHTML=`<span class="bad">Couldn't check the code – please try again.</span>`; }
-    b.disabled=false; renderSummary(); return; }
+    b.disabled=false; $("#refmsg").innerHTML=refMsg(); renderSummary(); return; }
   if(ds.act==="retry-pay"){ e.preventDefault(); await startPayment(S.pending); return; }
   if(ds.act==="recheck"){ e.preventDefault(); await checkPayment(S.pending.id); return; }
   if(ds.goto){ S.step=Number(ds.goto); S.error=""; render(); toBooking(); return; }
@@ -1672,11 +1684,13 @@ document.addEventListener("click", async e=>{
 });
 document.addEventListener("change", e=>{
   if(!e.target.closest("#pldb")) return;
+  if(e.target.id==="referral_code"){ S.d.referral_code=e.target.value; checkRef().then(()=>{ const m=$("#refmsg"); if(m) m.innerHTML=refMsg(); renderSummary(); }); }
   if(e.target.dataset.test){ const id=e.target.dataset.test; e.target.checked?S.tests.add(id):S.tests.delete(id); S.error=""; render(); }
 });
 document.addEventListener("input", e=>{
   if(!e.target.closest("#pldb")) return;
   if(e.target.id==="q"){ S.q=e.target.value; const pos=e.target.selectionStart; render(); const q=$("#q"); q.focus(); q.setSelectionRange(pos,pos); }
+  if(e.target.id==="referral_code"){ S.d.referral_code=e.target.value; if(S.ref){ S.ref=null; $("#refmsg").innerHTML=""; renderSummary(); } }
   if(e.target.id==="code"){ S.d.code=e.target.value; if(S.promo){ S.promo=null; $("#codemsg").innerHTML=""; renderSummary(); } }
   if(e.target.closest("#form")){ if(e.target.getAttribute("aria-invalid")==="true") e.target.setAttribute("aria-invalid","false");
     if(!document.querySelector('#form [aria-invalid="true"]')){ document.querySelector("#view .err")?.remove(); S.error=""; } }
@@ -1688,7 +1702,7 @@ async function next(){
   S.error="";
   if(S.step===2 && S.mode==="clinic" && !slotsFor(S.date).includes(S.time)){ S.error="That time is no longer available – please choose another."; render(); return; }
   if(S.step===3){ readForm(); const err=validateDetails(); if(err){ S.error=err; const box=$("#view .err");
-      $("#view .actions").insertAdjacentHTML("beforebegin", box?"":`<div class="err" role="alert">${esc(err)}</div>`); if(box) box.textContent=err; return; } }
+      $("#view .actions").insertAdjacentHTML("beforebegin", box?"":`<div class="err" role="alert">${esc(err)}</div>`); if(box) box.textContent=err; return; } await checkRef(); }
   if(S.step<4){
     S.step++; if(S.step===2&&isHome()) S.step++; render(); toBooking();
     if(S.step===2){ try{ await loadTaken(); render(); }catch(e){} }
