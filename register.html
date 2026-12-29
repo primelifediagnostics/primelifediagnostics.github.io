@@ -124,6 +124,17 @@
     .reg .section-h:first-of-type { border-top:0; padding-top:0; margin-top:0; }
     .reg .consent { display:flex; gap:10px; align-items:flex-start; font-size:.95rem; }
     .reg .consent input { width:20px; height:20px; margin-top:3px; accent-color:var(--blue); flex:none; }
+    .reg select.inp { appearance:none; -webkit-appearance:none; padding-right:40px; text-overflow:ellipsis; cursor:pointer; background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center; }
+    .reg .test-row { margin-bottom:10px; }
+    .reg .test-line { display:flex; gap:8px; }
+    .reg .test-line select { flex:1; min-width:0; }
+    .reg .test-del { flex:none; width:48px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:var(--muted); font-size:22px; line-height:1; cursor:pointer; }
+    .reg .test-del:hover { color:#b42318; border-color:#b42318; }
+    .reg .test-row .other { margin-top:8px; }
+    .reg .link-btn { background:none; border:0; padding:6px 0; color:var(--blue); font-weight:700; font-size:.95rem; font-family:inherit; cursor:pointer; }
+    .reg .pmsg { font-size:.88rem; font-weight:600; margin-top:5px; min-height:0; }
+    .reg .pmsg.ok { color:#15803d; }
+    .reg .pmsg.no { color:#92400e; }
     .reg .hp { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
     .reg button[type=submit] { width:100%; font-size:1.05rem; border:0; cursor:pointer; }
     .reg button[type=submit]:disabled { opacity:.65; cursor:wait; }
@@ -303,6 +314,20 @@
             <p class="ferr" data-for="phone"></p>
           </div>
 
+          <p class="section-h">Your blood test</p>
+          <div class="field">
+            <label class="lbl" id="tests-l" for="test_1">Which blood test do you need?</label>
+            <div id="tests" role="group" aria-labelledby="tests-l"></div>
+            <button type="button" id="addTest" class="link-btn">+ Add another test</button>
+            <p class="hint">Can't see your test? Choose "Other" at the bottom of the list and type it in.</p>
+            <p class="ferr" data-for="tests"></p>
+          </div>
+          <div class="field">
+            <label class="lbl" for="promo_code">Promo code <span class="opt">(optional)</span></label>
+            <input class="inp" id="promo_code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" style="text-transform:uppercase">
+            <p id="promoMsg" class="pmsg" role="status"></p>
+          </div>
+
           <div class="hp" aria-hidden="true"><label>Website <input id="website" tabindex="-1" autocomplete="off"></label></div>
 
           <div class="field" style="margin-top:24px">
@@ -451,7 +476,7 @@
       }
       function clearErrs() { form.querySelectorAll('.ferr').forEach(function (p) { p.textContent = ''; p.classList.remove('on'); }); form.querySelectorAll('.err').forEach(function (e) { e.classList.remove('err'); }); }
       function focusField(f) {
-        var el = f === 'dob' ? $('dob_d') : f === 'sex' ? form.querySelector('input[name=sex]') : $(f);
+        var el = f === 'dob' ? $('dob_d') : f === 'sex' ? form.querySelector('input[name=sex]') : f === 'tests' ? (form.querySelector('#tests .err') || form.querySelector('#tests select')) : $(f);
         if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(function () { el.focus({ preventScroll: true }); }, 300); }
       }
       // move on from day -> month -> year automatically
@@ -459,6 +484,92 @@
         $(x[0]).addEventListener('input', function () { this.value = this.value.replace(/\D/g, ''); if (this.value.length >= x[2]) $(x[1]).focus(); });
       });
       $('dob_y').addEventListener('input', function () { this.value = this.value.replace(/\D/g, ''); });
+
+      /* ---- blood tests: the list comes from the booking system, so it always matches what we offer ---- */
+      var API = "https://yhrvnohrslilawzgqehn.supabase.co/rest/v1/rpc/";
+      var MAX_TESTS = 6, services = [], nTest = 0;
+      function rpc(name, body) {
+        return fetch(API + name, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY }, body: JSON.stringify(body || {}) })
+          .then(function (r) { if (!r.ok) throw new Error(name); return r.json(); });
+      }
+      function opt(value, text) { var o = document.createElement('option'); o.value = value; o.textContent = text; return o; }
+      function money(n) { n = Number(n); return '£' + (n % 1 ? n.toFixed(2) : n); }
+      function fillSelect(sel) {
+        var keep = sel.value; sel.textContent = '';
+        sel.appendChild(opt('', 'Please choose…'));
+        var groups = {};
+        services.forEach(function (t) {
+          var g = groups[t.category];
+          if (!g) { g = groups[t.category] = document.createElement('optgroup'); g.label = t.category; sel.appendChild(g); }
+          g.appendChild(opt(t.id, t.name + ' – ' + money(t.price)));
+        });
+        var more = document.createElement('optgroup'); more.label = 'Something else';
+        more.appendChild(opt('other', 'Other – type it in'));
+        more.appendChild(opt('unsure', "I'm not sure yet – please contact me"));
+        sel.appendChild(more);
+        sel.value = keep; if (sel.selectedIndex < 0) sel.value = '';
+      }
+      function rows() { return [].slice.call(document.querySelectorAll('#tests .test-row')); }
+      function tidyRows() {
+        var all = rows();
+        all.forEach(function (r) { r.querySelector('.test-del').style.display = all.length > 1 ? '' : 'none'; });
+        $('addTest').style.display = all.length >= MAX_TESTS ? 'none' : '';
+      }
+      function addRow(focus) {
+        nTest++;
+        var row = document.createElement('div'); row.className = 'test-row';
+        row.innerHTML = '<div class="test-line"><select class="inp" id="test_' + nTest + '" aria-label="Blood test"></select>' +
+          '<button type="button" class="test-del" aria-label="Remove this test">&times;</button></div>' +
+          '<input class="inp other" maxlength="150" placeholder="Type the test you need" aria-label="Type the test you need" autocomplete="off" hidden>';
+        $('tests').appendChild(row);
+        var sel = row.querySelector('select'), other = row.querySelector('.other');
+        fillSelect(sel);
+        sel.addEventListener('change', function () {
+          setErr('tests', ''); sel.classList.remove('err');
+          other.hidden = sel.value !== 'other'; if (!other.hidden) other.focus();
+        });
+        other.addEventListener('input', function () { other.classList.remove('err'); setErr('tests', ''); });
+        row.querySelector('.test-del').addEventListener('click', function () { row.remove(); tidyRows(); });
+        tidyRows(); if (focus) sel.focus();
+      }
+      addRow();
+      $('addTest').addEventListener('click', function () { addRow(true); });
+      rpc('get_booking_config').then(function (c) {
+        services = c.services || [];
+        rows().forEach(function (r) { fillSelect(r.querySelector('select')); });
+      }).catch(function () { /* "Other" and "not sure" still work without the list */ });
+
+      function readTests() {
+        var t = { ids: [], other: [], unsure: false, bad: null };
+        rows().forEach(function (r, i) {
+          var sel = r.querySelector('select'), other = r.querySelector('.other');
+          if (!sel.value) { if (i === 0 && rows().length === 1) t.bad = t.bad || [sel, 'Please choose a blood test.']; return; }
+          if (sel.value === 'unsure') t.unsure = true;
+          else if (sel.value === 'other') {
+            var txt = other.value.replace(/\s+/g, ' ').trim();
+            if (!txt) t.bad = t.bad || [other, 'Please type the test you need.']; else t.other.push(txt);
+          } else if (t.ids.indexOf(sel.value) < 0) t.ids.push(sel.value);
+        });
+        if (!t.bad && !t.ids.length && !t.other.length && !t.unsure) t.bad = [rows()[0].querySelector('select'), 'Please choose a blood test.'];
+        return t;
+      }
+
+      /* ---- promo code: tells them if it works, but never stops the form being sent ---- */
+      var promoAsked = '';
+      function promoMsg(text, cls) { var m = $('promoMsg'); m.textContent = text; m.className = 'pmsg' + (cls ? ' ' + cls : ''); }
+      $('promo_code').addEventListener('input', function () { promoAsked = ''; promoMsg(''); });
+      $('promo_code').addEventListener('change', async function () {
+        var code = v('promo_code').toUpperCase(); promoAsked = code;
+        if (!code) return promoMsg('');
+        try {
+          var c = await rpc('check_promo', { p_code: code, p_mode: 'clinic' });
+          var h = await rpc('check_promo', { p_code: code, p_mode: 'home' });
+          if (promoAsked !== code) return;
+          var ok = c.valid ? c : h.valid ? h : null;
+          if (!ok) return promoMsg("We don't recognise that code. Please check it, or you can still send the form without it.", 'no');
+          promoMsg('✓ ' + ok.code + ': ' + Number(ok.percent) + '% off your tests' + (c.valid && h.valid ? '' : c.valid ? ' at the clinic' : ' for home visits'), 'ok');
+        } catch (e) { if (promoAsked === code) promoMsg(''); }
+      });
 
       function dobIso() {
         var d = +v('dob_d'), m = +v('dob_m'), y = +v('dob_y');
@@ -484,14 +595,18 @@
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('email'))) errs.push(['email', 'Please enter a valid email address.']);
         var digits = v('phone').replace(/\D/g, '');
         if (digits.length < 10 || digits.length > 15) errs.push(['phone', 'Please enter a valid phone number.']);
+        var tests = readTests();
+        if (tests.bad) errs.push(['tests', tests.bad[1]]);
         if (!$('consent_terms').checked) errs.push(['consent_terms', 'Please tick the box to confirm you\'re 18+ and accept the terms.']);
         if (!$('consent').checked) errs.push(['consent', 'Please tick the box to agree to our privacy policy.']);
         errs.forEach(function (e) { setErr(e[0], e[1]); });
+        if (tests.bad) tests.bad[0].classList.add('err');
         if (errs.length) { focusField(errs[0][0]); return null; }
         return {
           full_name: name, dob: dob, sex: sex.value,
           address_line1: v('address_line1'), address_line2: v('address_line2'), town: v('town'), postcode: v('postcode').toUpperCase(),
-          email: v('email').toLowerCase(), phone: v('phone'), consent_terms: true, consent: true,
+          email: v('email').toLowerCase(), phone: v('phone'),
+          tests: tests.ids, other_tests: tests.other, tests_unsure: tests.unsure, promo_code: v('promo_code').toUpperCase(), consent_terms: true, consent: true,
           website: $('website').value, elapsed_ms: Date.now() - started
         };
       }
