@@ -57,8 +57,8 @@
             + '<div class="pld-festive-inner">'
             + '<span class="pld-festive-tag">' + SPARK + ' New Year offer</span>'
             + '<span class="pld-festive-text">'
-            + '<span class="pld-festive-long"><b>10% off all blood tests</b> nationwide &nbsp;|&nbsp; <b>FREE home visits</b> in South Yorkshire only</span>'
-            + '<span class="pld-festive-short">' + SPARK + ' <b>New Year offer:</b> <b>10% off all blood tests.</b> <b>FREE home visits</b> in South Yorkshire only</span>'
+            + '<span class="pld-festive-long"><b>FREE home visits</b> across South Yorkshire &nbsp;|&nbsp; <b>10% off all blood tests</b> nationwide</span>'
+            + '<span class="pld-festive-short">' + SPARK + ' <b>New Year offer:</b> <b>FREE home visits</b> across South Yorkshire. <b>10% off all blood tests</b></span>'
             + '</span>'
             + '<span class="pld-festive-arrow">Book →</span>'
             + '<a class="pld-festive-cta" href="' + BOOK_URL + '">Book now →</a>'
@@ -77,8 +77,8 @@
         a.innerHTML = ''
             + '<span class="pld-festive-hero-icon" aria-hidden="true">' + SPARK + '</span>'
             + '<span><small>New Year offer</small>'
-            + '<strong>10% off all blood tests nationwide</strong><strong>FREE home visits in South Yorkshire only</strong>'
-            + '<span class="pld-sub">The 10% is already off the prices shown. In South Yorkshire, we also come to you at no extra cost →</span></span>';
+            + '<strong>FREE home visits across South Yorkshire</strong><strong>10% off all blood tests nationwide</strong>'
+            + '<span class="pld-sub">In South Yorkshire, we come to you at no extra cost. The 10% is already off the prices shown →</span></span>';
         spot.insertBefore(a, spot.firstChild);
         var hero = spot.closest(".hero");
         if (hero && parseFloat(getComputedStyle(hero).paddingTop) < 36) hero.classList.add("pld-has-callout");
