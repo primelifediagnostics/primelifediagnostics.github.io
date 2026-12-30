@@ -30,7 +30,12 @@
 .hs-icon{display:none;width:44px;height:44px;flex:none;align-items:center;justify-content:center;color:#1769aa;border-radius:50%}
 .hs-icon:hover{background:#e8f2fa}.hs-icon svg{width:22px;height:22px}
 .hs-away .hs-icon{display:inline-flex}
-@media (max-width:520px){.hs-away .hs-login>span{display:none}.hs-away .hs-login{padding:10px}.hs-away .hs-icon{margin-right:-6px}}
+@media (max-width:520px){.hs-away .hs-login>span{display:none}.hs-away .hs-icon{margin-right:-6px}
+/* Login turns into a round button with a person symbol (overrides the small-phone rule that hides the symbol) */
+.main-nav.hs-away a.hs-login[aria-label="Patient Login"]{width:40px;height:40px;padding:0;flex:none;justify-content:center}
+.main-nav.hs-away a.hs-login[aria-label="Patient Login"] svg{display:block;width:20px;height:20px}}
+/* Very narrow phones: the logo picture already shows the name, so drop the wording to make room */
+@media (max-width:350px){.main-nav.hs-away a[href="index.html"]>span{display:none}}
 /* "Can't see the test you need?" banner, same as the blood tests page */
 .custom-banner{display: flex;align-items: center;gap: 32px;width: 100%;margin-bottom: 36px;padding: 34px 40px;border-radius: 8px;background:linear-gradient(135deg,#102a43,#174d73);color: #ffffff;}
 .custom-banner-icon{flex-shrink: 0;width: 68px;height: 68px;border-radius: 50%;background: rgba(255,255,255,.10);display: flex;align-items: center;justify-content: center;}
