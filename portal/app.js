@@ -112,7 +112,7 @@ async function startSetup(token){
     busy(true,"Checking your link…");
     const d=await setupCall({action:"check",token});
     if(d.state==="ready"){
-      try{await sb.auth.signOut()}catch(e){}
+      try{await sb.auth.signOut({scope:"local"})}catch(e){}
       $("suEmail").value=d.email; $("setupTitle").textContent=d.first_name?`Hi ${d.first_name}, set up your results portal`:"Set up your results portal";
       showScreen("scrSetup"); setTimeout(()=>$("suPw").focus(),50);
     } else if(d.state==="has_account") setupHasAccount(d.email);
@@ -194,7 +194,7 @@ async function afterSignIn(){
   }
 }
 function addSignOutToMsg(){$("msgBody").insertAdjacentHTML("beforeend",`<div style="margin-top:18px"><button class="btn block" onclick="logout()">Sign out</button></div>`)}
-async function logout(){closeSigning();closeBookings();if(NB){try{await nativeBeforeSignOut()}catch(e){}}else{try{await disableWebPush(true)}catch(e){}}try{await sb.auth.signOut()}catch(e){}role=null;me=null;policies=null;policyFile=null;training=null;trainFile=null;signoffs=[];signFor=null;db.patients=[];FILES={};ctx={};navI=null;for(const k in NAV)delete NAV[k];showLogin();setTab("in")}
+async function logout(){closeSigning();closeBookings();if(NB){try{await nativeBeforeSignOut()}catch(e){}}else{try{await disableWebPush(true)}catch(e){}}try{await sb.auth.signOut({scope:"local"})}catch(e){}role=null;me=null;policies=null;policyFile=null;training=null;trainFile=null;signoffs=[];signFor=null;db.patients=[];FILES={};ctx={};navI=null;for(const k in NAV)delete NAV[k];showLogin();setTab("in")}
 
 /* ---------- automatic sign-out when idle ---------- */
 let idleT=null;

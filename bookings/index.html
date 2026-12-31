@@ -1145,7 +1145,7 @@ document.addEventListener("click", async e=>{
   if(d.open){ S.open=d.open; render(); return; }
   if(d.act==="close"||d.act==="close-bg"){ S.open=null; render(); return; }
   if(d.act==="refresh"){ await load("bookings"); toast("Updated"); return; }
-  if(d.act==="logout"){ if(sb) await sb.auth.signOut(); location.reload(); return; }
+  if(d.act==="logout"){ if(sb) await sb.auth.signOut({scope:"local"}); location.reload(); return; }
   if(d.act==="csv"){ exportCsv(); return; }
   if(d.act==="code-csv"){ exportCodeCsv(); return; }
   if(d.feeOpen){ S.feeOpen=S.feeOpen===d.feeOpen?null:d.feeOpen; render(); return; }
@@ -1332,7 +1332,7 @@ async function mfaView(msg=""){
     <button class="btn" type="submit">Continue</button>${msg?`<div class="err">${esc(msg)}</div>`:""}
     <p style="text-align:center;margin-bottom:0"><a href="#" id="cancelmfa">Use a different login</a></p></form>`;
   $("#mfa [name=code]").focus();
-  $("#cancelmfa").onclick=async e=>{ e.preventDefault(); await sb.auth.signOut(); loginView(); };
+  $("#cancelmfa").onclick=async e=>{ e.preventDefault(); await sb.auth.signOut({scope:"local"}); loginView(); };
   $("#mfa").onsubmit=async e=>{ e.preventDefault(); e.target.querySelector("button").disabled=true;
     const code=new FormData(e.target).get("code").replace(/\s/g,"");
     const {error}=await sb.auth.mfa.challengeAndVerify({factorId,code});
@@ -1349,7 +1349,7 @@ async function start(){
   if(!aal || aal.currentLevel!=="aal2") return IN_PORTAL?parent.logout():mfaView();
   const {data:ok}=await sb.rpc("is_booking_staff");
   if(!ok&&IN_PORTAL){ $("#app").innerHTML=`<p class="login">This login can't manage bookings. Please speak to the practice manager.</p>`; return; }
-  if(!ok){ await sb.auth.signOut(); return loginView("This login isn't a staff account. Bookings can only be managed by clinic staff."); }
+  if(!ok){ await sb.auth.signOut({scope:"local"}); return loginView("This login isn't a staff account. Bookings can only be managed by clinic staff."); }
   await load("bookings"); window.bookingsReady=true; if(!IN_PORTAL) idleWatch();
   setInterval(()=>{ if(S.tab==="bookings"&&!S.open) load("bookings"); }, 120000);
 }
