@@ -4,7 +4,7 @@
    stored together. To change a form's wording, edit it here and raise its version.
    ===================================================================== */
 const CONSENT_FORMS=[{
-  key:"premarital_hiv", version:"1.1", title:"Premarital bloods/HIV", subtitle:"Pre-marital and preconception infectious disease screening",
+  key:"premarital_hiv", version:"1.2", title:"Premarital bloods/HIV", subtitle:"Pre-marital and preconception infectious disease screening",
   tests:["HIV-1 and HIV-2","Syphilis","Hepatitis B","Hepatitis C"],
   staffChecks:[
     "I have checked the patient's identity",
@@ -81,8 +81,11 @@ function startSigning(pid){
     <p class="sf-who">Date of birth: ${esc(p.dob)}</p>${padHtml("main")}
     <h2>${esc(f.gp.h)}</h2><p>${esc(f.gp.lead)}</p>
     ${["yes","no"].map(v=>`<label class="sf-tick sf-agree"><input type="radio" name="sfGp" value="${v}" ${v==="no"?`onchange="askDecline('gp')"`:""}><span>${esc(f.gp[v])}</span></label>`).join("")}
-    <div class="field"><label for="sfGpName">GP practice</label><input class="inp" id="sfGpName" maxlength="200" autocomplete="off"></div>
-    <div class="field"><label for="sfGpContact">GP contact details</label><input class="inp" id="sfGpContact" maxlength="300" autocomplete="off" placeholder="Phone, email or address"></div>
+    <div class="field"><label for="sfGpName">GP name</label><input class="inp" id="sfGpName" maxlength="200" autocomplete="off" placeholder="Your GP practice or doctor"></div>
+    <div class="field"><label for="sfGpStreet">GP address: building and street</label><input class="inp" id="sfGpStreet" maxlength="160" autocomplete="off"></div>
+    <div class="sf-two"><div class="field"><label for="sfGpTown">Town or city</label><input class="inp" id="sfGpTown" maxlength="80" autocomplete="off"></div>
+     <div class="field"><label for="sfGpPc">Postcode</label><input class="inp" id="sfGpPc" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase"></div></div>
+    <div class="field"><label for="sfGpContact">GP contact number</label><input class="inp" id="sfGpContact" type="tel" maxlength="40" autocomplete="off"></div>
     ${padHtml("gp")}
     <p id="sfErr" class="sf-err" role="alert"></p>
     <button class="btn block" id="sfDone" onclick="finishSigning()">Sign and finish</button>
@@ -114,6 +117,7 @@ function signatureImage(k){const c=document.createElement("canvas");paintStrokes
 const sfVal=id=>$(id).value.trim().replace(/\s+/g," "), sfPick=n=>document.querySelector(`input[name="${n}"]:checked`)?.value;
 // a GP is required, so "none", "n/a", "not registered" and similar don't count
 const realGp=v=>v.length>=3&&/[a-z0-9]{2}/i.test(v)&&!/^(none|nil|null|nope|unknown|not (known|sure|registered|applicable)|n\W*a\W*|(i )?(have |do(n.?t| not) have |haven.?t got )?(no|a|any)? ?(gp|doctor|surgery)|no|don.?t know)\b[\s.]*(yet|at the moment|registered)?[\s.]*$/i.test(v);
+function ukPostcode(v){const c=v.toUpperCase().replace(/\s+/g,"");return /^[A-Z]{1,2}[0-9][A-Z0-9]?[0-9][A-Z]{2}$/.test(c)?c.slice(0,-3)+" "+c.slice(-3):""}
 // everything still to do, in the order it appears: [message, field]. The form can't be saved until this is empty.
 function stillToDo(){
   const l=[], need=(ok,t,sel)=>{if(!ok)l.push([t,sel])};
@@ -123,8 +127,11 @@ function stillToDo(){
   need(sfVal("sfName").length>=3,"Please type your full name.","#sfName");
   need(inkLength("main")>=.12,"Please sign in section 5.","#sfPad_main");
   need(sfPick("sfGp")==="yes","Please choose whether you consent to us contacting your GP.",'input[name="sfGp"]');
-  need(realGp(sfVal("sfGpName")),"Please enter the GP practice you are registered with. We cannot do these tests without it.","#sfGpName");
-  need(realGp(sfVal("sfGpContact")),"Please enter your GP's contact details, such as the phone number or address.","#sfGpContact");
+  need(realGp(sfVal("sfGpName")),"Please enter the name of the GP you are registered with. We cannot do these tests without it.","#sfGpName");
+  need(realGp(sfVal("sfGpStreet")),"Please enter the building and street of your GP.","#sfGpStreet");
+  need(realGp(sfVal("sfGpTown")),"Please enter your GP's town or city.","#sfGpTown");
+  need(ukPostcode(sfVal("sfGpPc")),"Please enter your GP's full postcode, such as DN11 8JN.","#sfGpPc");
+  need(sfVal("sfGpContact").replace(/\D/g,"").length>=10,"Please enter your GP's contact number, including the area code.","#sfGpContact");
   need(inkLength("gp")>=.12,"Please sign in section 6.","#sfPad_gp");
   return l;
 }
@@ -140,7 +147,7 @@ async function finishSigning(){
   const left=stillToDo(); if(left.length) return err(...left[0]);
   err(""); s.saving=true; busy(true,"Saving…");
   try{
-    await saveConsentRow(consentRow(s,{outcome:"consented",answers:{tests:s.tests,phone:sfVal("sfPhone"),voicemail:sfPick("sfVm"),gp:sfPick("sfGp"),gpPractice:sfVal("sfGpName"),gpContact:sfVal("sfGpContact")},signed_name:sfVal("sfName"),signature:signatureImage("main"),gp_signature:signatureImage("gp")}));
+    await saveConsentRow(consentRow(s,{outcome:"consented",answers:{tests:s.tests,phone:sfVal("sfPhone"),voicemail:sfPick("sfVm"),gp:sfPick("sfGp"),gpPractice:sfVal("sfGpName"),gpAddress:[sfVal("sfGpStreet"),sfVal("sfGpTown"),ukPostcode(sfVal("sfGpPc"))].join(", "),gpContact:sfVal("sfGpContact")},signed_name:sfVal("sfName"),signature:signatureImage("main"),gp_signature:signatureImage("gp")}));
     s.done=true;
   }catch(e){console.error("signed consent",e);err("This couldn't be saved. Your signature is still here. Please ask a member of staff to check the internet connection and try again.")}
   finally{s.saving=false;busy(false)}
@@ -192,7 +199,7 @@ async function openSignedForm(id){
     <p>${esc(f.subtitle)}</p><p><b>${esc(f.patient.name)}</b> · ${esc(f.patient.no)} · Date of birth ${esc(f.patient.dob)}</p>${f.intro.map(t=>`<p>${esc(t)}</p>`).join("")}<p>${esc(f.important)}</p><p>${esc(f.gpNotice)}</p>
     ${f.sections.map(x=>`<h4>${esc(x.h)}</h4>${sectionHtml(x)}${x.showTests?`<p><b>Tests requested: ${esc(a.tests.join(", "))}</b></p>`:""}${x.contact&&!no?`<p>${esc(f.phone)}: <b>${esc(a.phone)}</b><br>${esc(f.voicemail)} <b>${esc(a.voicemail)}</b></p>`:""}`).join("")}
     <h4>${esc(f.consent.h)}</h4>${sectionHtml(f.consent)}<p>${esc(f.consent.ask)} <b>${no&&a.reason==="gp"?"Not completed":esc(no?f.consent.no:f.consent.yes)}</b></p>${no?"":`${sig(c.signature)}
-    <h4>${esc(f.gp.h)}</h4><p class="sf-ok"><b>Explicit consent given to contact GP: Yes</b><br>${esc(f.gp.yes)}</p><p>GP practice: <b>${esc(a.gpPractice||"Not given")}</b><br>GP contact details: <b>${esc(a.gpContact||"Not given")}</b></p>${sig(c.gp_signature)}`}
+    <h4>${esc(f.gp.h)}</h4><p class="sf-ok"><b>Explicit consent given to contact GP: Yes</b><br>${esc(f.gp.yes)}</p><p>GP name: <b>${esc(a.gpPractice||"Not given")}</b><br>${a.gpAddress?`GP address: <b>${esc(a.gpAddress)}</b><br>GP contact number`:"GP contact details"}: <b>${esc(a.gpContact||"Not given")}</b></p>${sig(c.gp_signature)}`}
     <h4>Clinician's checks</h4><ul>${f.staffChecks.map(t=>`<li>${esc(t)}</li>`).join("")}</ul><p>${no?"Discussed with":"Consent taken by"} <b>${esc(c.taken_by)}</b></p>
     <p class="small muted">Form version ${esc(c.form_version)} · Reference ${esc(c.id.slice(0,8).toUpperCase())}</p></div></div>`;
 }
