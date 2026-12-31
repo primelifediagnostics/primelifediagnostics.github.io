@@ -229,7 +229,7 @@ const docFileIds={};
 function fileFor(d){if(docFileIds[d.id]&&FILES[docFileIds[d.id]])return docFileIds[d.id];const id=regFile({name:d.name,size:d.size_bytes||0,path:d.storage_path,docId:d.id,patientId:d.patient_id});docFileIds[d.id]=id;return id}
 function toPatient(row){
   const docs=(row.documents||[]).slice().sort((a,b)=>b.created_at.localeCompare(a.created_at));
-  const p={id:row.id,no:row.patient_no,name:row.full_name,dob:row.dob?ukDate(row.dob):"–",dobIso:row.dob,sex:row.sex||"",email:row.email||"",phone:row.phone||"",user_id:row.user_id,addr1:row.address_line1||"",addr2:row.address_line2||"",town:row.town||"",postcode:row.postcode||"",unchecked:!!row.registration_unchecked,noReminders:!!row.no_reminders,registeredOnline:row.registered_online_at,termsAt:row.terms_accepted_at||null,wantTests:row.requested_tests||"",wantPromo:row.requested_promo||"",wantRef:row.requested_referral||"",
+  const p={id:row.id,no:row.patient_no,name:row.full_name,dob:row.dob?ukDate(row.dob):"–",dobIso:row.dob,sex:row.sex||"",email:row.email||"",phone:row.phone||"",user_id:row.user_id,addr1:row.address_line1||"",addr2:row.address_line2||"",town:row.town||"",postcode:row.postcode||"",unchecked:!!row.registration_unchecked,noReminders:!!row.no_reminders,roPref:row.results_only??null,roPrefAt:row.results_only_at||"",registeredOnline:row.registered_online_at,termsAt:row.terms_accepted_at||null,wantTests:row.requested_tests||"",wantPromo:row.requested_promo||"",wantRef:row.requested_referral||"",
     reports:(row.reports||[]).map(r=>{
       const letterDocs=docs.filter(d=>d.report_id===r.id&&d.kind==="letter").reverse(), letterDoc=letterDocs[0], labDoc=docs.find(d=>d.report_id===r.id&&d.kind==="lab_report");
       return {id:r.id,title:r.title,date:r.collected_on||r.created_at.slice(0,10),received:r.reported_on||r.created_at.slice(0,10),ref:r.specimen_no||"",status:r.status,doctor:r.doctor_name||"",note:r.note||"",releasedAt:r.released_at,resultsOnly:r.results_only,urgent:r.urgent_check||null,
@@ -246,14 +246,27 @@ function toPatient(row){
   return p;
 }
 /* RESULTS ONLY: the patient chose no doctor's written report when booking. A report follows the newest booking on or
-   before its sample date, unless staff changed it (reports.results_only). HIV, hepatitis, syphilis, premarital, PSA and
+   before its sample date, unless staff changed it (reports.results_only). With no booking for that test, it follows the
+   choice saved on the patient record (Edit details). HIV, hepatitis, syphilis, premarital, PSA and
    CA-125 always get a report, and so does anything that already has a letter or message. */
 const RO_BLOCK=/\bpsa\b|prostate|ca-?\s?125|ovarian (cancer )?marker/i;
 function roBooking(p,date){return (p.bookings||[]).find(b=>bookedOn(b)<=date)||null}
 function roBlocked(p,r){const b=roBooking(p,r.date);return hasSti(p,r)||RO_BLOCK.test(r.title)||r.markers.some(m=>RO_BLOCK.test(m.name))||(!!b&&RO_BLOCK.test(bookedTests(b)))}
-function isResultsOnly(p,r){return !r.letters.length&&!r.note&&!roBlocked(p,r)&&(r.resultsOnly??!!roBooking(p,r.date)?.results_only)}
+function isResultsOnly(p,r){return !r.letters.length&&!r.note&&!roBlocked(p,r)&&(r.resultsOnly??roChoice(p,r.date))}
+// what was chosen for a test on this date: the booking's choice, or the patient record's if there's no booking or that booking's results went out earlier
+function roChoice(p,date){const b=roBooking(p,date);
+  if(p.roPref!=null&&(!b||(p.roPrefAt>b.created_at&&p.reports.some(r=>r.status==="released"&&r.date>=bookedOn(b)&&r.date<date)))) return p.roPref;
+  return !!b?.results_only}
+// for the Edit details form: the choice as it stands now, and whether these tests always need a report
+function roNow(p){
+  const wait=p.reports.filter(r=>r.status!=="released").sort((a,b)=>b.date.localeCompare(a.date)), w=wait.find(r=>!roBlocked(p,r))||wait[0], b=(p.bookings||[])[0];
+  const cur=b&&!p.reports.some(r=>r.status==="released"&&r.date>=bookedOn(b))?b:null, t=cur?bookedTests(cur):"";
+  const blocked=(!!w&&roBlocked(p,w))||STI_RE.test(t)||RO_BLOCK.test(t);
+  return {blocked,written:!!w&&(!!w.note||w.letters.length>0),on:!blocked&&(w?w.resultsOnly??roChoice(p,w.date):cur?!!cur.results_only:!!p.roPref)}}
 function roChip(on){return on?' <span class="chip violet">Results only – no report needed</span>':""}
-function roUpcoming(p){const b=(p.bookings||[])[0];return !!b?.results_only&&!p.reports.some(r=>r.date>=bookedOn(b))}   // newest booking, no results in yet
+function roUpcoming(p){const b=(p.bookings||[])[0];   // newest booking, no results in yet; or the choice saved on the patient record
+  if(b&&!p.reports.some(r=>r.date>=bookedOn(b))) return !!b.results_only;
+  return !!p.roPref&&(!b||p.roPrefAt>b.created_at)}
 async function setReportType(only){
   keepDraft(); const {p,r}=curReport();
   await guard(async()=>{ must(await sb.from("reports").update({results_only:only}).eq("id",r.id),"Couldn't change this");
@@ -370,7 +383,7 @@ async function addNoteFromBooking(pid,where){ await guard(async()=>{ await reloa
 // "Book appointment" button on a patient record: opens Bookings with their details filled in
 function bookPatient(pid){
   const p=db.patients.find(x=>x.id===pid); if(!p) return; go("bookings");
-  const parts=p.name.trim().split(/\s+/), who={first_name:parts.shift()||"",last_name:parts.join(" "),dob:p.dobIso||"",sex:p.sex==="M"?"male":p.sex==="F"?"female":"",email:p.email,phone:p.phone,address_line1:p.addr1,address_line2:p.addr2,town:p.town,postcode:p.postcode,discount_code:!db.promos||promoNow(p.wantPromo)?p.wantPromo:"",referral_code:p.wantRef};   // an expired promo code isn't carried over
+  const parts=p.name.trim().split(/\s+/), who={first_name:parts.shift()||"",last_name:parts.join(" "),dob:p.dobIso||"",sex:p.sex==="M"?"male":p.sex==="F"?"female":"",email:p.email,phone:p.phone,address_line1:p.addr1,address_line2:p.addr2,town:p.town,postcode:p.postcode,discount_code:!db.promos||promoNow(p.wantPromo)?p.wantPromo:"",referral_code:p.wantRef,results_only:roUpcoming(p)&&!!p.roPref};   // an expired promo code isn't carried over
   let n=0; const t=setInterval(()=>{ const f=$("bkFrame"), w=f&&f.contentWindow; if(!f||++n>80){ clearInterval(t); if(f) toast("Bookings is taking a while to load. Please try again."); return; }
     if(w.bookingsReady){ clearInterval(t); w.newBookingFor(who); } },250);
 }
@@ -1117,10 +1130,13 @@ async function createPatient(fromUpload){const v=readPatientForm();if(!v)return;
   })}
 async function editPatientModal(pid){await loadPromos(); const p=db.patients.find(x=>x.id===pid);   // codes may have changed in Bookings
 
-  modal(`<h3>Edit patient details</h3>${patientForm(p)}<div class="row"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn right" onclick="savePatient('${pid}')">Save</button></div>`)}
+  const ro=roNow(p);
+  modal(`<h3>Edit patient details</h3>${patientForm(p)}
+  <div style="border:1px solid var(--line);border-left:4px solid #6d28d9;border-radius:12px;padding:12px 14px;margin:0 0 18px"><label class="small" style="display:flex;gap:9px;align-items:flex-start;margin:0;cursor:${ro.blocked?"default":"pointer"}"><input type="checkbox" id="npRo" style="width:20px;height:20px;flex:none;margin:0" ${ro.on?"checked":""} ${ro.blocked?"disabled":""}><span><b>Patient does not want a doctor's report (results only)</b><br><span class="muted">${ro.blocked?"A doctor's report is always included with HIV, hepatitis, syphilis, premarital, PSA and CA-125 tests.":"Tick only if the patient has agreed that their results won't be explained. A doctor still checks for urgent results. This applies to their current test and any results waiting for review, not ones already released."+(ro.written?" <b>A letter or message has already been added to the waiting results, so they will still go out as a report unless you remove it.</b>":"")}</span></span></label></div><div class="row"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn right" onclick="savePatient('${pid}')">Save</button></div>`)}
 async function savePatient(pid){const v=readPatientForm();if(!v)return;
+  const box=$("npRo"), ro=box&&!box.disabled&&box.checked!==box.defaultChecked?box.checked:null;   // only when changed
   if(!await sharedEmailOk(v,pid)) return;
-  await guard(async()=>{must(await sb.from("patients").update(v).eq("id",pid),"Couldn't save");await reloadPatient(pid);audit("edited_patient",{patient_id:pid});closeModal();toast("Saved.");render()})}
+  await guard(async()=>{must(await sb.from("patients").update(v).eq("id",pid),"Couldn't save");if(ro!==null)must(await sb.rpc("set_patient_results_only",{p_patient:pid,p_only:ro}),"Details saved, but the report choice wasn't");await reloadPatient(pid);audit("edited_patient",{patient_id:pid});closeModal();toast("Saved.");render()})}
 
 /* =====================================================================
    CLINIC: samples sent to the lab (tests, tracking number, lab, date, status)
@@ -1136,7 +1152,7 @@ function sampleTable(list,withPatient){
   return `<table class="stack-tbl"><tr>${withPatient?"<th>Patient</th>":""}<th>Tests requested</th><th>Tracking number</th><th>Lab</th><th>Date sent</th><th>Status</th><th></th></tr>
   ${list.map(({p,x})=>`<tr class="srow" data-q="${esc([p.name,p.no,p.dob,x.tests,x.tracking,x.lab].join(" ").toLowerCase())}">
    ${withPatient?`<td><button class="back" style="margin:0;text-align:left" onclick="go('patient',{pid:'${p.id}',navParent:'patients'})">${esc(p.name)}</button><div class="small muted">${p.no} · DOB ${p.dob}</div></td>`:""}
-   <td data-l="Tests"${withPatient?"":' style="font-weight:700"'}>${esc(x.tests)}${x.status!=="reported"?roChip(!!roBooking(p,x.sent||x.created.slice(0,10))?.results_only&&!STI_RE.test(x.tests)&&!RO_BLOCK.test(x.tests)):""}</td><td data-l="Tracking number">${esc(x.tracking||"–")}</td><td data-l="Lab">${esc(x.lab)}</td>
+   <td data-l="Tests"${withPatient?"":' style="font-weight:700"'}>${esc(x.tests)}${x.status!=="reported"?roChip(roChoice(p,x.sent||x.created.slice(0,10))&&!STI_RE.test(x.tests)&&!RO_BLOCK.test(x.tests)):""}</td><td data-l="Tracking number">${esc(x.tracking||"–")}</td><td data-l="Lab">${esc(x.lab)}</td>
    <td data-l="Date sent" style="white-space:nowrap">${dt(x.sent)}${sentAgo(x)?` <span class="small muted">(${sentAgo(x)})</span>`:""}</td>
    <td><select class="st-sel ${SAMPLE_STATUS[x.status][1]}" aria-label="Status" onchange="setSampleStatus('${x.id}',this.value)">${Object.entries(SAMPLE_STATUS).map(([k,v])=>`<option value="${k}"${k===x.status?" selected":""}>${v[0]}</option>`).join("")}</select></td>
    <td><button class="btn ghost" style="padding:8px 14px" onclick="sampleModal('${p.id}','${x.id}')">Edit</button></td></tr>`).join("")}</table>`;
@@ -1269,7 +1285,7 @@ function cReview(V){
    <div class="card stat amber"><span class="k">Borderline</span><span class="v">${c.amber}</span></div>
    <div class="card stat red"><span class="k">Out of range</span><span class="v">${c.red}</span></div></div>
   ${ro?`<div class="card" id="roBanner" style="margin-bottom:18px;border-left:4px solid #6d28d9"><div class="row" style="flex-wrap:wrap"><div style="min-width:0;flex:1 1 320px"><b style="color:#5b21b6">Results only: don't write a report</b><div class="small muted" style="margin-top:4px">${rb?.results_only?`The patient chose no doctor's report on booking ${esc(rb.ref)} (${dt(bookedOn(rb))}).`:"Changed to results only by staff."} A doctor still needs to check for urgent results.</div></div><button class="btn ghost right" onclick="setReportType(false)">Write a report instead</button></div></div>`
-    :rb?.results_only&&!isRel&&!roBlocked(p,r)&&!r.letters.length&&!r.note?`<div class="card" style="margin-bottom:18px;border-left:4px solid var(--sky)"><div class="row" style="flex-wrap:wrap"><div style="flex:1 1 320px"><b>Changed to a doctor's report</b><div class="small muted">The patient first booked results only (${esc(rb.ref)}).</div></div><button class="btn ghost right" onclick="setReportType(true)">Back to results only</button></div></div>`:""}
+    :roChoice(p,r.date)&&!isRel&&!roBlocked(p,r)&&!r.letters.length&&!r.note?`<div class="card" style="margin-bottom:18px;border-left:4px solid var(--sky)"><div class="row" style="flex-wrap:wrap"><div style="flex:1 1 320px"><b>Changed to a doctor's report</b><div class="small muted">${rb?.results_only?`The patient first booked results only (${esc(rb.ref)}).`:"This patient was marked as not wanting a report."}</div></div><button class="btn ghost right" onclick="setReportType(true)">Back to results only</button></div></div>`:""}
   <div class="card" style="margin-bottom:18px"><h3>${ro?"Doctor's safety check":"Doctor's comments to the patient"}</h3>
    <div class="grid rv-grid" style="grid-template-columns:${ro?"minmax(0,1fr) 260px":"minmax(0,1fr) minmax(0,1fr) 220px"};gap:16px">
     ${ro?`<div><p class="small" style="margin:0 0 12px">Check the results against the lab PDF, then choose one:</p>${roUrgent(r)}<input type="hidden" id="docNote" value=""></div>`:`<div><label>Doctor's letters / documents (Word or PDF)</label>
@@ -1520,7 +1536,7 @@ function kv(rows){return `<div style="display:grid;grid-template-columns:minmax(
 function cardHead(t,btn,sub){return `<div class="row" style="margin-bottom:14px;flex-wrap:wrap"><div><h3 style="margin:0">${t}</h3>${sub?`<span class="small muted">${sub}</span>`:""}</div>${btn||""}</div>`}
 function overviewCards(p){
   const h=p.history[0],c=p.consents[0],t=db.tasks.filter(x=>x.patient_id===p.id&&x.status==="open"),aw=p.reports.filter(r=>r.status!=="released").length;
-  return `<div class="grid g2"><div class="card">${cardHead("Contact and preferences",`<button class="btn ghost right" onclick="editPatientModal('${p.id}')">Edit</button>`)}${kv([["Emergency contact",p.emName||p.emPhone?esc([p.emName,p.emPhone].filter(Boolean).join(", ")):"Not added"],["Heard about us",esc(p.heard||"Not recorded")],["Reminder emails",p.noReminders?"Doesn't want them":"Yes"],["Repeat test invites",p.okRepeat?"Agreed":"Not agreed"],["Offers and news",p.okOffers?"Agreed":"Not agreed"]])}</div>
+  return `<div class="grid g2"><div class="card">${cardHead("Contact and preferences",`<button class="btn ghost right" onclick="editPatientModal('${p.id}')">Edit</button>`)}${kv([["Emergency contact",p.emName||p.emPhone?esc([p.emName,p.emPhone].filter(Boolean).join(", ")):"Not added"],["Heard about us",esc(p.heard||"Not recorded")],["Doctor's report",roNow(p).on?"Doesn't want one (results only)":"Included"],["Reminder emails",p.noReminders?"Doesn't want them":"Yes"],["Repeat test invites",p.okRepeat?"Agreed":"Not agreed"],["Offers and news",p.okOffers?"Agreed":"Not agreed"]])}</div>
    <div class="card">${cardHead("At a glance",`<button class="btn ghost right" onclick="recordCopy('${p.id}')">Copy of record</button>`)}${kv([["Results",p.reports.length?`${p.reports.length-aw} released${aw?`, <b>${aw} waiting for review</b>`:""}`:"None yet"],["Medical history",h?"Recorded "+dt(h.created_at):"Not recorded"],["Allergies",h?esc(h.allergies):"Not recorded"],["Consent",c?"Recorded "+dt(c.created_at):"Not recorded"],["Agreed to terms",termsTxt(p)],...(p.wantTests?[["Test asked for",esc(p.wantTests)]]:[]),["Promo code",esc(promoTxt(p)||"None")],["Referral code",esc(refTxt(p)||"None")],["Last contact",p.contacts[0]?`${esc(p.contacts[0].how)}, ${dt(p.contacts[0].contacted_at)}`:"None logged"]])}</div></div>
    <div class="card" style="margin-top:18px">${cardHead("Follow-ups",`<button class="btn ghost right" onclick="taskModal('${p.id}','repeat')">Set repeat test</button><button class="btn ghost" onclick="taskModal('${p.id}')">+ Add task</button>`)}${t.map(taskRow).join("")||'<p class="muted" style="margin:0">Nothing to follow up.</p>'}</div>`;
 }

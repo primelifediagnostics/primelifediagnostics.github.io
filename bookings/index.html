@@ -1309,7 +1309,7 @@ window.newBookingFor=async who=>{
   if(document.querySelector("#nbf")){ toast("Finish or close the booking that's already open first.",true); return; }
   if(S.tab!=="bookings") await load("bookings");
   await openNewBooking(); if(!document.querySelector("#nbf")) return;
-  Object.entries(who).forEach(([k,v])=>{ const f=nbF(k); if(f) f.value=v||""; });
+  Object.entries(who).forEach(([k,v])=>{ const f=nbF(k); if(!f) return; if(f.type==="checkbox") f.checked=!!v&&!f.closest("[hidden]"); else f.value=v||""; });
   document.querySelector(".nb-find").hidden=true; nbCodeHint(); nbQuiet(); nbTotal();
 };
 
