@@ -376,6 +376,39 @@ body.bk-on .topbar{flex:none}
 #bkHost{flex:1;min-height:0}
 #bkHost iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}
 @media (max-width:700px){#bkHost{padding-bottom:calc(68px + env(safe-area-inset-bottom))}}
+/* ---------- consent forms signed on the iPad ---------- */
+.sf-tick{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px;cursor:pointer;font-weight:500;font-size:14px;letter-spacing:0}
+.sf-tick input{width:22px;height:22px;flex:none;margin:0}
+body.signing{overflow:hidden}body.signing .toast{display:none}   /* staff messages never show on the patient's screen */
+.sf-page{position:fixed;inset:0;z-index:50;background:#fff;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;font-size:18px;line-height:1.6;padding:calc(24px + env(safe-area-inset-top)) 24px calc(48px + env(safe-area-inset-bottom))}
+.sf-in{max-width:760px;margin:0 auto}
+.sf-head{display:flex;align-items:center;gap:16px;margin-bottom:24px}.sf-head img{width:150px;height:auto}
+.sf-page h1{font-size:30px;line-height:1.25;color:var(--ink);margin:0 0 6px}.sf-page h2{font-size:21px;color:var(--ink);margin:30px 0 8px}
+.sf-page p{margin:0 0 12px}.sf-page ul{margin:0 0 12px;padding-left:24px}.sf-page li{margin-bottom:8px}
+.sf-who{color:var(--muted)}
+.sf-page .field label{font-size:16px}.sf-page .inp{font-size:18px;padding:14px}
+.sf-page .btn{font-size:16px}.sf-page .btn.block{padding:18px;font-size:18px}
+.sf-q{border:0;padding:0;margin:0 0 20px;display:flex;gap:12px;flex-wrap:wrap}.sf-q legend{padding:0;margin-bottom:10px;font-weight:600}
+.sf-q label{margin:0;cursor:pointer;position:relative;letter-spacing:0}.sf-q input{position:absolute;opacity:0;inset:0}
+.sf-q span{display:block;min-width:110px;text-align:center;padding:12px 20px;border:2px solid #dde2ec;border-radius:12px;font-size:18px;font-weight:600}
+.sf-q input:checked+span{border-color:var(--ink);background:var(--ink);color:#fff}.sf-q input:focus-visible+span{box-shadow:0 0 0 4px rgba(20,149,206,.3)}
+.sf-agree{font-size:18px;border:2px solid #dde2ec;border-radius:14px;padding:16px;margin:18px 0}.sf-agree input{width:28px;height:28px}
+.sf-pad{display:block;width:100%;aspect-ratio:1/.32;margin-top:10px;border:2px dashed #9aa3b8;border-radius:14px;background:#fff;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair}
+.sf-sub{font-size:20px;font-weight:600;color:var(--muted)}.sf-note{background:var(--sky-soft);border-radius:12px;padding:14px 16px}
+#sfTip{position:fixed;left:50%;top:24px;transform:translateX(-50%);z-index:55;background:#b3261e;color:#fff;font-weight:600;font-size:17px;border-radius:12px;padding:12px 18px;max-width:calc(100vw - 32px);opacity:0;pointer-events:none;transition:opacity .2s}#sfTip.on{opacity:1}
+.sf-page .sf-wait{background:#8b91a5}
+#sfDecline{position:fixed;inset:0;z-index:52;background:rgba(30,36,64,.55);display:grid;place-items:center;padding:20px;font-size:18px;line-height:1.55}#sfDecline>div{background:#fff;border-radius:22px;padding:28px;max-width:520px;width:100%}#sfDecline h2{margin:0 0 12px;font-size:23px;line-height:1.3;color:var(--ink)}#sfDecline .btn{font-size:17px;padding:16px;margin-top:12px}
+.sf-end>div{max-width:640px}
+.sf-err{color:#b3261e;font-weight:600}
+.sf-page .sf-err{color:#b3261e;font-weight:600;min-height:1.6em}   /* keeps its space, so clearing it never moves the pad */
+.sf-end{display:grid;place-items:center;text-align:center}.sf-end img{width:170px;margin-bottom:28px}
+.sf-hold{position:relative;overflow:hidden;margin-top:36px;padding:18px 24px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.sf-hold span{position:relative}.sf-hold:before{content:"";position:absolute;left:0;top:0;bottom:0;width:0;background:#bfe0f2}.sf-hold.on:before{width:100%;transition:width 2s linear}
+.sf-view .modal{max-width:760px}.sf-view h4{margin:18px 0 6px;color:var(--ink)}.sf-view ul{margin:0;padding-left:22px}
+.sf-sig{margin:18px 0;padding:14px;border:1px solid var(--line);border-radius:14px}.sf-sig img{display:block;width:100%;max-width:420px}
+.sf-ok{background:var(--green-soft);border-radius:12px;padding:12px 14px}.sf-wd{background:var(--red-soft);color:#a12f2f;border-radius:12px;padding:12px 14px}
+@media print{body:has(.sf-view) #app,body:has(.sf-view) #toast,body:has(.sf-view) .sf-noprint{display:none!important}
+ .sf-view.modal-bg{position:static;display:block;padding:0;background:#fff;backdrop-filter:none}.sf-view .modal{max-width:none;max-height:none;overflow:visible;box-shadow:none;padding:0;font-size:12px}.sf-sig{break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -479,10 +512,12 @@ body.bk-on .topbar{flex:none}
 
 <div class="toast" id="toast"></div>
 <div id="modalRoot"></div>
+<div id="signRoot" class="hidden"></div>
 <div id="busy" class="hidden"><div class="box"><div class="spin"></div><span id="busyMsg">Loading…</span></div></div>
 
 <script src="native.js" onerror="void 0"></script>
 <script src="config.js?v=23"></script>
-<script src="app.js?v=47"></script>
+<script src="consent.js?v=1"></script>
+<script src="app.js?v=48"></script>
 </body>
 </html>
