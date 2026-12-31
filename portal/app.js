@@ -205,7 +205,7 @@ function resetIdle(){clearTimeout(idleT);if(role)idleT=setTimeout(()=>{logout();
    DATA: load from Supabase and convert to the shape the screens use
    ===================================================================== */
 const PATIENT_SELECT="*, reports(*, results(*)), documents(*)";
-const CLINIC_SELECT=PATIENT_SELECT+", lab_samples(*), clinical_notes(*, clinical_note_versions(*)), patient_alerts(*), patient_contacts(*, patient_contact_versions(*)), patient_histories(*), patient_consents(*), "+CONSENT_LIST_COLS;   // samples, clinical notes and alerts are staff-only
+const CLINIC_SELECT=PATIENT_SELECT+", lab_samples(*), clinical_notes(*, clinical_note_versions(*)), patient_alerts(*), patient_contacts(*, patient_contact_versions(*)), patient_histories(*), patient_consents(*), bookings(id,ref,appt_date,created_at,status,services,results_only), "+CONSENT_LIST_COLS;   // samples, clinical notes and alerts are staff-only
 async function loadClinicData(){
   const rows=must(await sb.from("patients").select(CLINIC_SELECT).order("created_at",{ascending:false}),"Loading patients");
   FILES={};db.patients=rows.map(toPatient);
@@ -232,17 +232,33 @@ function toPatient(row){
   const p={id:row.id,no:row.patient_no,name:row.full_name,dob:row.dob?ukDate(row.dob):"–",dobIso:row.dob,sex:row.sex||"",email:row.email||"",phone:row.phone||"",user_id:row.user_id,addr1:row.address_line1||"",addr2:row.address_line2||"",town:row.town||"",postcode:row.postcode||"",unchecked:!!row.registration_unchecked,noReminders:!!row.no_reminders,registeredOnline:row.registered_online_at,termsAt:row.terms_accepted_at||null,wantTests:row.requested_tests||"",wantPromo:row.requested_promo||"",wantRef:row.requested_referral||"",
     reports:(row.reports||[]).map(r=>{
       const letterDocs=docs.filter(d=>d.report_id===r.id&&d.kind==="letter").reverse(), letterDoc=letterDocs[0], labDoc=docs.find(d=>d.report_id===r.id&&d.kind==="lab_report");
-      return {id:r.id,title:r.title,date:r.collected_on||r.created_at.slice(0,10),received:r.reported_on||r.created_at.slice(0,10),ref:r.specimen_no||"",status:r.status,doctor:r.doctor_name||"",note:r.note||"",releasedAt:r.released_at,
+      return {id:r.id,title:r.title,date:r.collected_on||r.created_at.slice(0,10),received:r.reported_on||r.created_at.slice(0,10),ref:r.specimen_no||"",status:r.status,doctor:r.doctor_name||"",note:r.note||"",releasedAt:r.released_at,resultsOnly:r.results_only,urgent:r.urgent_check||null,
         letter:letterDoc?fileFor(letterDoc):null,letterDocId:letterDoc?.id,letters:letterDocs.map(d=>({file:fileFor(d),docId:d.id})),labFile:labDoc?fileFor(labDoc):null,
         markers:(r.results||[]).slice().sort((a,b)=>a.position-b.position).map(x=>({name:x.name,value:x.value==null?null:Number(x.value),text:x.text_value||undefined,qual:x.result_status||undefined,flag:x.flag||"",unit:x.unit||"",min:x.ref_min==null?null:Number(x.ref_min),max:x.ref_max==null?null:Number(x.ref_max),section:x.section||"Other",labNote:x.lab_note?x.lab_note.split("\n"):undefined}))};
     }),
     samples:(row.lab_samples||[]).map(x=>({id:x.id,tests:x.tests,tracking:x.tracking_no||"",lab:x.lab,sent:x.sent_on,status:x.status,reportId:x.report_id,created:x.created_at})).sort(bySent),
+    bookings:(row.bookings||[]).filter(b=>["confirmed","requested","completed"].includes(b.status)).sort((a,b)=>bookedOn(b).localeCompare(bookedOn(a))||b.created_at.localeCompare(a.created_at)),
     docs:docs.map(d=>({name:d.name,date:d.created_at.slice(0,10),size:sizeTxt(d.size_bytes||0),by:d.uploaded_by_name||"Clinic",file:fileFor(d),kind:d.kind,docId:d.id,reportId:d.report_id,staffOnly:d.visible_to_patient===false})),
     notes:(row.clinical_notes||[]).map(toNote).sort(byNoteDate),
     alerts:(row.patient_alerts||[]).filter(a=>!a.removed_at).sort((a,b)=>a.created_at.localeCompare(b.created_at)).map(a=>({id:a.id,body:a.body,at:a.created_at})),
     emName:row.emergency_name||"",emPhone:row.emergency_phone||"",heard:row.heard_from||"",okRepeat:!!row.ok_repeat_invites,okOffers:!!row.ok_offers,
     contacts:(row.patient_contacts||[]).slice().sort(byContact),history:(row.patient_histories||[]).slice().sort(newest),consents:(row.patient_consents||[]).slice().sort(newest),signedForms:(row.signed_consents||[]).slice().sort((a,b)=>b.signed_at.localeCompare(a.signed_at))};
   return p;
+}
+/* RESULTS ONLY: the patient chose no doctor's written report when booking. A report follows the newest booking on or
+   before its sample date, unless staff changed it (reports.results_only). HIV, hepatitis, syphilis, premarital, PSA and
+   CA-125 always get a report, and so does anything that already has a letter or message. */
+const RO_BLOCK=/\bpsa\b|prostate|ca-?\s?125|ovarian (cancer )?marker/i;
+function roBooking(p,date){return (p.bookings||[]).find(b=>bookedOn(b)<=date)||null}
+function roBlocked(p,r){const b=roBooking(p,r.date);return hasSti(p,r)||RO_BLOCK.test(r.title)||r.markers.some(m=>RO_BLOCK.test(m.name))||(!!b&&RO_BLOCK.test(bookedTests(b)))}
+function isResultsOnly(p,r){return !r.letters.length&&!r.note&&!roBlocked(p,r)&&(r.resultsOnly??!!roBooking(p,r.date)?.results_only)}
+function roChip(on){return on?' <span class="chip violet">Results only – no report needed</span>':""}
+function roUpcoming(p){const b=(p.bookings||[])[0];return !!b?.results_only&&!p.reports.some(r=>r.date>=bookedOn(b))}   // newest booking, no results in yet
+async function setReportType(only){
+  keepDraft(); const {p,r}=curReport();
+  await guard(async()=>{ must(await sb.from("reports").update({results_only:only}).eq("id",r.id),"Couldn't change this");
+    audit("changed_report_type",{patient_id:p.id,report_id:r.id,details:{results_only:only}});
+    await reloadPatient(p.id); ctx.draftOk=false; ctx.draftUrg=null; toast(only?"Changed to results only.":"Changed to a doctor's report."); render(); });
 }
 function resultRows(rid,markers){
   return markers.filter(m=>m.name).map((m,i)=>({report_id:rid,position:i,section:m.section||"Other",name:m.name,value:(m.value===""||m.value==null||isNaN(+m.value))?null:+m.value,text_value:(m.value===""||m.value==null||isNaN(+m.value))?(m.text||null):null,result_status:m.qual||null,unit:m.unit||null,ref_min:m.min==null||m.min===""?null:+m.min,ref_max:m.max==null||m.max===""?null:+m.max,flag:m.flag||null,lab_note:m.labNote?m.labNote.join("\n"):null}));
@@ -707,9 +723,10 @@ function pReport(V){
   const r=me.reports.find(x=>x.id===ctx.id); if(!r) return go("reports"); logView(r);
   const c=counts(r.markers), ms=r.markers.filter(m=>filter==="all"||statusOf(m).key===filter), cats=[...new Set(ms.map(m=>m.section))];
   V.innerHTML=`<button class="back" onclick="go('reports')">← All results</button>
-  <div class="top"><div><h1>${esc(r.title)}</h1><p class="sub">Sample taken ${dt(r.date)} · Inuvi Diagnostics specimen ${esc(r.ref)}${r.doctor?" · Reviewed by "+esc(r.doctor):""}</p></div>
+  <div class="top"><div><h1>${esc(r.title)}</h1><p class="sub">Sample taken ${dt(r.date)} · Inuvi Diagnostics specimen ${esc(r.ref)}${r.doctor?` · ${r.resultsOnly?"Checked for urgent findings":"Reviewed"} by `+esc(r.doctor):""}</p></div>
     <button class="btn ghost" onclick="${r.labFile?`openViewer('${r.labFile}')`:`toast('In the live portal this opens the original Inuvi PDF.')`}">${ICON.doc} Original lab PDF</button></div>
   ${r.note||r.letter?`<div class="doc-note" style="margin-bottom:18px"><div class="doc-av">${initials(r.doctor)}</div><div style="flex:1"><b>From ${esc(r.doctor)}</b>${r.note?`<div style="font-size:14px;margin-top:4px">${esc(r.note)}</div>`:""}${letterCard(r)}</div></div>`:""}
+  ${r.resultsOnly?`<div class="card" style="margin-bottom:18px;border-left:4px solid var(--sky)"><b>You chose results only</b><p class="small" style="margin:6px 0 0">There is no doctor's report with these results. A doctor checked them for findings that need urgent attention, which is not a full review. Please discuss any result outside the normal range with your GP or another qualified clinician. If you would like a doctor's report, call us on <a href="tel:01302203565">01302 203565</a>.</p></div>`:""}
   <div class="row" style="flex-wrap:wrap;gap:14px">
     <div class="filters">
       <button class="${filter==='all'?'on':''}" onclick="filter='all';render()">All (${r.markers.length})</button>
@@ -720,7 +737,7 @@ function pReport(V){
     <div class="legend right"><span><i style="background:${ZC.green}"></i>Normal range</span><span><i style="background:${ZC.amber}"></i>Near the edge</span><span><i style="background:${ZC.red}"></i>Outside the range</span></div>
   </div>
   ${cats.map(cat=>`<div class="cat"><h4>${esc(sectionName(cat))}</h4>${ms.filter(m=>m.section===cat).map(m=>markerCard(m,me)).join("")}</div>`).join("")}
-  <p class="small muted" style="margin-top:24px">Reference ranges come from Inuvi Diagnostics and can depend on your age and sex. A result outside the range isn't always a problem. Your doctor's comments explain what your results mean for you. Tap any result to see more.</p>`;
+  <p class="small muted" style="margin-top:24px">Reference ranges come from Inuvi Diagnostics and can depend on your age and sex. A result outside the range isn't always a problem. ${r.resultsOnly?"Your GP or another qualified clinician can explain what your results mean for you.":"Your doctor's comments explain what your results mean for you."} Tap any result to see more.</p>`;
 }
 function markerCard(m,patient){
   const s=statusOf(m), I=info(m);
@@ -794,7 +811,7 @@ function cHome(V){
   ${(()=>{const nr=db.patients.filter(p=>p.unchecked);return nr.length?`<div class="card" style="margin-top:16px;border-left:4px solid var(--sky)"><h3>New online registrations (${nr.length})</h3><table class="stack-tbl"><tr><th>Patient</th><th>Date of birth</th><th>Test wanted</th><th>Registered</th></tr>${nr.map(p=>`<tr class="click" onclick="go('patient',{pid:'${p.id}',navParent:'patients'})"><td><b>${esc(p.name)}</b><div class="small muted">${p.no}</div></td><td data-l="Date of birth">${p.dob}</td><td data-l="Test wanted"><span style="white-space:pre-line">${esc(p.wantTests||"–")}</span>${p.wantPromo?`<div class="small muted">Promo: ${esc(promoTxt(p))}</div>`:""}${p.wantRef?`<div class="small muted">Referral: ${esc(refTxt(p))}</div>`:""}</td><td data-l="Registered">${p.registeredOnline?dt(p.registeredOnline.slice(0,10)):"–"}</td></tr>`).join("")}</table></div>`:""})()}
   <div class="card" style="margin-top:16px"><h3>Awaiting review</h3>
   ${q.length?`<table class="queue-tbl"><tr><th>Patient</th><th>Test</th><th>Received</th><th>Flags</th><th></th></tr>
-   ${q.map(({p,r})=>`<tr class="click" onclick="go('review',{pid:'${p.id}',rid:'${r.id}',navParent:'clinic-home'})"><td><b>${esc(p.name)}</b><div class="small muted">${p.no} · DOB ${p.dob}</div></td><td>${esc(r.title)}<div class="small muted">Specimen ${esc(r.ref)}</div></td><td>${dt(r.received)}</td><td>${flagChips(counts(r.markers))}</td><td style="white-space:nowrap"><button class="btn navy">Review</button> <button class="btn ghost" style="color:var(--red);border-color:#f3c9c6" onclick="event.stopPropagation();deleteReport('${p.id}','${r.id}')">Delete</button></td></tr>`).join("")}</table>`:'<p class="muted">Nothing waiting. All caught up.</p>'}</div>
+   ${q.map(({p,r})=>`<tr class="click" onclick="go('review',{pid:'${p.id}',rid:'${r.id}',navParent:'clinic-home'})"><td><b>${esc(p.name)}</b><div class="small muted">${p.no} · DOB ${p.dob}</div></td><td>${esc(r.title)}<div class="small muted">Specimen ${esc(r.ref)}</div>${roChip(isResultsOnly(p,r))}</td><td>${dt(r.received)}</td><td>${flagChips(counts(r.markers))}</td><td style="white-space:nowrap"><button class="btn navy">Review</button> <button class="btn ghost" style="color:var(--red);border-color:#f3c9c6" onclick="event.stopPropagation();deleteReport('${p.id}','${r.id}')">Delete</button></td></tr>`).join("")}</table>`:'<p class="muted">Nothing waiting. All caught up.</p>'}</div>
   <div class="card" style="margin-top:16px"><h3>Recently released</h3>${recent.length?`<table class="stack-tbl"><tr><th>Patient</th><th>Test</th><th>Released</th><th>Reviewed by</th></tr>
   ${recent.slice(0,6).map(({p,r})=>`<tr class="click" onclick="go('patient',{pid:'${p.id}',navParent:'patients'})"><td><b>${esc(p.name)}</b></td><td data-l="Test">${esc(r.title)}</td><td data-l="Released">${dt(r.received)}</td><td data-l="Reviewed by">${esc(r.doctor)}</td></tr>`).join("")}</table>`:'<p class="muted">Nothing released yet.</p>'}</div>${backupCard(false)}`;}
 const REGISTER_URL="https://www.primelifediagnostics.co.uk/register.html";
@@ -918,11 +935,11 @@ function reviewTable(markers,src){
 function listFor(src){if(src==="up")return up.markers;const p=db.patients.find(x=>x.id===ctx.pid);return p.reports.find(r=>r.id===ctx.rid).markers}
 function editM(src,i,k,v){const m=listFor(src)[i];
   if(src!=="up"){keepDraft()}
-  if(src!=="up"&&(ctx.draftOk||ctx.draftSti)){ctx.draftOk=false;ctx.draftSti=null;toast("A result was changed. Please confirm the doctor's review again before releasing.")}   // the doctor must have seen the final values
+  if(src!=="up"&&(ctx.draftOk||ctx.draftSti||ctx.draftUrg)){ctx.draftOk=false;ctx.draftSti=null;ctx.draftUrg=null;toast("A result was changed. Please confirm the doctor's review again before releasing.")}   // the doctor must have seen the final values
   if(k==="name")m.name=v; else if(k==="value"){v=String(v).trim();if(v===""){m.value=null;delete m.text}else if(/^-?\d+(\.\d+)?$/.test(v)){m.value=parseFloat(v);delete m.text;delete m.qual}else{m.value=null;m.text=v}}
   else if(k==="qual"){if(v)m.qual=v;else delete m.qual} else m[k]=v===""?null:parseFloat(v);
   m.flag="";render();}
-function delM(src,i){if(src!=="up"){keepDraft();ctx.draftOk=false;ctx.draftSti=null}listFor(src).splice(i,1);render()}/* =====================================================================
+function delM(src,i){if(src!=="up"){keepDraft();ctx.draftOk=false;ctx.draftSti=null;ctx.draftUrg=null}listFor(src).splice(i,1);render()}/* =====================================================================
    PATIENT: profile + view logging
    ===================================================================== */
 const viewed=new Set();
@@ -977,12 +994,12 @@ function cPatient(V){
   V.innerHTML=`<button class="back" onclick="go('patients')">← Patients</button>
   <div class="top"><div><h1>${esc(p.name)}</h1><p class="sub">${p.no} · DOB ${p.dob}${p.sex?" · "+(p.sex==="F"?"Female":"Male"):""} · ${esc(p.email||"no email")} · ${esc(p.phone||"no mobile")}</p>
      <p class="sub" style="margin-top:2px">${p.postcode?esc([p.addr1,p.addr2,p.town,p.postcode].filter(Boolean).join(", ")):"No address on record"}</p>
-     <div style="margin-top:8px">${p.user_id?'<span class="chip green">Portal account active</span>':'<span class="chip amber">Not signed up to the portal yet</span>'}</div></div>
+     <div style="margin-top:8px">${p.user_id?'<span class="chip green">Portal account active</span>':'<span class="chip amber">Not signed up to the portal yet</span>'}${roChip(roUpcoming(p))}</div></div>
    <div class="row"><button class="btn navy" onclick="bookPatient('${p.id}')">${ICON.cal} Book appointment</button><button class="btn ghost" onclick="editPatientModal('${p.id}')">Edit details</button><button class="btn ghost" style="color:var(--red);border-color:#f3c9c6" onclick="deletePatientModal('${p.id}')">Delete patient</button>${p.user_id?"":`<button class="btn ghost" onclick="inviteModal('${p.id}')">Invite to portal</button>`}<button class="btn" onclick="up={step:1,pid:'${p.id}',file:null,markers:[],meta:{}};go('upload',{navParent:'upload'})">${ICON.up} Upload report</button></div></div>
   ${p.unchecked?`<div class="card" style="margin-bottom:18px;border-left:4px solid var(--sky)"><div class="row" style="align-items:center"><div><b>New online registration</b><div class="small muted">Filled in by the patient on ${p.registeredOnline?dt(p.registeredOnline.slice(0,10)):"the registration form"}. Please check the details above, then mark as checked.</div>${p.wantTests?`<div style="margin-top:8px;white-space:pre-line"><b>Blood test wanted:</b> ${esc(p.wantTests)}</div>`:""}${p.wantPromo?`<div style="margin-top:4px"><b>Promo code:</b> ${esc(promoTxt(p))}</div>`:""}${p.wantRef?`<div style="margin-top:4px"><b>Referral code:</b> ${esc(refTxt(p))}</div>`:""}</div><button class="btn right" onclick="markChecked('${p.id}')">Mark as checked</button></div></div>`:""}
   ${refusedBanner(p)}${alertsCard(p)}
   <div class="filters" style="margin:0 0 18px;flex-wrap:wrap" role="group" aria-label="Sections">${PTABS.map(t=>`<button class="${tab===t[0]?"on":""}" onclick="ctx.tab='${t[0]}';render()">${t[1]}</button>`).join("")}</div>
-  ${({overview:()=>overviewCards(p),results:()=>`  <div class="card"><h3>Reports</h3>${p.reports.length?`<table class="stack-tbl"><tr><th>Test</th><th>Sample date</th><th>Status</th><th>Flags</th></tr>${p.reports.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(r=>`<tr class="click" onclick="go('review',{pid:'${p.id}',rid:'${r.id}',navParent:'patients'})"><td><b>${esc(r.title)}</b><div class="small muted">Specimen ${esc(r.ref||"–")}</div></td><td data-l="Sample date">${dt(r.date)}</td><td>${r.status==="released"?'<span class="chip green">Released to patient</span>':'<span class="chip amber">Awaiting review</span>'}</td><td>${flagChips(counts(r.markers))}</td></tr>`).join("")}</table>`:'<p class="muted">No reports yet. Upload an Inuvi PDF to add one.</p>'}</div>
+  ${({overview:()=>overviewCards(p),results:()=>`  <div class="card"><h3>Reports</h3>${p.reports.length?`<table class="stack-tbl"><tr><th>Test</th><th>Sample date</th><th>Status</th><th>Flags</th></tr>${p.reports.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(r=>`<tr class="click" onclick="go('review',{pid:'${p.id}',rid:'${r.id}',navParent:'patients'})"><td><b>${esc(r.title)}</b><div class="small muted">Specimen ${esc(r.ref||"–")}</div>${r.status==="released"?(r.resultsOnly?' <span class="chip violet">Results only</span>':""):roChip(isResultsOnly(p,r))}</td><td data-l="Sample date">${dt(r.date)}</td><td>${r.status==="released"?'<span class="chip green">Released to patient</span>':'<span class="chip amber">Awaiting review</span>'}</td><td>${flagChips(counts(r.markers))}</td></tr>`).join("")}</table>`:'<p class="muted">No reports yet. Upload an Inuvi PDF to add one.</p>'}</div>
   <div class="card" style="margin-top:18px"><div class="row" style="margin-bottom:14px"><h3 style="margin:0">Samples sent to the lab</h3><button class="btn ghost right" onclick="sampleModal('${p.id}')">+ Add sample</button></div>
    ${p.samples.length?sampleTable(p.samples.map(x=>({p,x})),false):'<p class="muted" style="margin:0">No samples logged yet.</p>'}</div>
   ${trendCard(p)}`,clinical:()=>historyCard(p)+notesCard(p)+consentCard(p)+signedFormsCard(p),docs:()=>`  <div class="card"><h3>Documents</h3>${p.docs.length?p.docs.map(d=>`<div class="doc-row">${fileIcon(d.name)}<div><b>${esc(d.name)}</b><div class="small muted">${dt(d.date)} · ${d.size} · ${esc(d.by)}${d.kind==="lab_report"?" · Lab report":d.kind==="letter"?" · Doctor's letter":""}${d.staffOnly?' <span class="chip grey">Staff only</span>':""}</div></div><div class="right row" style="flex-wrap:wrap;gap:8px"><button class="btn ghost" onclick="openViewer('${d.file}')">Open</button>${docActions(p,d)}</div></div>`).join(""):'<p class="muted">None.</p>'}
@@ -1119,7 +1136,7 @@ function sampleTable(list,withPatient){
   return `<table class="stack-tbl"><tr>${withPatient?"<th>Patient</th>":""}<th>Tests requested</th><th>Tracking number</th><th>Lab</th><th>Date sent</th><th>Status</th><th></th></tr>
   ${list.map(({p,x})=>`<tr class="srow" data-q="${esc([p.name,p.no,p.dob,x.tests,x.tracking,x.lab].join(" ").toLowerCase())}">
    ${withPatient?`<td><button class="back" style="margin:0;text-align:left" onclick="go('patient',{pid:'${p.id}',navParent:'patients'})">${esc(p.name)}</button><div class="small muted">${p.no} · DOB ${p.dob}</div></td>`:""}
-   <td data-l="Tests"${withPatient?"":' style="font-weight:700"'}>${esc(x.tests)}</td><td data-l="Tracking number">${esc(x.tracking||"–")}</td><td data-l="Lab">${esc(x.lab)}</td>
+   <td data-l="Tests"${withPatient?"":' style="font-weight:700"'}>${esc(x.tests)}${x.status!=="reported"?roChip(!!roBooking(p,x.sent||x.created.slice(0,10))?.results_only&&!STI_RE.test(x.tests)&&!RO_BLOCK.test(x.tests)):""}</td><td data-l="Tracking number">${esc(x.tracking||"–")}</td><td data-l="Lab">${esc(x.lab)}</td>
    <td data-l="Date sent" style="white-space:nowrap">${dt(x.sent)}${sentAgo(x)?` <span class="small muted">(${sentAgo(x)})</span>`:""}</td>
    <td><select class="st-sel ${SAMPLE_STATUS[x.status][1]}" aria-label="Status" onchange="setSampleStatus('${x.id}',this.value)">${Object.entries(SAMPLE_STATUS).map(([k,v])=>`<option value="${k}"${k===x.status?" selected":""}>${v[0]}</option>`).join("")}</select></td>
    <td><button class="btn ghost" style="padding:8px 14px" onclick="sampleModal('${p.id}','${x.id}')">Edit</button></td></tr>`).join("")}</table>`;
@@ -1242,7 +1259,7 @@ function doctorOptions(r){
 }
 function cReview(V){
   const p=db.patients.find(x=>x.id===ctx.pid), r=p&&p.reports.find(x=>x.id===ctx.rid); if(!r) return go("clinic-home");
-  const c=counts(r.markers), isRel=r.status==="released", L=r.letter?FILES[r.letter]:null;
+  const c=counts(r.markers), isRel=r.status==="released", L=r.letter?FILES[r.letter]:null, ro=isResultsOnly(p,r), rb=roBooking(p,r.date);
   V.innerHTML=`<button class="back" onclick="go('clinic-home')">← Review queue</button>
   <div class="top"><div><h1>${esc(p.name)} · ${esc(r.title)} <button class="btn ghost small" style="vertical-align:middle;font-size:13px;padding:5px 12px" onclick="renameReportModal()">✎ Edit test name</button></h1><p class="sub">${p.no} · DOB ${p.dob} · Sample ${dt(r.date)} · Inuvi specimen ${esc(r.ref||"–")}</p></div>
    <div class="row">${r.labFile?`<button class="btn ghost" onclick="openViewer('${r.labFile}')">${ICON.doc} Lab PDF</button>`:""}${isRel?'<span class="chip green">Released to patient</span>':'<span class="chip amber">Awaiting doctor review</span>'}</div></div>
@@ -1251,9 +1268,11 @@ function cReview(V){
    <div class="card stat green"><span class="k">In range</span><span class="v">${c.green}</span></div>
    <div class="card stat amber"><span class="k">Borderline</span><span class="v">${c.amber}</span></div>
    <div class="card stat red"><span class="k">Out of range</span><span class="v">${c.red}</span></div></div>
-  <div class="card" style="margin-bottom:18px"><h3>Doctor's comments to the patient</h3>
-   <div class="grid rv-grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) 220px;gap:16px">
-    <div><label>Doctor's letters / documents (Word or PDF)</label>
+  ${ro?`<div class="card" id="roBanner" style="margin-bottom:18px;border-left:4px solid #6d28d9"><div class="row" style="flex-wrap:wrap"><div style="min-width:0;flex:1 1 320px"><b style="color:#5b21b6">Results only: don't write a report</b><div class="small muted" style="margin-top:4px">${rb?.results_only?`The patient chose no doctor's report on booking ${esc(rb.ref)} (${dt(bookedOn(rb))}).`:"Changed to results only by staff."} A doctor still needs to check for urgent results.</div></div><button class="btn ghost right" onclick="setReportType(false)">Write a report instead</button></div></div>`
+    :rb?.results_only&&!isRel&&!roBlocked(p,r)&&!r.letters.length&&!r.note?`<div class="card" style="margin-bottom:18px;border-left:4px solid var(--sky)"><div class="row" style="flex-wrap:wrap"><div style="flex:1 1 320px"><b>Changed to a doctor's report</b><div class="small muted">The patient first booked results only (${esc(rb.ref)}).</div></div><button class="btn ghost right" onclick="setReportType(true)">Back to results only</button></div></div>`:""}
+  <div class="card" style="margin-bottom:18px"><h3>${ro?"Doctor's safety check":"Doctor's comments to the patient"}</h3>
+   <div class="grid rv-grid" style="grid-template-columns:${ro?"minmax(0,1fr) 260px":"minmax(0,1fr) minmax(0,1fr) 220px"};gap:16px">
+    ${ro?`<div><p class="small" style="margin:0 0 12px">Check the results against the lab PDF, then choose one:</p>${roUrgent(r)}<input type="hidden" id="docNote" value=""></div>`:`<div><label>Doctor's letters / documents (Word or PDF)</label>
      ${(r.letters||[]).map(x=>{const F=FILES[x.file];return `<div class="letter-card" style="margin-top:0;margin-bottom:8px">${fileIcon(F.name)}<div style="min-width:0"><b style="word-break:break-all">${esc(F.name)}</b><div class="small muted">${sizeTxt(F.size)}</div></div>
        <div class="row" style="gap:6px"><button class="btn ghost" onclick="openViewer('${x.file}')">Preview</button>${replaceBtn(p.id,x.docId)}<button class="btn ghost" style="color:var(--red)" onclick="removeDoc('${p.id}','${x.docId}')">Delete</button></div></div>`}).join("")}
      <div class="letter-drop" id="letterDrop"${(r.letters||[]).length?' style="padding:12px"':""}><p style="margin:0 0 8px;font-weight:600">${(r.letters||[]).length?"Add more files":"Drag letters or documents here"}</p>
@@ -1261,9 +1280,9 @@ function cReview(V){
        <p class="small muted" style="margin:8px 0 0">You can add several. The patient opens them straight from their report.</p></div></div>
     <div><label>Short message (optional)</label>
      <textarea class="inp" id="docNote" rows="5" placeholder="e.g. Please read my letter for full details.">${esc(ctx.draft??r.note)}</textarea>
-     <button class="btn ghost small" style="margin-top:8px" onclick="suggestNote()">Suggest a draft</button></div>
+     <button class="btn ghost small" style="margin-top:8px" onclick="suggestNote()">Suggest a draft</button></div>`}
     <div><div class="field"><label>Reviewed by</label><select class="inp" id="docName" onchange="$('docOk').checked=false">${doctorOptions(r)}</select></div>
-     <label class="small" style="display:flex;gap:9px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="docOk" style="width:20px;height:20px;flex:none;margin:0" ${ctx.draftOk?"checked":""}><span>This doctor has reviewed these results and agreed to their release</span></label></div></div>
+     <label class="small" style="display:flex;gap:9px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="docOk" style="width:20px;height:20px;flex:none;margin:0" ${ctx.draftOk?"checked":""}><span>${ro?"This doctor has checked these results for urgent findings and agreed to their release":"This doctor has reviewed these results and agreed to their release"}</span></label></div></div>
    ${stiCheckHtml(p,r)}
    <div class="row rv-actions" style="margin-top:18px"><button class="btn ghost" onclick="go('patient',{pid:'${p.id}',navParent:'patients'})">View patient record</button>
     <button class="btn ghost" style="color:var(--red);border-color:#f3c9c6" onclick="deleteReport('${p.id}','${r.id}')">Delete report</button>
@@ -1272,8 +1291,10 @@ function cReview(V){
   <div class="card"><h3>Results</h3><p class="small muted" style="margin-top:-8px">Edit any value or range if it was read incorrectly, then click Save changes.</p>${reviewTable(r.markers,"rev")}</div>`;
   wireLetterDrop();
 }
+function roUrgent(r){const v=ctx.draftUrg===undefined?r.urgent:ctx.draftUrg, o=(k,t)=>`<label class="sf-tick"><input type="radio" name="roUrg" value="${k}" ${v===k?"checked":""}><span>${t}</span></label>`;
+  return o("none","Nothing in this report needs urgent contact")+o("contacted","A result needs urgent attention, and a clinician <b>has already spoken to the patient</b> about it")}
 function curReport(){const p=db.patients.find(x=>x.id===ctx.pid);return {p,r:p.reports.find(x=>x.id===ctx.rid)}}
-function keepDraft(){const n=$("docNote"),d=$("docName"),k=$("docOk"),s=document.querySelector('input[name="stiOk"]:checked');ctx.draftSti=s?s.value:null;if(n)ctx.draft=n.value;if(d)ctx.draftDoctor=d.value;if(k)ctx.draftOk=k.checked}
+function keepDraft(){const n=$("docNote"),d=$("docName"),k=$("docOk"),s=document.querySelector('input[name="stiOk"]:checked');ctx.draftSti=s?s.value:null;if(document.querySelector('input[name="roUrg"]'))ctx.draftUrg=document.querySelector('input[name="roUrg"]:checked')?.value||null;if(n)ctx.draft=n.value;if(d)ctx.draftDoctor=d.value;if(k)ctx.draftOk=k.checked}
 async function attachLetter(files){
   files=(Array.isArray(files)?files:[files]).filter(Boolean); if(!files.length)return;
   if(files.some(f=>fileKind(f.name)==="doc")) toast("Old .doc files can't be opened by patients. Save them as .docx (Word: File › Save As › Word Document) or PDF.");
@@ -1363,24 +1384,25 @@ async function deleteReport(pid,rid){
 }
 async function saveReview(releaseIt){
   const {p,r}=curReport();
-  const note=$("docNote").value.trim(), doctor=$("docName").value;
+  const note=$("docNote").value.trim(), doctor=$("docName").value, ro=isResultsOnly(p,r), urg=document.querySelector('input[name="roUrg"]:checked')?.value||null;
   if(releaseIt){
     if(!doctor) return toast("Please choose the doctor who reviewed these results.");
     if(!$("docOk").checked) return toast(`Please tick to confirm that ${doctor} has reviewed these results.`);
-    if(!note&&!r.letter) return toast("Please attach a letter or write a short message first.");
+    if(ro&&!urg) return toast("Please choose whether any result needs urgent contact.");
+    if(!ro&&!note&&!r.letter) return toast("Please attach a letter or write a short message first.");
     if(/\[Add your advice/.test(note)) return toast("Please replace the [Add your advice…] placeholder first.");
     if(!r.markers.length) return toast("This report has no results.");
     const stop=stiProblem(p,r); if(stop) return toast(stop);
   }
   await guard(async()=>{
     await saveResults(r.id,r.markers);
-    const upd={note:note||null,doctor_name:doctor||null};
+    const upd={note:note||null,doctor_name:doctor||null}; if(releaseIt){upd.results_only=ro;upd.urgent_check=ro?urg:null}
     const sti=releaseIt&&hasSti(p,r)?document.querySelector('input[name="stiOk"]:checked').value:null; if(sti)upd.sti_check=sti;
     if(releaseIt&&r.status!=="released"){upd.status="released";upd.released_at=new Date().toISOString();upd.released_by=(await sb.auth.getUser()).data.user.id}
     must(await sb.from("reports").update(upd).eq("id",r.id),"Couldn't save report");
     if(releaseIt) sampleSync(await sb.from("lab_samples").update({status:"reported"}).eq("report_id",r.id));
-    audit(releaseIt?"released_report":"saved_review",{patient_id:p.id,report_id:r.id,details:{doctor:doctor||null,...(releaseIt?{review_confirmed:true}:{}),...(sti?{sti_check:sti}:{})}});
-    delete ctx.draftOk; delete ctx.draftSti; delete ctx.draft; delete ctx.draftDoctor; const fresh=await reloadPatient(p.id);
+    audit(releaseIt?"released_report":"saved_review",{patient_id:p.id,report_id:r.id,details:{doctor:doctor||null,...(releaseIt?{review_confirmed:true,...(ro?{results_only:true,urgent_check:urg}:{})}:{}),...(sti?{sti_check:sti}:{})}});
+    delete ctx.draftOk; delete ctx.draftSti; delete ctx.draftUrg; delete ctx.draft; delete ctx.draftDoctor; const fresh=await reloadPatient(p.id);
     if(releaseIt){
       modal(`<h3>Report released ✓</h3><p>${esc(p.name)} can now see this report${fresh.reports.find(x=>x.id===r.id)?.letters?.length?" and your letter"+(fresh.reports.find(x=>x.id===r.id).letters.length>1?"s":""):""} when they sign in to the portal.</p>
        ${p.email?`<p class="small">We're emailing <b>${esc(p.email)}</b> now to say their results and any letter are ready to view in the portal (nothing is attached to the email)${p.user_id?"":", plus a link to set up their portal login"}.${sti?" No Google review request will be sent for these tests.":" Tomorrow they'll get a short email asking for a Google review (no more than once a year)."}</p>`:`<p class="small" style="color:#a86a05">There's no email address on ${esc(p.name)}'s record, so no results email was sent. Please let them know their results are ready.</p>`}
