@@ -227,6 +227,7 @@
   .nb-chip:hover{border-color:var(--blue)} .nb-chip[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
   .nb-tnote{margin:8px 0 0;font-size:13.5px;color:var(--muted)} .nb-tnote.warn{background:#fff4e5;border:1px solid #f5d38a;border-radius:8px;padding:8px 10px;color:#7a4b00}
   .p-staff{background:#fef3e2;color:#9a5b00}
+  .p-ro{background:#ede9fe;color:#5b21b6}
   @media (max-width:700px){ .nb-mrow{grid-template-columns:1fr auto 90px auto} .nb-mrow input{font-size:16px} }
   .in-portal{--navy:#2f3660;--blue:#1477a8;--blue-d:#0f6590;--bg:#f5f7fb;--line:#e6eaf1;--muted:#626a82}
   .in-portal body{font-family:Manrope,system-ui,sans-serif}.in-portal h1{font-family:Montserrat,Manrope,sans-serif;font-weight:600;font-size:26px}
@@ -483,7 +484,7 @@ const views={
       if(grp!==last){last=grp;body.push(`<tr class="day"><td colspan="7">${b.appt_date?niceDate(b.appt_date)+(b.appt_date===t?" · Today":""):"Home collections – date arranged by the collection service"}</td></tr>`)}
       body.push(`<tr class="b ${b.status==="cancelled"?"cancelled":""}" data-open="${esc(b.id)}" tabindex="0">
         <td class="time">${b.appt_time?ampm(b.appt_time.slice(0,5)):`<span class="pill p-home">Home</span>`}</td>
-        <td><b>${esc(b.first_name)} ${esc(b.last_name)}</b><div class="muted">${esc(b.ref)} · ${age(b.dob)}y${b.sex?" · "+(b.sex==="male"?"M":"F"):""}${b.referral_code?` · <b>Ref: ${esc(b.referral_code)}</b>`:""}${b.discount_code?` · Promo: ${esc(b.discount_code)}`:""}</div>${paLine(b)}</td>
+        <td><b>${esc(b.first_name)} ${esc(b.last_name)}</b><div class="muted">${esc(b.ref)} · ${age(b.dob)}y${b.sex?" · "+(b.sex==="male"?"M":"F"):""}${b.referral_code?` · <b>Ref: ${esc(b.referral_code)}</b>`:""}${b.discount_code?` · Promo: ${esc(b.discount_code)}`:""}</div>${roPill(b)}${paLine(b)}</td>
         <td class="hide-m">${(b.services||[]).map(s=>esc(s.name)+(s.misc?` <span class="pill p-staff">misc</span>`:"")).join("<br>")||NO_TESTS}${b.source==="staff"?`<div class="muted">${b.booked_by?"Booked":"Changed"} by staff</div>`:""}</td>
         <td><span class="pill p-${b.mode}">${b.mode==="home"?"Home":"Clinic"}</span>${b.offer==="festive_free_home"?`<div style="color:#7a5a14;font-weight:700;font-size:12px">Free home visit</div>`:""}${b.mode==="home"?`<div class="muted">${esc(b.postcode||"")}</div>`:""}</td>
         <td><span class="pill p-${b.status}">${SL[b.status]}</span></td>
@@ -706,6 +707,7 @@ function drawer(b){
       ${addr?`<dt>Address</dt><dd>${addr}<br><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([b.address_line1,b.town,b.postcode].filter(Boolean).join(", "))}" target="_blank" rel="noopener">Open in Maps</a></dd>`:""}
       ${b.referral_code?`<dt>Referral code</dt><dd><b>${esc(b.referral_code)}</b>${(o=>o?` (${esc(o.belongs_to)})`:"")(S.refs.find(r=>r.code===b.referral_code))}</dd>`:""}
       <dt>Tests</dt><dd>${(b.services||[]).map(s=>`${esc(s.name)}${s.misc?` <span class="pill p-staff">misc</span>`:""} <span class="muted">${money(s.price)}</span>`).join("<br>")||NO_TESTS}</dd>
+      <dt>Doctor's report</dt><dd>${b.results_only?`${roPill(b)}<br><span class="muted">Chosen ${b.results_only_by==="staff"?"by staff for the patient":"by the patient"}${b.results_only_at?` on ${new Date(b.results_only_at).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})}`:""}. A doctor still checks for urgent results before release.</span>`:"Included"}</dd>
       <dt>Price</dt><dd>${(Number(b.discount)||Number(b.home_fee))?`${money(b.subtotal)}${Number(b.discount)?` − ${money(b.discount)} (${esc(codeLabel(b))})`:""}${Number(b.home_fee)?` + ${money(b.home_fee)} home collection`:""} = `:""}<b>${money(b.total)}</b>${balance(b)?`<br><b style="color:var(--warn)">${balanceText(b)}</b> <span class="muted">(paid ${money(b.amount_paid)} before the change${balance(b)<0?" – refund in Square or at the clinic":""})</span> <button class="btn sec sm" data-settle="${esc(b.id)}">${balance(b)>0?"Balance paid":"Refund done"}</button>`:""}</dd>
       <dt>Date of birth</dt><dd>${b.dob?b.dob.split("-").reverse().join("/"):""} (${age(b.dob)}) ${b.sex?"· "+(b.sex==="male"?"Male":"Female"):""}</dd>
       <dt>Email</dt><dd><a href="mailto:${esc(b.email)}">${esc(b.email)}</a></dd>
@@ -738,7 +740,10 @@ function dyList(d){ const q=S.q.trim().toLowerCase();
     .sort((a,b)=>(a.appt_time||"99").localeCompare(b.appt_time||"99")); }
 const dyFree=d=>d<londonToday()||S.blocked.some(b=>b.day===d)?[]:(nbSlots(d)||[]).filter(x=>!x.full&&!x.past).map(x=>x.t);
 const dyTests=b=>(b.services||[]).map(x=>x.name).join(", ")||"No tests added";
-const dyBtn=(b,time)=>`<button class="dy-b ${b.mode} ${b.status}" data-open="${esc(b.id)}"><b>${time&&b.appt_time?ampm(b.appt_time.slice(0,5))+" ":""}${esc(b.first_name)} ${esc(b.last_name)}</b><span>${b.mode==="home"?(b.offer==="festive_free_home"?"Free home visit":"Home visit")+(b.postcode?" · "+esc(b.postcode):"")+" · ":""}${esc(dyTests(b))}${["completed","no_show"].includes(b.status)?` · ${SL[b.status]}`:""}</span>${b.discount_code||b.referral_code?`<span class="muted">${[b.discount_code&&"Promo "+b.discount_code,b.referral_code&&"Ref "+b.referral_code].filter(Boolean).map(esc).join(" · ")}</span>`:""}${paLine(b)}</button>`;
+// "Results only": the patient doesn't want a doctor's written report
+const roPill=b=>b.results_only?`<span class="pill p-ro">Results only – no report</span>`:"";
+const RO_BLOCK=/\bhiv|hepatitis|\bhep\.? ?[abc]\b|syphilis|pre-?\s?(marital|marriage)|\bpsa\b|prostate|ca-?\s?125|ovarian (cancer )?marker/i;
+const dyBtn=(b,time)=>`<button class="dy-b ${b.mode} ${b.status}" data-open="${esc(b.id)}"><b>${time&&b.appt_time?ampm(b.appt_time.slice(0,5))+" ":""}${esc(b.first_name)} ${esc(b.last_name)}</b><span>${b.mode==="home"?(b.offer==="festive_free_home"?"Free home visit":"Home visit")+(b.postcode?" · "+esc(b.postcode):"")+" · ":""}${esc(dyTests(b))}${["completed","no_show"].includes(b.status)?` · ${SL[b.status]}`:""}</span>${b.discount_code||b.referral_code?`<span class="muted">${[b.discount_code&&"Promo "+b.discount_code,b.referral_code&&"Ref "+b.referral_code].filter(Boolean).map(esc).join(" · ")}</span>`:""}${b.results_only?`<span>${roPill(b)}</span>`:""}${paLine(b)}</button>`;
 function diaryView(){
   const t=londonToday(), L=S.layout, mon=dyMon(S.day), first=S.day.slice(0,8)+"01";
   const days=L==="day"?[S.day]:L==="week"?[0,1,2,3,4,5,6].map(i=>addDays(mon,i)):Array.from({length:+monthRange(S.day.slice(0,7))[1].slice(8)},(_,i)=>addDays(first,i));
@@ -834,7 +839,7 @@ api.createStaffBooking=async function(p){
     const b={id:Math.random().toString(36).slice(2),ref:"PLD-"+Math.random().toString(36).slice(2,8).toUpperCase(),created_at:new Date().toISOString(),source:"staff",
       mode:p.mode,appt_date:p.appt_date||null,appt_time:p.appt_time||null,status:p.mode==="home"&&!p.appt_date?"requested":"confirmed",services:[...svc,...misc],subtotal:sub,discount:0,home_fee:fee,total:sub+fee,
       payment_method:p.payment_method==="paid"?"online":p.payment_method,paid:p.payment_method==="paid",amount_paid:p.payment_method==="paid"?sub+fee:null,first_name:p.first_name,last_name:p.last_name,dob:p.dob,sex:p.sex,email:p.email,phone:p.phone,address_line1:p.address_line1,address_line2:p.address_line2,town:p.town,postcode:p.postcode,
-      referral_code:p.referral_code||null,staff_notes:((p.festive_home&&!nbSouthYorks(p.postcode))?"[Free festive home visit outside South Yorkshire – staff exception] ":"")+(p.staff_notes||""),offer:p.festive_home?"festive_free_home":null,cancel_token:"0".repeat(48)};
+      referral_code:p.referral_code||null,results_only:!!p.results_only,results_only_by:p.results_only?"staff":null,results_only_at:p.results_only?new Date().toISOString():null,staff_notes:((p.festive_home&&!nbSouthYorks(p.postcode))?"[Free festive home visit outside South Yorkshire – staff exception] ":"")+(p.staff_notes||""),offer:p.festive_home?"festive_free_home":null,cancel_token:"0".repeat(48)};
     const a=demo.get(); a.push(b); demo.set(a); return {id:b.id,ref:b.ref,total:b.total}; }
   const {data,error}=await sb.rpc("create_booking_staff",{p}); if(error) throw new Error(error.message); return data;
 };
@@ -920,6 +925,8 @@ async function openNewBooking(ed=null,pre=null){
       <div class="muted full" id="nb-ref-msg" style="grid-column:1/-1" hidden></div>
       <div class="muted full" id="nb-code-hint" style="grid-column:1/-1" hidden></div>
     </div>
+    <label class="chk" id="nb-ro-l" style="margin-top:12px;display:flex;gap:8px;align-items:flex-start"><input type="checkbox" name="results_only" ${ed?.results_only?"checked":""}> <span><b>Results only: no doctor's written report</b><br><span class="muted">Tick only if the patient has agreed that their results won't be explained and that they'll discuss anything outside the normal range with their GP or another clinician. We still contact them about urgent results.</span></span></label>
+    <p class="nb-tnote" id="nb-ro-no" hidden>A doctor's report is always included with HIV, hepatitis, syphilis, premarital, PSA and CA-125 tests.</p>
     </section></div>
     <h3 class="nb-h">${ed?.paid?"Price":"Payment"}</h3>
     <div class="nb-pay" ${ed?.paid?"hidden":""}>
@@ -981,7 +988,9 @@ function nbMiscRows(){
   $("#nb-misc-rows").innerHTML=NB.misc.map((m,i)=>`<div class="nb-mrow"><input placeholder="Test name, e.g. Active B12" data-nb-mname="${i}" value="${esc(m.name)}"><span class="nb-gbp">£</span><input type="number" min="0" step="0.01" placeholder="Price" data-nb-mprice="${i}" value="${m.price===""?"":esc(m.price)}"><button type="button" class="btn danger sm" data-nb-mdel="${i}" aria-label="Remove">✕</button></div>`).join("");
 }
 function nbSyWarn(){ const w=$("#nb-sy-warn"); if(!w) return; const pc=(nbF("postcode")?.value||"").trim(); w.hidden=!($("#nbf").dataset.mode==="festive" && /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i.test(pc) && !nbSouthYorks(pc)); }
-function nbTotal(){ nbSyWarn();
+const nbRoBlocked=()=>[...nbList().filter(s=>NB.svc.has(s.id)),...NB.misc].some(x=>RO_BLOCK.test(x.name||""));
+function nbRo(){ const no=nbRoBlocked(), c=nbF("results_only"); c.disabled=no; if(no) c.checked=false; $("#nb-ro-no").hidden=!no; }
+function nbTotal(){ nbSyWarn(); nbRo();
   const home=$("#nbf").dataset.mode==="home", festive=$("#nbf").dataset.mode==="festive";
   const items=[...nbList().filter(s=>NB.svc.has(s.id)).map(s=>({name:(nbOrig(s.id)||s).name,price:nbPrice(s)})), ...NB.misc.filter(m=>m.name||m.price!=="").map(m=>({name:(m.name||"Miscellaneous test")+" (misc)",price:Number(m.price)||0}))];
   const sub=items.reduce((a,x)=>a+x.price,0), fee=home?Number(nbF("home_fee").value)||0:0, ed=NB.edit;
@@ -1016,7 +1025,7 @@ async function nbSaveEdit(btn){
   const err=$("#nb-err"), g=n=>(nbF(n)?.value||"").trim(), ed=NB.edit; err.textContent="";
   const misc=NB.misc.filter(m=>m.name.trim()||m.price!=="").map(m=>({name:m.name.trim(),price:m.price===""?null:Number(m.price)}));
   const place=$("#nbf").dataset.mode, pay=document.querySelector('#nbf [name="payment_method"]:checked');
-  const p={mode:place==="clinic"?"clinic":"home",festive_home:place==="festive",payment_method:ed.paid?null:pay?.value||null,notify:nbF("notify").checked,service_ids:[...NB.svc],misc,updated_at:ed.updated_at,home_fee:place==="home"?g("home_fee"):null};
+  const p={mode:place==="clinic"?"clinic":"home",festive_home:place==="festive",payment_method:ed.paid?null:pay?.value||null,notify:nbF("notify").checked,service_ids:[...NB.svc],misc,updated_at:ed.updated_at,home_fee:place==="home"?g("home_fee"):null,results_only:nbF("results_only").checked};
   ["first_name","last_name","dob","sex","email","phone","address_line1","address_line2","town","postcode","appt_date","appt_time","staff_notes"].forEach(k=>p[k]=g(k));
   const miss=[];
   if(p.mode==="clinic"&&(!p.appt_date||!p.appt_time)) miss.push("date and time");
@@ -1054,7 +1063,7 @@ async function nbSave(btn){
   const misc=NB.misc.filter(m=>m.name.trim()||m.price!=="");
   const p={mode,festive_home:festive,first_name:g("first_name"),last_name:g("last_name"),dob:g("dob"),sex:g("sex"),email:g("email"),phone:g("phone"),address_line1:g("address_line1"),address_line2:g("address_line2"),town:g("town"),postcode:g("postcode"),
     appt_date:mode==="clinic"||festive?g("appt_date")||null:null,appt_time:mode==="clinic"||festive?g("appt_time")||null:null,service_ids:[...NB.svc],misc:misc.map(m=>({name:m.name.trim(),price:m.price===""?null:Number(m.price)})),
-    home_fee:mode==="home"&&!festive?g("home_fee"):null,discount_code:g("discount_code"),referral_code:g("referral_code"),payment_method:pay?pay.value:null,staff_notes:g("staff_notes"),consent_terms:nbF("consent_terms").checked,notify:nbF("notify").checked};
+    home_fee:mode==="home"&&!festive?g("home_fee"):null,discount_code:g("discount_code"),referral_code:g("referral_code"),payment_method:pay?pay.value:null,staff_notes:g("staff_notes"),consent_terms:nbF("consent_terms").checked,results_only:nbF("results_only").checked,notify:nbF("notify").checked};
   const miss=[];
   if(!p.first_name||!p.last_name) miss.push("name"); if(!p.dob) miss.push("date of birth"); if(!p.email) miss.push("email"); if(!p.phone) miss.push("phone");
   if(!p.address_line1||!p.town||!p.postcode) miss.push(festive?"the home visit address":"address");

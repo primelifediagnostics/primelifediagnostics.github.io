@@ -1359,7 +1359,7 @@ const api = {
 /* ------------------------------------------------------------------ */
 const STEPS = [["mode","Where"],["tests","Tests"],["when","Date & time"],["details","Your details"],["review","Confirm"]];
 const S = { step:0, cfg:null, taken:{}, mode:null, tests:new Set(), cat:"All", q:"", date:null, time:null, win:null,
-  month:null, d:{first_name:"",last_name:"",dob_d:"",dob_m:"",dob_y:"",sex:"",email:"",phone:"",address_line1:"",address_line2:"",town:"",postcode:"",notes:"",code:"",referral_code:"",pay:"clinic",consent:false,website:""},
+  month:null, d:{first_name:"",last_name:"",dob_d:"",dob_m:"",dob_y:"",sex:"",email:"",phone:"",address_line1:"",address_line2:"",town:"",postcode:"",notes:"",code:"",referral_code:"",pay:"clinic",consent:false,results_only:false,website:""},
   busy:false, error:"", result:null, promo:null, ref:null, pending:null, payProblem:null };
 
 const $ = s => document.querySelector(s);
@@ -1385,6 +1385,12 @@ function apiMode(){ return isHome() ? "home" : S.mode; }
 function festiveOn(){ const st=S.cfg.settings; return !!(st.festive_home_free && st.home_visits_enabled && st.online_payments_enabled && (!st.festive_home_until || today()<=st.festive_home_until)); }
 const SY_OUTWARD = /^(S([1-9]|1[0-4]|17|20|2[56]|3[56]|6[0-6]|7[0-5])|DN([1-9]|1[0-2]))$/;
 function southYorkshire(pc){ const c=String(pc||"").toUpperCase().replace(/\s+/g,""); return c.length>3 && SY_OUTWARD.test(c.slice(0,-3)); }
+// "Results only": no written doctor's report. A doctor still checks for urgent findings. Hidden until switched on in
+// booking_settings, and not offered with HIV, hepatitis, syphilis, premarital, PSA or CA-125 tests (the database checks this too).
+const RO_BLOCK=/\bhiv|hepatitis|\bhep\.? ?[abc]\b|syphilis|pre-?\s?(marital|marriage)|\bpsa\b|prostate|ca-?\s?125|ovarian (cancer )?marker/i;
+const roOffered=()=>!!S.cfg.settings.results_only_enabled && !selected().some(s=>RO_BLOCK.test(s.name));
+const resultsOnly=()=>roOffered() && S.d.results_only;
+const consentText=()=>resultsOnly()?"I understand a Prime Life Diagnostics doctor will check my results for urgent findings but will not write a report.":"I understand my results will be reviewed by a Prime Life Diagnostics doctor.";
 function payOnline(){ return S.mode==="home" || (S.cfg.settings.online_payments_enabled && S.d.pay==="online"); }
 function codeValid(){
   return !!S.promo;
@@ -1559,6 +1565,11 @@ const views = {
         <div class="msg" id="codemsg">${S.promo?`<span class="ok">✓ ${esc(S.promo.code)}: ${Number(S.promo.percent)}% off your tests</span>`:""}</div></div>
       ${f("referral_code","Referral code",'autocomplete="off" maxlength="40" style="text-transform:uppercase"',"","If someone referred you to us, enter the code they gave you.")}<div class="msg full" id="refmsg" role="status" style="grid-column:1/-1">${refMsg()}</div>
       <div class="f full"><label for="notes">Anything we should know? <em>(optional)</em></label><textarea id="notes" name="notes" maxlength="1000" placeholder="e.g. access instructions, if you're nervous with needles, or a question for the clinic">${esc(d.notes)}</textarea></div>
+      ${st.results_only_enabled?`<h3 class="section-t">Doctor's report</h3>
+      <div class="f full">${roOffered()?`<p class="sub" style="margin:0 0 10px">A doctor's written report explaining your results is included in the price.</p>
+        <label class="check"><input type="checkbox" id="results_only" name="results_only" ${d.results_only?"checked":""}>
+        <span><b>Results only: I don't want a doctor's written report.</b> I understand my results will not be explained, and I will discuss any result outside the normal range with my GP or another qualified clinician. Prime Life Diagnostics will still try to contact me if a result needs urgent attention. The price is the same.</span></label>`
+        :`<p class="sub" style="margin:0">A doctor's written report is included with your booking.</p>`}</div>`:""}
       <h3 class="section-t">Payment</h3>
       ${S.mode==="festive"?`<div class="f full"><div class="pay">
         <button type="button" class="opt" data-pay="clinic" aria-pressed="${d.pay!=="online"}"><b style="font-size:15px">Pay when we visit</b><small>Nothing to pay now – pay for your tests when our clinician comes to your home</small></button>
@@ -1570,7 +1581,7 @@ const views = {
         <button type="button" class="opt" data-pay="clinic" aria-pressed="${d.pay==="clinic"}"><b style="font-size:15px">Pay at the clinic</b><small>Pay on the day of your appointment</small></button></div></div>`
       :`<p class="sub full" style="grid-column:1/-1;margin:0">You'll pay at your appointment.</p>`}
       <div class="f full" style="margin-top:6px"><label class="check"><input type="checkbox" id="consent" name="consent" ${d.consent?"checked":""}>
-        <span>I'm 18 or over and I agree to the <a href="${CONFIG.TERMS_URL}" target="_blank" rel="noopener">terms and conditions</a>. I understand my results will be reviewed by a Prime Life Diagnostics doctor.</span></label></div>
+        <span>I'm 18 or over and I agree to the <a href="${CONFIG.TERMS_URL}" target="_blank" rel="noopener">terms and conditions</a>. <span id="consent-ro">${consentText()}</span></span></label></div>
       <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off" value=""></label></div>
     </form>${actions({next:"Review booking"})}`;
   },
@@ -1582,6 +1593,7 @@ const views = {
       ${row("Appointment", S.mode==="clinic"?`In clinic – ${esc(CONFIG.CLINIC_ADDRESS)}`:S.mode==="festive"?"Home visit blood draw – <b>FREE New Year offer</b> (South Yorkshire)":"Home collection blood draw", 0)}
       ${S.mode==="clinic"?row("Date", `${nice(S.date)} at ${ampm(S.time)}`, 2):row("Date &amp; time", S.mode==="festive"?"We'll contact you to arrange this":"A nurse will contact you to arrange this", null)}
       ${row("Tests", selected().map(s=>esc(s.name)).join("<br>"), 1)}
+      ${S.cfg.settings.results_only_enabled?row("Doctor's report", resultsOnly()?"<b>Results only</b> – no doctor's written report":"Included", 3):""}
       ${row("Name", esc(d.first_name+" "+d.last_name), 3)}
       ${row("Date of birth", `${esc(d.dob_d.padStart(2,"0"))}/${esc(d.dob_m)}/${esc(d.dob_y)}`, null)}
       ${row("Contact", esc(d.email)+"<br>"+esc(d.phone), null)}
@@ -1631,8 +1643,9 @@ function render(){
 /* ------------------------------------------------------------------ */
 function readForm(){
   const form=$("#form"); if(!form) return;
-  new FormData(form).forEach((v,k)=>{ if(k in S.d && k!=="consent") S.d[k]=String(v); });
+  new FormData(form).forEach((v,k)=>{ if(k in S.d && k!=="consent" && k!=="results_only") S.d[k]=String(v); });
   S.d.consent = !!$("#consent")?.checked;
+  if($("#results_only")) S.d.results_only = $("#results_only").checked;
 }
 function validateDetails(){
   const d=S.d, bad=[];
@@ -1658,6 +1671,10 @@ function validateDetails(){
 /* ------------------------------------------------------------------ */
 /* Events                                                              */
 /* ------------------------------------------------------------------ */
+document.addEventListener("change", e=>{
+  if(e.target.id!=="results_only") return;
+  readForm(); S.d.consent=false; $("#consent").checked=false; $("#consent-ro").textContent=consentText();   // the wording they agree to has changed
+});
 document.addEventListener("click", async e=>{
   const b=e.target.closest("button, [data-test]"); if(!b || !b.closest("#pldb")) return;
   const ds=b.dataset;
@@ -1714,7 +1731,7 @@ async function next(){
   const payload={ mode:apiMode(), festive_home:S.mode==="festive", appt_date:S.mode==="clinic"?S.date:null, appt_time:S.mode==="clinic"?S.time:null, service_ids:[...S.tests],
     first_name:d.first_name.trim(), last_name:d.last_name.trim(), dob:`${d.dob_y}-${d.dob_m}-${d.dob_d.padStart(2,"0")}`, sex:d.sex,
     email:d.email.trim(), phone:d.phone.trim(), address_line1:d.address_line1, address_line2:d.address_line2, town:d.town, postcode:d.postcode,
-    notes:d.notes, discount_code:S.promo?S.promo.code:"", referral_code:d.referral_code.trim(), payment_method:payOnline()?"online":"clinic", consent_terms:d.consent, website:d.website };
+    notes:d.notes, discount_code:S.promo?S.promo.code:"", referral_code:d.referral_code.trim(), payment_method:payOnline()?"online":"clinic", consent_terms:d.consent, results_only:resultsOnly(), website:d.website };
   try{
     const r = await api.book(payload);
     try{ window.gtag && gtag("event","booking_submitted",{value:r.total,currency:"GBP",mode:S.mode}); }catch(_){}
