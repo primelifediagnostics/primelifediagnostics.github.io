@@ -209,7 +209,7 @@ const CLINIC_SELECT=PATIENT_SELECT+", lab_samples(*), clinical_notes(*, clinical
 async function loadClinicData(){
   const rows=must(await sb.from("patients").select(CLINIC_SELECT).order("created_at",{ascending:false}),"Loading patients");
   FILES={};db.patients=rows.map(toPatient);
-  await loadTasks(); await loadPromos(); try{await loadPolicies()}catch(e){console.error("policies",e)} try{await loadTraining()}catch(e){console.error("training",e)}
+  await loadTasks(); await loadPromos(); try{await loadPolicies()}catch(e){console.error("policies",e)} try{await loadTraining()}catch(e){console.error("training",e)} try{await loadBackup()}catch(e){console.error("backup",e)}
   staffList=must(await sb.from("staff").select("*").eq("active",true).order("full_name"),"Loading staff");
 }
 // promo codes set up in Bookings > Promo codes, to show whether a patient's code is current
@@ -786,6 +786,7 @@ function cHome(V){
   const q=awaiting(), recent=[];db.patients.forEach(p=>p.reports.filter(r=>r.status==="released").forEach(r=>recent.push({p,r})));recent.sort((a,b)=>b.r.received.localeCompare(a.r.received));
   V.innerHTML=`<div class="top"><div><h1>Review queue</h1><p class="sub">Reports read from Inuvi PDFs that a doctor needs to check before the patient can see them.</p></div>
     <button class="btn" onclick="go('upload')">${ICON.up} Upload lab report</button></div>
+  ${backupCard(true)}
   <div class="grid g3 stats-row">
     <div class="card stat amber"><span class="k">Awaiting doctor review</span><span class="v">${q.length}</span></div>
     <div class="card stat"><span class="k">Active patients</span><span class="v">${db.patients.length}</span></div>
@@ -795,7 +796,7 @@ function cHome(V){
   ${q.length?`<table class="queue-tbl"><tr><th>Patient</th><th>Test</th><th>Received</th><th>Flags</th><th></th></tr>
    ${q.map(({p,r})=>`<tr class="click" onclick="go('review',{pid:'${p.id}',rid:'${r.id}',navParent:'clinic-home'})"><td><b>${esc(p.name)}</b><div class="small muted">${p.no} · DOB ${p.dob}</div></td><td>${esc(r.title)}<div class="small muted">Specimen ${esc(r.ref)}</div></td><td>${dt(r.received)}</td><td>${flagChips(counts(r.markers))}</td><td style="white-space:nowrap"><button class="btn navy">Review</button> <button class="btn ghost" style="color:var(--red);border-color:#f3c9c6" onclick="event.stopPropagation();deleteReport('${p.id}','${r.id}')">Delete</button></td></tr>`).join("")}</table>`:'<p class="muted">Nothing waiting. All caught up.</p>'}</div>
   <div class="card" style="margin-top:16px"><h3>Recently released</h3>${recent.length?`<table class="stack-tbl"><tr><th>Patient</th><th>Test</th><th>Released</th><th>Reviewed by</th></tr>
-  ${recent.slice(0,6).map(({p,r})=>`<tr class="click" onclick="go('patient',{pid:'${p.id}',navParent:'patients'})"><td><b>${esc(p.name)}</b></td><td data-l="Test">${esc(r.title)}</td><td data-l="Released">${dt(r.received)}</td><td data-l="Reviewed by">${esc(r.doctor)}</td></tr>`).join("")}</table>`:'<p class="muted">Nothing released yet.</p>'}</div>`;}
+  ${recent.slice(0,6).map(({p,r})=>`<tr class="click" onclick="go('patient',{pid:'${p.id}',navParent:'patients'})"><td><b>${esc(p.name)}</b></td><td data-l="Test">${esc(r.title)}</td><td data-l="Released">${dt(r.received)}</td><td data-l="Reviewed by">${esc(r.doctor)}</td></tr>`).join("")}</table>`:'<p class="muted">Nothing released yet.</p>'}</div>${backupCard(false)}`;}
 const REGISTER_URL="https://www.primelifediagnostics.co.uk/register.html";
 function regLinkModal(){
   const msg=`Hello, please fill in your details for Prime Life Diagnostics using this secure form – it only takes a minute:\n${REGISTER_URL}\n\nAny questions, call us on ${CLINIC_PHONE}.`;
