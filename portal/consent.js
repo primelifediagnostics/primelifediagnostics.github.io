@@ -4,7 +4,7 @@
    stored together. To change a form's wording, edit it here and raise its version.
    ===================================================================== */
 const CONSENT_FORMS=[{
-  key:"premarital_hiv", version:"1.0", title:"Premarital bloods/HIV", subtitle:"Pre-marital and preconception infectious disease screening",
+  key:"premarital_hiv", version:"1.1", title:"Premarital bloods/HIV", subtitle:"Pre-marital and preconception infectious disease screening",
   tests:["HIV-1 and HIV-2","Syphilis","Hepatitis B","Hepatitis C"],
   staffChecks:[
     "I have checked the patient's identity",
@@ -14,7 +14,7 @@ const CONSENT_FORMS=[{
   ],
   intro:["Thank you for choosing Prime Life Diagnostics.","The purpose of this screening is to assess for selected infections that may have implications for your health, your partner's health and future pregnancy planning."],
   important:"It is your choice whether to have these tests. You can say no, or change your mind at any time before your sample is tested. If you may have been exposed to HIV in the last 72 hours, tell us now, because medicine to help prevent it must be started quickly.",
-  gpNotice:"Before you decide: we can only do these tests if you agree that we may contact your GP if needed. We ask for this in section 6.",
+  gpNotice:"Before you decide: you must be registered with a GP, and we can only do these tests if you agree that we may contact your GP if needed. We ask for this in section 6.",
   sections:[
     {h:"1. Tests being undertaken",lead:"Your requested screening may include:",list:["HIV-1 and HIV-2 (fourth-generation antigen/antibody test).","Syphilis serology.","Hepatitis B surface antigen.","Hepatitis C antibody, with further testing if indicated."],after:"Additional tests may be recommended depending on your clinical history and individual circumstances.",showTests:true},
     {h:"2. Understanding your results",lead:"I understand that:",list:["A negative result does not necessarily exclude a recent infection because some infections have a diagnostic window period.","Further testing may be required if a recent exposure has occurred.","An initially reactive or abnormal screening result does not necessarily confirm an infection.","Confirmatory testing may be required before a diagnosis can be established.","A positive result may require specialist assessment, treatment and further investigations."]},
@@ -81,8 +81,8 @@ function startSigning(pid){
     <p class="sf-who">Date of birth: ${esc(p.dob)}</p>${padHtml("main")}
     <h2>${esc(f.gp.h)}</h2><p>${esc(f.gp.lead)}</p>
     ${["yes","no"].map(v=>`<label class="sf-tick sf-agree"><input type="radio" name="sfGp" value="${v}" ${v==="no"?`onchange="askDecline('gp')"`:""}><span>${esc(f.gp[v])}</span></label>`).join("")}
-    <div class="field"><label for="sfGpName">GP practice</label><input class="inp" id="sfGpName" maxlength="200" autocomplete="off" placeholder="If you have no GP, write None"></div>
-    <div class="field"><label for="sfGpContact">GP contact details</label><input class="inp" id="sfGpContact" maxlength="300" autocomplete="off" placeholder="Phone, email or address. If you have no GP, write None"></div>
+    <div class="field"><label for="sfGpName">GP practice</label><input class="inp" id="sfGpName" maxlength="200" autocomplete="off"></div>
+    <div class="field"><label for="sfGpContact">GP contact details</label><input class="inp" id="sfGpContact" maxlength="300" autocomplete="off" placeholder="Phone, email or address"></div>
     ${padHtml("gp")}
     <p id="sfErr" class="sf-err" role="alert"></p>
     <button class="btn block" id="sfDone" onclick="finishSigning()">Sign and finish</button>
@@ -112,6 +112,8 @@ function inkLength(k){let n=0;signing.pads[k].forEach(s=>{for(let i=1;i<s.length
 function signatureImage(k){const c=document.createElement("canvas");paintStrokes(c,k,800,Math.round(800*PAD_RATIO));return c.toDataURL("image/png")}
 
 const sfVal=id=>$(id).value.trim().replace(/\s+/g," "), sfPick=n=>document.querySelector(`input[name="${n}"]:checked`)?.value;
+// a GP is required, so "none", "n/a", "not registered" and similar don't count
+const realGp=v=>v.length>=3&&/[a-z0-9]{2}/i.test(v)&&!/^(none|nil|null|nope|unknown|not (known|sure|registered|applicable)|n\W*a\W*|(i )?(have |do(n.?t| not) have |haven.?t got )?(no|a|any)? ?(gp|doctor|surgery)|no|don.?t know)\b[\s.]*(yet|at the moment|registered)?[\s.]*$/i.test(v);
 // everything still to do, in the order it appears: [message, field]. The form can't be saved until this is empty.
 function stillToDo(){
   const l=[], need=(ok,t,sel)=>{if(!ok)l.push([t,sel])};
@@ -121,8 +123,8 @@ function stillToDo(){
   need(sfVal("sfName").length>=3,"Please type your full name.","#sfName");
   need(inkLength("main")>=.12,"Please sign in section 5.","#sfPad_main");
   need(sfPick("sfGp")==="yes","Please choose whether you consent to us contacting your GP.",'input[name="sfGp"]');
-  need(sfVal("sfGpName").length>=3,"Please enter your GP practice, or write None if you are not registered.","#sfGpName");
-  need(sfVal("sfGpContact").length>=3,"Please enter your GP's contact details, or write None.","#sfGpContact");
+  need(realGp(sfVal("sfGpName")),"Please enter the GP practice you are registered with. We cannot do these tests without it.","#sfGpName");
+  need(realGp(sfVal("sfGpContact")),"Please enter your GP's contact details, such as the phone number or address.","#sfGpContact");
   need(inkLength("gp")>=.12,"Please sign in section 6.","#sfPad_gp");
   return l;
 }
