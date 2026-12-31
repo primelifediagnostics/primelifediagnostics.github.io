@@ -237,7 +237,7 @@ function toPatient(row){
         markers:(r.results||[]).slice().sort((a,b)=>a.position-b.position).map(x=>({name:x.name,value:x.value==null?null:Number(x.value),text:x.text_value||undefined,qual:x.result_status||undefined,flag:x.flag||"",unit:x.unit||"",min:x.ref_min==null?null:Number(x.ref_min),max:x.ref_max==null?null:Number(x.ref_max),section:x.section||"Other",labNote:x.lab_note?x.lab_note.split("\n"):undefined}))};
     }),
     samples:(row.lab_samples||[]).map(x=>({id:x.id,tests:x.tests,tracking:x.tracking_no||"",lab:x.lab,sent:x.sent_on,status:x.status,reportId:x.report_id,created:x.created_at})).sort(bySent),
-    docs:docs.map(d=>({name:d.name,date:d.created_at.slice(0,10),size:sizeTxt(d.size_bytes||0),by:d.uploaded_by_name||"Clinic",file:fileFor(d),kind:d.kind,docId:d.id,staffOnly:d.visible_to_patient===false})),
+    docs:docs.map(d=>({name:d.name,date:d.created_at.slice(0,10),size:sizeTxt(d.size_bytes||0),by:d.uploaded_by_name||"Clinic",file:fileFor(d),kind:d.kind,docId:d.id,reportId:d.report_id,staffOnly:d.visible_to_patient===false})),
     notes:(row.clinical_notes||[]).map(toNote).sort(byNoteDate),
     alerts:(row.patient_alerts||[]).filter(a=>!a.removed_at).sort((a,b)=>a.created_at.localeCompare(b.created_at)).map(a=>({id:a.id,body:a.body,at:a.created_at})),
     emName:row.emergency_name||"",emPhone:row.emergency_phone||"",heard:row.heard_from||"",okRepeat:!!row.ok_repeat_invites,okOffers:!!row.ok_offers,
@@ -259,7 +259,7 @@ async function uploadFile(pid,folder,file,buf,kind,reportId,visible=true){
 }
 async function deleteDocument(docId){
   const d=must(await sb.from("documents").select("*").eq("id",docId).single(),"Removing file");
-  await sb.storage.from(BUCKET).remove([d.storage_path]);
+  const {error}=await sb.storage.from(BUCKET).remove([d.storage_path]); if(error) throw new Error("Couldn't delete the file: "+error.message);
   must(await sb.from("documents").delete().eq("id",docId),"Removing file");
 }
 async function downloadFile(id){
@@ -982,7 +982,7 @@ function cPatient(V){
   ${({overview:()=>overviewCards(p),results:()=>`  <div class="card"><h3>Reports</h3>${p.reports.length?`<table class="stack-tbl"><tr><th>Test</th><th>Sample date</th><th>Status</th><th>Flags</th></tr>${p.reports.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(r=>`<tr class="click" onclick="go('review',{pid:'${p.id}',rid:'${r.id}',navParent:'patients'})"><td><b>${esc(r.title)}</b><div class="small muted">Specimen ${esc(r.ref||"–")}</div></td><td data-l="Sample date">${dt(r.date)}</td><td>${r.status==="released"?'<span class="chip green">Released to patient</span>':'<span class="chip amber">Awaiting review</span>'}</td><td>${flagChips(counts(r.markers))}</td></tr>`).join("")}</table>`:'<p class="muted">No reports yet. Upload an Inuvi PDF to add one.</p>'}</div>
   <div class="card" style="margin-top:18px"><div class="row" style="margin-bottom:14px"><h3 style="margin:0">Samples sent to the lab</h3><button class="btn ghost right" onclick="sampleModal('${p.id}')">+ Add sample</button></div>
    ${p.samples.length?sampleTable(p.samples.map(x=>({p,x})),false):'<p class="muted" style="margin:0">No samples logged yet.</p>'}</div>
-  ${trendCard(p)}`,clinical:()=>historyCard(p)+notesCard(p)+consentCard(p)+signedFormsCard(p),docs:()=>`  <div class="card"><h3>Documents</h3>${p.docs.length?p.docs.map(d=>`<div class="doc-row">${fileIcon(d.name)}<div><b>${esc(d.name)}</b><div class="small muted">${dt(d.date)} · ${d.size} · ${esc(d.by)}${d.kind==="lab_report"?" · Lab report":d.kind==="letter"?" · Doctor's letter":""}${d.staffOnly?' <span class="chip grey">Staff only</span>':""}</div></div><div class="right row"><button class="btn ghost" onclick="openViewer('${d.file}')">Open</button>${d.kind==="other"?`<button class="btn ghost" style="color:var(--red)" onclick="removeDoc('${p.id}','${d.docId}')">Remove</button>`:""}</div></div>`).join(""):'<p class="muted">None.</p>'}
+  ${trendCard(p)}`,clinical:()=>historyCard(p)+notesCard(p)+consentCard(p)+signedFormsCard(p),docs:()=>`  <div class="card"><h3>Documents</h3>${p.docs.length?p.docs.map(d=>`<div class="doc-row">${fileIcon(d.name)}<div><b>${esc(d.name)}</b><div class="small muted">${dt(d.date)} · ${d.size} · ${esc(d.by)}${d.kind==="lab_report"?" · Lab report":d.kind==="letter"?" · Doctor's letter":""}${d.staffOnly?' <span class="chip grey">Staff only</span>':""}</div></div><div class="right row" style="flex-wrap:wrap;gap:8px"><button class="btn ghost" onclick="openViewer('${d.file}')">Open</button>${docActions(p,d)}</div></div>`).join(""):'<p class="muted">None.</p>'}
    <div style="margin-top:12px"><label class="btn ghost" style="display:inline-flex">+ Upload documents for patient<input type="file" accept=".pdf,.docx" multiple hidden onchange="addDoc('${p.id}',this)"></label>
    <span class="small muted" style="margin-left:8px">You can choose several files at once. The patient can see documents you add here.</span></div></div>`,contact:()=>contactCard(p)})[tab]()}`;
 }
@@ -992,10 +992,32 @@ async function addDoc(pid,inp){const all=[...(inp.files||[])];inp.value="";if(!a
   await guard(async()=>{let n=0;for(const f of ok){n++;setBusyText(`Uploading ${n} of ${ok.length}…`);await uploadFile(pid,"docs",f,null,"other",null,true);audit("uploaded_document",{patient_id:pid,details:{name:f.name}})}
     await reloadPatient(pid);toast(`${ok.length} document${ok.length>1?"s":""} added to the patient's record.${bad?` ${bad} skipped (only .docx and PDF).`:""}`);render()},"Uploading…")}
 function setBusyText(t){const el=document.getElementById("busyMsg");if(el)el.textContent=t}
+// Letters and other documents can be replaced or deleted. A lab PDF belongs with its results, so it is deleted with the report.
+function docActions(p,d){
+  if(d.kind==="lab_report") return d.reportId?`<button class="btn ghost" onclick="go('review',{pid:'${p.id}',rid:'${d.reportId}',navParent:'patients'})">Go to report</button>`:"";
+  return replaceBtn(p.id,d.docId)+`<button class="btn ghost" style="color:var(--red)" onclick="removeDoc('${p.id}','${d.docId}')">Delete</button>`;
+}
+function replaceBtn(pid,docId){return `<label class="btn ghost" style="margin:0">Replace<input type="file" accept=".pdf,.docx" hidden onchange="replaceDoc('${pid}','${docId}',this)"></label>`}
+function findDoc(pid,docId){
+  const p=db.patients.find(x=>x.id===pid), d=p&&p.docs.find(x=>x.docId===docId), r=d&&p.reports.find(x=>x.id===d.reportId);
+  return {p,d,seen:!!d&&!d.staffOnly&&(!d.reportId||r?.status==="released")};   // seen = the patient can open it now
+}
 async function removeDoc(pid,docId){
-  const pd=db.patients.find(x=>x.id===pid)?.docs.find(x=>x.docId===docId);
-  if(!await confirmBox(pd?.staffOnly?"Remove this staff-only document? This can't be undone.":"Remove this document? The patient will no longer see it."))return;
-  await guard(async()=>{await deleteDocument(docId);await reloadPatient(pid);audit("removed_document",{patient_id:pid});render()},"Removing…")}
+  if($("docNote")) keepDraft();
+  const {p,d,seen}=findDoc(pid,docId); if(!d) return;
+  if(!await confirmBox(`Delete "${d.name}" from ${p.name}'s record?${seen?" The patient will no longer see it.":""} This can't be undone.`))return;
+  await guard(async()=>{await deleteDocument(docId);audit("removed_document",{patient_id:pid,report_id:d.reportId,details:{name:d.name,kind:d.kind}});await reloadPatient(pid);toast("Document deleted.");render()},"Deleting…")}
+async function replaceDoc(pid,docId,inp){
+  const f=inp.files&&inp.files[0]; inp.value=""; if(!f) return;
+  if(!["pdf","docx"].includes(fileKind(f.name))) return toast("Please choose a Word (.docx) or PDF file.");
+  if($("docNote")) keepDraft();
+  const {p,d,seen}=findDoc(pid,docId); if(!d) return;
+  if(!await confirmBox(`Replace "${d.name}" with "${f.name}" for ${p.name}?${seen?" The patient will see the new file straight away.":""} The old file is deleted and can't be brought back.`))return;
+  await guard(async()=>{
+    await uploadFile(pid,d.reportId||"docs",f,null,d.kind,d.reportId,!d.staffOnly);   // new file first, so the record is never left without one
+    let failed=null; try{await deleteDocument(docId)}catch(e){failed=e}
+    audit(failed?"uploaded_document":"replaced_document",{patient_id:pid,report_id:d.reportId,details:{name:f.name,kind:d.kind,...(failed?{}:{replaced:d.name})}});
+    await reloadPatient(pid);toast(failed?"The new file was added, but the old one couldn't be deleted. Please delete it now.":"Document replaced.");render()},"Uploading…")}
 function confirmBox(msg){return new Promise(res=>{window._cb=v=>{closeModal();res(v)};modal(`<h3>Are you sure?</h3><p>${esc(msg)}</p><div class="row"><button class="btn ghost" onclick="_cb(false)">Cancel</button><button class="btn right" onclick="_cb(true)">Yes, continue</button></div>`)})}
 function inviteText(p){const url=SITE_URL;return `Hello ${p.name.split(" ")[0]}, your Prime Life Diagnostics results will be available in our secure patient portal.\n\n1. Go to ${url}\n2. Choose "Create account"\n3. Use this email address: ${p.email}\n4. Click the link in the confirmation email, then sign in.\n\nAny questions, call us on ${CLINIC_PHONE}.`}
 function inviteModal(pid){const p=db.patients.find(x=>x.id===pid);
@@ -1230,7 +1252,7 @@ function cReview(V){
    <div class="grid rv-grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) 220px;gap:16px">
     <div><label>Doctor's letters / documents (Word or PDF)</label>
      ${(r.letters||[]).map(x=>{const F=FILES[x.file];return `<div class="letter-card" style="margin-top:0;margin-bottom:8px">${fileIcon(F.name)}<div style="min-width:0"><b style="word-break:break-all">${esc(F.name)}</b><div class="small muted">${sizeTxt(F.size)}</div></div>
-       <div class="row" style="gap:6px"><button class="btn ghost" onclick="openViewer('${x.file}')">Preview</button><button class="btn ghost" style="color:var(--red)" onclick="removeLetter('${x.docId}')">Remove</button></div></div>`}).join("")}
+       <div class="row" style="gap:6px"><button class="btn ghost" onclick="openViewer('${x.file}')">Preview</button>${replaceBtn(p.id,x.docId)}<button class="btn ghost" style="color:var(--red)" onclick="removeDoc('${p.id}','${x.docId}')">Delete</button></div></div>`}).join("")}
      <div class="letter-drop" id="letterDrop"${(r.letters||[]).length?' style="padding:12px"':""}><p style="margin:0 0 8px;font-weight:600">${(r.letters||[]).length?"Add more files":"Drag letters or documents here"}</p>
        <label class="btn navy">Choose .docx or .pdf<input type="file" accept=".pdf,.docx" multiple hidden onchange="attachLetter([...this.files]);this.value=''"></label>
        <p class="small muted" style="margin:8px 0 0">You can add several. The patient opens them straight from their report.</p></div></div>
@@ -1262,8 +1284,6 @@ async function attachLetter(files){
     await reloadPatient(p.id); toast(ok.length>1?`${ok.length} files attached.`:"Letter attached."); render();
   },"Uploading…");
 }
-async function removeLetter(docId){keepDraft();const {p,r}=curReport();docId=docId||r.letterDocId;if(!docId)return;
-  await guard(async()=>{await deleteDocument(docId);await reloadPatient(p.id);render()},"Removing…")}
 function wireLetterDrop(){const d=$("letterDrop");if(!d)return;d.ondragover=e=>{e.preventDefault();d.classList.add("over")};d.ondragleave=()=>d.classList.remove("over");d.ondrop=e=>{e.preventDefault();d.classList.remove("over");attachLetter([...e.dataTransfer.files])}}
 function suggestNote(){
   const {p,r}=curReport();
