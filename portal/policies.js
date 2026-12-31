@@ -7,7 +7,7 @@
 const POLICY_CATS=["Clinical protocols","Consent and confidentiality","Safeguarding","Infection control and safety","Data protection","Staff and training","Other"];
 let policies=null, policyArchive=false;      // null = not loaded yet
 async function loadPolicies(){
-  const l=must(await sb.from("clinic_policies").select("*, clinic_policy_versions(*)").order("title"),"Loading policies");
+  const l=must(await sb.from("clinic_policies").select("*, clinic_policy_versions(id,policy_id,version,status,file_name,storage_path,size_bytes,change_note,added_by,approved_by,approved_on,review_on,approval_method,approved_at,created_at)").order("title"),"Loading policies");
   policies=l.map(p=>{
     const v=(p.clinic_policy_versions||[]).slice().sort((a,b)=>b.created_at.localeCompare(a.created_at));
     const ok=v.filter(x=>x.status==="approved").sort((a,b)=>b.approved_on.localeCompare(a.approved_on)||b.created_at.localeCompare(a.created_at));
@@ -50,17 +50,24 @@ function openPolicy(vid){
 function policyDetail(id){
   const p=findPolicy(id);
   const row=v=>`<div class="doc-row">${fileIcon(v.file_name)}<div><b>Version ${esc(v.version)}</b> ${v===p.cur?`<span class="chip green">${p.archived?"Last approved":"In use"}</span>`:v.status==="draft"?'<span class="chip amber">Draft</span>':'<span class="chip grey">Old version</span>'}
-     <div class="small muted">${v.status==="approved"?`Approved by ${esc(v.approved_by)}, ${dt(v.approved_on)} · Review by ${dt(v.review_on)}<br>`:""}Added by ${esc(v.added_by)}, ${stampTxt(v.created_at)}${v.change_note?`<br>${esc(v.change_note)}`:""}</div></div>
-     <div class="row right" style="flex-wrap:wrap">${v===p.draft&&!p.archived?`<button class="btn ghost" onclick="approveModal('${v.id}')">Approve</button>`:""}<button class="btn ghost" onclick="openPolicy('${v.id}')">Open</button></div></div>`;
+     <div class="small muted">${v.status==="approved"?`${v.approval_method==="screen"?"Signed electronically":"Signed on paper"} by ${esc(v.approved_by)}, ${dt(v.approved_on)} · Review by ${dt(v.review_on)}<br>`:""}Added by ${esc(v.added_by)}, ${stampTxt(v.created_at)}${v.change_note?`<br>${esc(v.change_note)}`:""}</div></div>
+     <div class="row right" style="flex-wrap:wrap">${v===p.draft&&!p.archived?`<button class="btn ghost" onclick="approveModal('${v.id}')">Sign and approve</button>`:""}${v.status==="approved"?`<button class="btn ghost" onclick="approvalRecord('${v.id}')">Approval record</button>`:""}<button class="btn ghost" onclick="openPolicy('${v.id}')">Open</button></div></div>`;
   modal(`<h3>${esc(p.title)}</h3><p class="small muted">${esc(p.cat)}. Every version is kept for your records.</p>${p.versions.map(row).join("")}
    <div class="row" style="margin-top:18px;flex-wrap:wrap"><button class="btn ghost" onclick="closeModal()">Close</button><button class="btn ghost" onclick="archivePolicy('${p.id}',${!p.archived})">${p.archived?"Restore":"Archive"}</button>${p.archived?"":`<button class="btn right" onclick="policyModal('${p.id}')">+ Add new version</button>`}</div>`);
 }
 
 /* ---------- add a policy, or a new version of one ---------- */
 let policyFile=null;
-const approvalFields=on=>{const t=ukToday();return `<div id="plAppr" class="${on?"":"hidden"}"><div class="field"><label for="plBy">Approved by</label><select class="inp" id="plBy">${authorOptions()}</select></div>
-   <div class="grid g2" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:14px"><div class="field"><label for="plOn">Approved on</label><input class="inp" id="plOn" type="date" max="${t}" value="${t}" onchange="if(this.value)$('plRev').value=addYear(this.value)"></div><div class="field"><label for="plRev">Review by</label><input class="inp" id="plRev" type="date" value="${addYear(t)}"></div></div>
-   <label class="sf-tick"><input type="checkbox" id="plOk"><span>This person has read and approved this exact version</span></label></div>`};
+const SIGN_TEXT="I have read this version and approve it for use at Prime Life Diagnostics. I am signing electronically.";
+const approvalFields=on=>{const t=ukToday();modalPads={pol:[]};return `<div id="plAppr" class="${on?"":"hidden"}"><div class="field"><label for="plBy">Approved by</label><select class="inp" id="plBy" onchange="clearPad('pol');$('plOk').checked=false">${authorOptions()}</select></div>
+   <div class="field"><label for="plHow">How was it approved?</label><select class="inp" id="plHow" onchange="approvalHow()"><option value="screen">Sign electronically now</option><option value="paper">Already signed on paper (the signed copy is this file)</option></select></div>
+   <div class="field hidden" id="plOnBox"><label for="plOn">Date signed on paper</label><input class="inp" id="plOn" type="date" max="${t}" value="" onchange="if(this.value)$('plRev').value=addYear(this.value)"></div>
+   <div class="field"><label for="plRev">Review by</label><input class="inp" id="plRev" type="date" value="${addYear(t)}"></div>
+   <label class="sf-tick"><input type="checkbox" id="plOk"><span id="plOkT">${esc(SIGN_TEXT)}</span></label>
+   <div class="field" id="plSign"><div class="row"><label id="plPadL" style="margin:0">Sign here</label><button type="button" class="btn ghost right" onclick="clearPad('pol')">Clear</button></div><canvas class="sf-pad" id="sfPad_pol" data-k="pol" aria-labelledby="plPadL"></canvas><p class="small muted" style="margin:8px 0 0">Only the person named above should sign. The date and time are added automatically.</p></div></div>`};
+function approvalHow(){const paper=$("plHow").value==="paper";$("plOnBox").classList.toggle("hidden",!paper);$("plSign").classList.toggle("hidden",paper);$("plOk").checked=false;$("plOkT").textContent=paper?"This file is the signed copy, and I have checked the name and date on it":SIGN_TEXT;$("plRev").value=addYear(paper&&$("plOn").value||ukToday());drawPad($("sfPad_pol"))}
+function showApproval(on){$("plAppr").classList.toggle("hidden",!on);drawPad($("sfPad_pol"))}
+async function fileHash(f){const h=await crypto.subtle.digest("SHA-256",await f.arrayBuffer());return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("")}
 function policyModal(id){
   const p=id?findPolicy(id):null; policyFile=null;
   modal(`<h3>${p?"Add new version":"Add policy"}</h3>${p?`<p class="small muted">${esc(p.title)}. Versions so far: ${esc(p.versions.map(v=>v.version).join(", "))}</p>`:""}
@@ -71,9 +78,10 @@ function policyModal(id){
    <div class="field"><label for="plVer">Version</label><input class="inp" id="plVer" maxlength="20" placeholder="e.g. 1.0" value="${p?"":"1.0"}"></div>
    ${p?`<div class="field"><label for="plNote">What changed?</label><textarea class="inp" id="plNote" rows="2" maxlength="1000"></textarea></div>`:""}
    <div class="field"><label for="plAdd">Added by</label><select class="inp" id="plAdd">${authorOptions()}</select></div>
-   <div class="field"><label for="plSt">Status</label><select class="inp" id="plSt" onchange="$('plAppr').classList.toggle('hidden',this.value!=='approved')"><option value="draft">Draft: not for use yet</option><option value="approved">Approved: ready to use</option></select></div>
+   <div class="field"><label for="plSt">Status</label><select class="inp" id="plSt" onchange="showApproval(this.value==='approved')"><option value="draft">Draft: not for use yet</option><option value="approved">Approved: ready to use</option></select></div>
    ${approvalFields(false)}
    <div class="row" style="margin-top:14px"><button type="button" class="btn ghost" onclick="askCloseModal()">Cancel</button><button class="btn right">Save</button></div></form>`);
+  setupPad($("sfPad_pol"));
 }
 function pickPolicy(f){
   if(!f) return; const ext=(f.name.split(".").pop()||"").toLowerCase();
@@ -83,12 +91,13 @@ function pickPolicy(f){
   policyFile=f; $("plFile").textContent=`${f.name} · ${sizeTxt(f.size)}`;
 }
 function readApproval(){   // the approval details, or null after telling staff what is missing
-  const by=$("plBy").value,on=$("plOn").value,rev=$("plRev").value, no=t=>{toast(t);return null};
+  const by=$("plBy").value,how=$("plHow").value,paper=how==="paper",on=paper?$("plOn").value:ukToday(),rev=$("plRev").value, no=t=>{toast(t);return null};
   if(!by) return no("Please choose who approved it.");
-  if(!on||on>ukToday()) return no("Please enter the approval date. It can't be in the future.");
+  if(!on||on>ukToday()) return no("Please enter the date it was signed. It can't be in the future.");
   if(!rev||rev<=on) return no("The review date must be after the approval date.");
-  if(!$("plOk").checked) return no(`Please tick to confirm that ${by} has approved this version.`);
-  return {by,on,rev};
+  if(!$("plOk").checked) return no("Please tick the box to confirm.");
+  if(!paper&&inkLength("pol")<.12) return no(`${by} needs to sign in the box.`);
+  return {by,on,rev,how,sig:paper?null:signatureImage("pol"),text:paper?null:SIGN_TEXT};
 }
 async function savePolicy(id){
   const p=id?findPolicy(id):null, title=p?p.title:$("plTitle").value.trim(), ver=$("plVer").value.trim(), add=$("plAdd").value;
@@ -101,21 +110,22 @@ async function savePolicy(id){
   let ap=null; if($("plSt").value==="approved"){ap=readApproval();if(!ap)return}
   const f=policyFile, pdf=/\.pdf$/i.test(f.name), note=$("plNote")?.value.trim()||null, cat=$("plCat")?.value||null;
   await guard(async()=>{
-    const path=`${uid()}-${safeName(f.name)}`;
+    const sha=await fileHash(f), path=`${uid()}-${safeName(f.name)}`;
     must(await sb.storage.from("clinic-policies").upload(path,f,{contentType:pdf?"application/pdf":"application/vnd.openxmlformats-officedocument.wordprocessingml.document",upsert:false}),"Uploading "+f.name);
-    must(await sb.rpc("add_policy_version",{p_policy:p?p.id:null,p_title:title,p_category:cat,p_version:ver,p_file_name:f.name.slice(-200),p_path:path,p_size:f.size,p_note:note,p_added_by:add,p_approved_by:ap&&ap.by,p_approved_on:ap&&ap.on,p_review_on:ap&&ap.rev}),"Saving policy");
+    must(await sb.rpc("add_policy_version",{p_policy:p?p.id:null,p_title:title,p_category:cat,p_version:ver,p_file_name:f.name.slice(-200),p_path:path,p_size:f.size,p_sha:sha,p_note:note,p_added_by:add,p_approved_by:ap&&ap.by,p_approved_on:ap&&ap.on,p_review_on:ap&&ap.rev,p_method:ap&&ap.how,p_signature:ap&&ap.sig,p_statement:ap&&ap.text}),"Saving policy");
     policyFile=null; await loadPolicies(); closeModal(); policyArchive=false; render(); toast(ap?"Policy saved and approved.":"Policy saved as a draft.");
   },"Uploading…");
 }
 function approveModal(vid){
   const v=findVersion(vid),p=policies.find(x=>x.versions.includes(v));
   modal(`<h3>Approve version ${esc(v.version)}</h3><p class="small muted">${esc(p.title)}</p>${p.cur?`<p>This replaces version ${esc(p.cur.version)}, which is kept as an old version.</p>`:""}
-   <form onsubmit="event.preventDefault();approvePolicy('${vid}')">${approvalFields(true)}<div class="row" style="margin-top:14px"><button type="button" class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn right">Approve</button></div></form>`);
+   <form onsubmit="event.preventDefault();approvePolicy('${vid}')">${approvalFields(true)}<div class="row" style="margin-top:14px"><button type="button" class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn right">Sign and approve</button></div></form>`);
+  setupPad($("sfPad_pol"));
 }
 async function approvePolicy(vid){
   const ap=readApproval(); if(!ap) return;
   await guard(async()=>{
-    const r=must(await sb.from("clinic_policy_versions").update({status:"approved",approved_by:ap.by,approved_on:ap.on,review_on:ap.rev}).eq("id",vid).eq("status","draft").select("id"),"Couldn't approve");
+    const r=must(await sb.from("clinic_policy_versions").update({status:"approved",approved_by:ap.by,approved_on:ap.on,review_on:ap.rev,approval_method:ap.how,approval_signature:ap.sig,approval_statement:ap.text}).eq("id",vid).eq("status","draft").select("id"),"Couldn't approve");
     await loadPolicies(); closeModal(); render(); toast(r.length?"Approved and ready to use.":"This version was already approved.");
   });
 }
@@ -124,4 +134,16 @@ async function archivePolicy(id,on){
   if(on&&!await confirmBox(`Archive "${p.title}"? Staff will no longer see it in the current list. All versions are kept and you can restore it.`)) return;
   await guard(async()=>{must(await sb.from("clinic_policies").update({archived_at:on?new Date().toISOString():null}).eq("id",id),"Couldn't save");
     await loadPolicies(); closeModal(); if(!on)policyArchive=false; render(); toast(on?"Policy archived.":"Policy restored.")});
+}
+
+/* ---------- approval record: shows the signature, to print for CQC or an audit ---------- */
+async function approvalRecord(vid){
+  const v=await guard(async()=>must(await sb.from("clinic_policy_versions").select("*").eq("id",vid).single(),"Opening approval"),"Opening…"); if(!v) return;
+  const p=policies.find(x=>x.id===v.policy_id), el=v.approval_method==="screen", sig=/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(v.approval_signature||"")?v.approval_signature:"";
+  $("modalRoot").innerHTML=`<div class="modal-bg sf-view" onclick="if(event.target===this)closeModal()"><div class="modal">
+    <div class="row sf-noprint" style="margin-bottom:16px"><button class="btn ghost" onclick="policyDetail('${p.id}')">Back</button><button class="btn right" onclick="window.print()">Print or save as PDF</button></div>
+    <img src="logo.png" alt="Prime Life Diagnostics" style="width:150px"><h3 style="font-size:22px;margin-top:12px">Approval record</h3>
+    ${kv([["Policy",esc(p.title)],["Version",esc(v.version)],["Document",esc(v.file_name)],["Approved by",esc(v.approved_by)],["How",el?"Signed electronically in the Manager portal":"Signed on paper before upload"],[el?"Signed":"Date on paper",el?stampTxt(v.approved_at):dt(v.approved_on)],["Review by",dt(v.review_on)],["Added by",`${esc(v.added_by)}, ${stampTxt(v.created_at)}`]])}
+    ${el?`<div class="sf-sig"><p style="margin:0 0 10px">${esc(v.approval_statement)}</p>${sig?`<img src="${sig}" alt="Signature of ${esc(v.approved_by)}">`:""}<b>${esc(v.approved_by)}</b><div class="small muted">${stampTxt(v.approved_at)}</div></div>`:'<p style="margin-top:16px">The signature is on the document itself.</p>'}
+    <p class="small muted" style="overflow-wrap:anywhere">Reference ${esc(v.id.slice(0,8).toUpperCase())}${v.file_sha256?` · File fingerprint (SHA-256) ${esc(v.file_sha256)}`:""}</p></div></div>`;
 }

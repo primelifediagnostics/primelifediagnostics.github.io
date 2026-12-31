@@ -110,10 +110,12 @@ function startSigning(pid){
 }
 /* signature pad: strokes are kept as fractions of the pad so turning the iPad doesn't lose them */
 const PAD_RATIO=.32;
+let modalPads=null;   // signatures in an ordinary pop-up, such as approving a policy
+const padStore=()=>signing?signing.pads:modalPads;
 function setupPad(c){
   const k=c.dataset.k; let cur=null, active=null;
   const at=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
-  c.onpointerdown=e=>{if(active!==null)return;e.preventDefault();active=e.pointerId;try{c.setPointerCapture(e.pointerId)}catch(x){}if(document.activeElement)document.activeElement.blur();cur=[at(e)];signing.pads[k].push(cur);$("sfErr").textContent="";drawPad(c)};
+  c.onpointerdown=e=>{if(active!==null)return;e.preventDefault();active=e.pointerId;try{c.setPointerCapture(e.pointerId)}catch(x){}if(document.activeElement)document.activeElement.blur();cur=[at(e)];padStore()[k].push(cur);if($("sfErr"))$("sfErr").textContent="";drawPad(c)};
   c.onpointermove=e=>{if(e.pointerId!==active||!cur)return;e.preventDefault();(e.getCoalescedEvents&&e.getCoalescedEvents().length?e.getCoalescedEvents():[e]).forEach(x=>cur.push(at(x)));drawPad(c)};
   c.onpointerup=c.onpointercancel=e=>{if(e.pointerId===active){cur=null;active=null;countLeft()}};
   c.addEventListener("touchmove",e=>e.preventDefault(),{passive:false});   // stops the page scrolling while signing
@@ -121,12 +123,12 @@ function setupPad(c){
 }
 function paintStrokes(c,k,w,h){
   c.width=w;c.height=h;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,w,h);g.strokeStyle=g.fillStyle="#14203f";g.lineWidth=w/260;g.lineCap=g.lineJoin="round";
-  signing.pads[k].forEach(s=>{g.beginPath();if(s.length===1){g.arc(s[0][0]*w,s[0][1]*h,w/400,0,7);g.fill();return}s.forEach(([x,y],i)=>i?g.lineTo(x*w,y*h):g.moveTo(x*w,y*h));g.stroke()});
+  padStore()[k].forEach(s=>{g.beginPath();if(s.length===1){g.arc(s[0][0]*w,s[0][1]*h,w/400,0,7);g.fill();return}s.forEach(([x,y],i)=>i?g.lineTo(x*w,y*h):g.moveTo(x*w,y*h));g.stroke()});
 }
-function drawPad(c){if(!c||!signing)return;const w=c.clientWidth,d=Math.min(window.devicePixelRatio||1,2);paintStrokes(c,c.dataset.k,Math.round(w*d),Math.round(w*PAD_RATIO*d))}
-addEventListener("resize",()=>{if(signing)document.querySelectorAll(".sf-pad").forEach(drawPad)});
-function clearPad(k){if(signing){signing.pads[k]=[];drawPad($("sfPad_"+k));countLeft()}}
-function inkLength(k){let n=0;signing.pads[k].forEach(s=>{for(let i=1;i<s.length;i++)n+=Math.hypot(s[i][0]-s[i-1][0],(s[i][1]-s[i-1][1])*PAD_RATIO)});return n}
+function drawPad(c){if(!c||!padStore()||!c.clientWidth)return;const w=c.clientWidth,d=Math.min(window.devicePixelRatio||1,2);paintStrokes(c,c.dataset.k,Math.round(w*d),Math.round(w*PAD_RATIO*d))}
+addEventListener("resize",()=>{if(padStore())document.querySelectorAll(".sf-pad").forEach(drawPad)});
+function clearPad(k){if(padStore()){padStore()[k]=[];drawPad($("sfPad_"+k));countLeft()}}
+function inkLength(k){let n=0;padStore()[k].forEach(s=>{for(let i=1;i<s.length;i++)n+=Math.hypot(s[i][0]-s[i-1][0],(s[i][1]-s[i-1][1])*PAD_RATIO)});return n}
 function signatureImage(k){const c=document.createElement("canvas");paintStrokes(c,k,800,Math.round(800*PAD_RATIO));return c.toDataURL("image/png")}
 
 const sfVal=id=>$(id).value.trim().replace(/\s+/g," "), sfPick=n=>document.querySelector(`input[name="${n}"]:checked`)?.value;
