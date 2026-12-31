@@ -699,7 +699,7 @@ function drawer(b){
     <dl class="kv">
       <dt>When</dt><dd>${b.appt_date?niceDate(b.appt_date)+(b.appt_time?" at "+ampm(b.appt_time.slice(0,5)):""):(b.offer==="festive_free_home"?"To be arranged – we call the patient":"To be arranged by the home collection service")}</dd>
       <dt>Type</dt><dd>${b.mode==="home"?(b.offer==="festive_free_home"?"Home visit – <b style=\"color:#b91c1c\">FREE home visit offer (South Yorkshire)</b>":"Home collection"):"In clinic"}</dd>
-      <dt>Payment</dt><dd>${b.paid?`<span class="pill p-paid">Paid</span> ${b.payment_method==="online"?"online by card (Square)":"at clinic"}${b.paid_at?` <span class="muted">${new Date(b.paid_at).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})}</span>`:""}`
+      <dt>Payment</dt><dd>${b.paid?`<span class="pill p-paid">Paid</span> ${b.payment_method==="online"?(b.source==="staff"&&!b.square_order_id?"online":"online by card (Square)"):"at clinic"}${b.paid_at?` <span class="muted">${new Date(b.paid_at).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})}</span>`:""}`
         :b.payment_method==="online"&&b.source==="staff"?`<span class="pill p-unpaid">Not paid</span> paying by payment link${b.square_order_id?` <button class="btn sec sm" data-check-sq="${esc(b.id)}">Check Square payment</button>`:" (not opened yet)"} <button class="btn sec sm" data-copy-pay="${esc(payLink(b))}">Copy payment link</button>`
         :b.payment_method==="online"?`<span class="pill p-unpaid">Not paid</span> chose to pay online${b.square_order_id?` <button class="btn sec sm" data-check-sq="${esc(b.id)}">Check Square payment</button>`:" (didn't reach the card page)"}`
         :`<span class="pill p-unpaid">Not paid</span> ${b.mode==="home"?"paying at the home visit – take payment then":"paying at the clinic"}`}</dd>
@@ -722,8 +722,8 @@ function drawer(b){
       <label class="full" id="why-l" ${b.status==="cancelled"&&b.cancelled_by!=="patient"?"":"hidden"}>Reason for cancelling<select name="why"><option value="">Choose a reason</option>${[...new Set([...WHY,...(b.cancelled_by!=="patient"&&b.cancel_reason?[b.cancel_reason]:[])])].map(w=>`<option ${b.cancelled_by!=="patient"&&b.cancel_reason===w?"selected":""}>${esc(w)}</option>`).join("")}</select></label>
       <label class="full">Staff notes (not shown to patient)<textarea name="staff_notes">${esc(b.staff_notes||"")}</textarea></label>
     </form>
-    <p class="muted">${b.mode==="home"?"Home collections: the collection service arranges the date with the patient. You can record it here for reference – no email is sent. Cancelling emails the patient (refunds are done in Square).":"To change the place, date, time, tests or patient details, use Edit booking above. Cancelling emails the patient (refund online payments in Square)."}</p>
-    <div class="row-actions"><button class="btn" data-save-bk="${esc(b.id)}">Save status & notes</button>${b.status==="requested"?`<button class="btn sec" data-confirm-bk="${esc(b.id)}">Mark as arranged</button>`:""}<button class="btn sec" data-act="close">Close</button></div>
+    <p class="muted">${b.offer==="festive_free_home"&&b.mode==="home"?(b.status==="requested"?"Free home visits: fill in the date (and time if you know it), then press Mark as arranged and email patient. They get a confirmation email. To change an arranged visit and email the patient, use Edit booking above.":"To change the visit and email the patient, use Edit booking above. Changes saved here aren't emailed.")+" Cancelling emails the patient (refunds are done in Square).":b.mode==="home"?"Home collections: the collection service arranges the date with the patient. You can record it here for reference – no email is sent. Cancelling emails the patient (refunds are done in Square).":"To change the place, date, time, tests or patient details, use Edit booking above. Cancelling emails the patient (refund online payments in Square)."}</p>
+    <div class="row-actions"><button class="btn" data-save-bk="${esc(b.id)}">Save status & notes</button>${b.status==="requested"?`<button class="btn sec" data-confirm-bk="${esc(b.id)}">${b.offer==="festive_free_home"&&b.mode==="home"?"Mark as arranged and email patient":"Mark as arranged"}</button>`:""}<button class="btn sec" data-act="close">Close</button></div>
   </div></div>`;
 }
 
@@ -833,7 +833,7 @@ api.createStaffBooking=async function(p){
     const sub=[...svc,...misc].reduce((a,s)=>a+s.price,0), fee=p.mode==="home"&&!p.festive_home?Number(p.home_fee??S.settings.home_visit_fee):0;
     const b={id:Math.random().toString(36).slice(2),ref:"PLD-"+Math.random().toString(36).slice(2,8).toUpperCase(),created_at:new Date().toISOString(),source:"staff",
       mode:p.mode,appt_date:p.appt_date||null,appt_time:p.appt_time||null,status:p.mode==="home"&&!p.appt_date?"requested":"confirmed",services:[...svc,...misc],subtotal:sub,discount:0,home_fee:fee,total:sub+fee,
-      payment_method:p.payment_method,paid:false,first_name:p.first_name,last_name:p.last_name,dob:p.dob,sex:p.sex,email:p.email,phone:p.phone,address_line1:p.address_line1,address_line2:p.address_line2,town:p.town,postcode:p.postcode,
+      payment_method:p.payment_method==="paid"?"online":p.payment_method,paid:p.payment_method==="paid",amount_paid:p.payment_method==="paid"?sub+fee:null,first_name:p.first_name,last_name:p.last_name,dob:p.dob,sex:p.sex,email:p.email,phone:p.phone,address_line1:p.address_line1,address_line2:p.address_line2,town:p.town,postcode:p.postcode,
       referral_code:p.referral_code||null,staff_notes:((p.festive_home&&!nbSouthYorks(p.postcode))?"[Free festive home visit outside South Yorkshire – staff exception] ":"")+(p.staff_notes||""),offer:p.festive_home?"festive_free_home":null,cancel_token:"0".repeat(48)};
     const a=demo.get(); a.push(b); demo.set(a); return {id:b.id,ref:b.ref,total:b.total}; }
   const {data,error}=await sb.rpc("create_booking_staff",{p}); if(error) throw new Error(error.message); return data;
@@ -925,6 +925,7 @@ async function openNewBooking(ed=null,pre=null){
     <div class="nb-pay" ${ed?.paid?"hidden":""}>
       <label class="nb-opt" id="nb-pay-clinic"><input type="radio" name="payment_method" value="clinic"> <span id="nb-pay-clinic-t"><b>Pay in clinic</b><br><span class="muted">The patient pays on the day.</span></span></label>
       <label class="nb-opt"><input type="radio" name="payment_method" value="online"> <span><b>Email a payment link</b><br><span class="muted">A secure Square "Pay online now" button goes in their ${ed?"updated booking":"confirmation"} email.</span></span></label>
+      ${ed?"":`<label class="nb-opt" id="nb-pay-paid"><input type="radio" name="payment_method" value="paid"> <span><b>Already paid online</b><br><span class="muted">Nothing left to pay. Their confirmation email shows the total as paid.</span></span></label>`}
     </div>
     <div class="nb-total" id="nb-total"></div>
     <div class="form" style="margin-top:12px">
@@ -1060,7 +1061,8 @@ async function nbSave(btn){
   if(mode==="clinic"&&(!p.appt_date||!p.appt_time)) miss.push("date and time");
   if(festive&&!p.appt_date&&p.appt_time) miss.push("a date to go with the time");
   const noTests=!p.service_ids.length&&!p.misc.length;
-  if(noTests&&(mode==="clinic"||festive)) p.payment_method="clinic";   // nothing to pay yet; choose again when tests are added
+  if(noTests&&p.payment_method==="paid") miss.push("the tests they've paid for");
+  else if(noTests&&(mode==="clinic"||festive)) p.payment_method="clinic";   // nothing to pay yet; choose again when tests are added
   if(p.misc.some(m=>!m.name||m.price==null||!(m.price>=0))) miss.push("a name and price for each miscellaneous test");
   if(!p.payment_method) miss.push("how the patient will pay");
   if(!p.consent_terms) miss.push("confirmation that the patient agreed to the terms");
@@ -1164,11 +1166,15 @@ document.addEventListener("click", async e=>{
     const cur=S.list.find(x=>x.id===id);
     if(cur.mode==="home"){ patch.appt_date=f.get("appt_date")||null; patch.appt_time=f.get("appt_time")||null; }
     if(d.confirmBk) patch.status="confirmed";
+    // free home visits: the database emails the patient when a visit goes from "to arrange" to confirmed with a date (booking_queue_email)
+    const freeVisit=cur.mode==="home"&&cur.offer==="festive_free_home"&&cur.status==="requested"&&patch.status==="confirmed";
+    if(freeVisit&&!patch.appt_date){ toast("Add the visit date first, so it can go in the patient's email.",true); return; }
+    const mailed=freeVisit&&patch.appt_date>=londonToday();
     const cancelling=patch.status==="cancelled"&&cur.status!=="cancelled";
     if(patch.status==="cancelled"&&cur.cancelled_by!=="patient"){ if(cancelling&&!f.get("why")){ toast("Choose a reason for cancelling.",true); return; } if(f.get("why")) patch.cancel_reason=f.get("why"); }
     try{ t.disabled=true; await api.updateBooking(id,patch); let extra="";
       if(cancelling&&cur.paid&&!DEMO){ const {error}=await sb.from("staff_tasks").insert({patient_id:cur.patient_id||null,title:`Check refund for cancelled booking ${cur.ref}`,due_on:londonToday()}); extra=error?" – remember to check the refund":" – refund task added to Follow-ups"; }
-      S.list=await api.bookings(); S.open=null; render(); toast((cancelling?"Booking cancelled":"Booking saved")+extra); }
+      S.list=await api.bookings(); S.open=null; render(); toast((cancelling?"Booking cancelled":mailed?`Visit arranged – confirmation emailed to ${cur.email}`:"Booking saved")+extra); }
     catch(err){ t.disabled=false; toast(err.message,true); }
     return;
   }
