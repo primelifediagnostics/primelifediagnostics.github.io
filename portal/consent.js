@@ -4,7 +4,7 @@
    stored together. To change a form's wording, edit it here and raise its version.
    ===================================================================== */
 const CONSENT_FORMS=[{
-  key:"premarital_hiv", version:"1.2", title:"Premarital bloods/HIV", subtitle:"Pre-marital and preconception infectious disease screening",
+  key:"premarital_hiv", version:"1.3", title:"Premarital bloods/HIV", subtitle:"Pre-marital and preconception infectious disease screening",
   tests:["HIV-1 and HIV-2","Syphilis","Hepatitis B","Hepatitis C"],
   staffChecks:[
     "I have checked the patient's identity",
@@ -18,7 +18,7 @@ const CONSENT_FORMS=[{
   sections:[
     {h:"1. Tests being undertaken",lead:"Your requested screening may include:",list:["HIV-1 and HIV-2 (fourth-generation antigen/antibody test).","Syphilis serology.","Hepatitis B surface antigen.","Hepatitis C antibody, with further testing if indicated."],after:"Additional tests may be recommended depending on your clinical history and individual circumstances.",showTests:true},
     {h:"2. Understanding your results",lead:"I understand that:",list:["A negative result does not necessarily exclude a recent infection because some infections have a diagnostic window period.","Further testing may be required if a recent exposure has occurred.","An initially reactive or abnormal screening result does not necessarily confirm an infection.","Confirmatory testing may be required before a diagnosis can be established.","A positive result may require specialist assessment, treatment and further investigations."]},
-    {h:"3. Confidentiality and sharing of results",lead:"Prime Life Diagnostics treats patient information as confidential. I understand that:",list:["My results will be communicated to me using an agreed confidential method.","If a positive, reactive or clinically significant result is identified, Prime Life will discuss the findings and appropriate next steps with me.","I will be encouraged to involve my GP to ensure continuity of care.","My explicit consent will be sought before sharing HIV or STI results with my GP or other healthcare professionals outside Prime Life, where required by applicable confidentiality guidance.","Information may be disclosed without my consent where there is a legal requirement or where disclosure is justified in the public interest to prevent serious harm.","Relevant statutory public-health reporting requirements will be fulfilled where applicable."],contact:true},
+    {h:"3. Confidentiality and sharing of results",lead:"Prime Life Diagnostics treats patient information as confidential. I understand that:",list:["My results will be communicated to me using an agreed confidential method.","If a positive, reactive or clinically significant result is identified, Prime Life will discuss the findings and appropriate next steps with me.","Prime Life may contact my GP if needed and share relevant results with them for continuity of care. My explicit consent for this is required before testing and is given in section 6.","My explicit consent will be sought before sharing HIV or STI results with other healthcare professionals outside Prime Life, where required by applicable confidentiality guidance.","Information may be disclosed without my consent where there is a legal requirement or where disclosure is justified in the public interest to prevent serious harm.","Relevant statutory public-health reporting requirements will be fulfilled where applicable."],contact:true},
     {h:"4. Follow-up and onward referral",list:["I understand that if an abnormal or positive result is identified, Prime Life may recommend confirmatory testing, further clinical assessment or referral to an appropriate NHS specialist or sexual health service.","I understand that screening alone does not constitute a complete assessment of my fertility or reproductive health."]}
   ],
   phone:"Best private phone number to reach me",
@@ -34,6 +34,21 @@ const TEST_WORDS={"HIV-1 and HIV-2":/\bhiv\b/i,"Syphilis":/syphilis|treponema|\b
 function refusedTests(p){return Object.keys(TEST_WORDS).filter(t=>{const c=p.signedForms.find(c=>(c.answers.tests||[]).includes(t));return c&&(c.outcome==="declined"||c.withdrawn_at)})}
 function refusedIn(p,text){const pre=/pre-?\s?marital|pre-?\s?marriage/i.test(text);return refusedTests(p).filter(t=>pre||TEST_WORDS[t].test(text))}
 function refusedBanner(p){const l=refusedTests(p);return l.length?`<div class="card" role="alert" style="margin-bottom:18px;border-left:4px solid var(--red);background:var(--red-soft)"><b style="color:#a12f2f">No consent. Do not test for: ${esc(l.join(", "))}</b><div class="small">The patient declined or withdrew consent. If they change their mind, complete a new consent form first.</div><button class="btn" style="margin-top:12px" onclick="chooseFormModal('${p.id}')">Patient changed their mind: new consent form</button></div>`:""}
+/* ---------- before releasing HIV, hepatitis or syphilis results (the database applies the same rule, report_has_sti) ---------- */
+const STI_RE=/\bhiv|hepatitis|\bhep\.? ?[abc]\b|\bhb[se]ag|\bhbv|\bhcv|anti-?hb[cs]|syphilis|treponem|\brpr\b|\bvdrl\b|\btp[hp]a\b|pre-?\s?(marital|marriage)/i;
+function hasSti(p,r){return STI_RE.test(r.title)||r.markers.some(m=>STI_RE.test(`${m.section||""} ${m.name}`))||p.samples.some(s=>s.reportId===r.id&&STI_RE.test(s.tests))||p.signedForms.some(c=>c.outcome==="consented"&&Date.now()-new Date(c.signed_at)<90*864e5)}
+// results that read as reactive. Hepatitis B surface antibody is left out: a positive there means immunity.
+function reactiveMarkers(r){return r.markers.filter(m=>STI_RE.test(m.name)&&!/surface antibod|anti-?hbs|immun/i.test(m.name)&&/reactive|positive|detected|equivocal|indeterminate/i.test(m.text||"")&&!/\b(non|not|no|un)[\s-]*(reactive|positive|detected)|undetected|nonreactive/i.test(m.text||""))}
+function stiCheckHtml(p,r){
+  if(!hasSti(p,r)) return "";
+  const o=(v,t)=>`<label class="sf-tick"><input type="radio" name="stiOk" value="${v}" ${ctx.draftSti===v?"checked":""}><span>${t}</span></label>`;
+  return `<div style="margin-top:18px;border-left:4px solid var(--red);background:var(--red-soft);border-radius:12px;padding:14px 18px"><b style="color:#a12f2f">HIV, hepatitis or syphilis: confirm before release</b><p class="small" style="margin:4px 0 12px">Reactive results must be explained by a clinician before the patient can see them. Check the lab PDF, then choose one:</p>${o("none_reactive","There are no reactive, positive or unclear HIV, hepatitis or syphilis results in this report")}${o("spoken","A result is reactive, positive or unclear, and a clinician <b>has already spoken to the patient</b> about it")}</div>`;
+}
+function stiProblem(p,r){   // what stops this report being released, if anything
+  if(!hasSti(p,r)) return ""; const v=document.querySelector('input[name="stiOk"]:checked')?.value, l=reactiveMarkers(r);
+  if(!v) return "Please confirm the HIV, hepatitis and syphilis check before releasing.";
+  return v==="none_reactive"&&l.length?`${l.map(m=>m.name).join(", ")} looks reactive or unclear. Speak to the patient first, then choose the second option.`:"";
+}
 let signing=null;      // the form being signed right now; while set, Back can't show the record underneath
 
 function signedFormsCard(p){

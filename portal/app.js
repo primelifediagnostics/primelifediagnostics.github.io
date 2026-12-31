@@ -308,7 +308,7 @@ addEventListener("popstate",e=>{
   navLeave(); navI=s.i;
   const m=NAV[s.i], mine=(s.u||null)===(me.user_id||null);
   if(!mine){page=role==="patient"?"dashboard":"clinic-home";ctx={};history.replaceState(navState(navI),"",location.pathname)}   // left by another login
-  else{page=s.page;ctx=m&&m.page===s.page?m.ctx:{pid:s.pid,rid:s.rid,id:s.id,navParent:s.navParent};delete ctx.draftOk}   // the review tick must be given again
+  else{page=s.page;ctx=m&&m.page===s.page?m.ctx:{pid:s.pid,rid:s.rid,id:s.id,navParent:s.navParent};delete ctx.draftOk;delete ctx.draftSti}   // the review tick must be given again
   navRender(m&&mine?m.y:0);
 });
 function render(){
@@ -915,11 +915,11 @@ function reviewTable(markers,src){
 function listFor(src){if(src==="up")return up.markers;const p=db.patients.find(x=>x.id===ctx.pid);return p.reports.find(r=>r.id===ctx.rid).markers}
 function editM(src,i,k,v){const m=listFor(src)[i];
   if(src!=="up"){keepDraft()}
-  if(src!=="up"&&ctx.draftOk){ctx.draftOk=false;toast("A result was changed. Please confirm the doctor's review again before releasing.")}   // the doctor must have seen the final values
+  if(src!=="up"&&(ctx.draftOk||ctx.draftSti)){ctx.draftOk=false;ctx.draftSti=null;toast("A result was changed. Please confirm the doctor's review again before releasing.")}   // the doctor must have seen the final values
   if(k==="name")m.name=v; else if(k==="value"){v=String(v).trim();if(v===""){m.value=null;delete m.text}else if(/^-?\d+(\.\d+)?$/.test(v)){m.value=parseFloat(v);delete m.text;delete m.qual}else{m.value=null;m.text=v}}
   else if(k==="qual"){if(v)m.qual=v;else delete m.qual} else m[k]=v===""?null:parseFloat(v);
   m.flag="";render();}
-function delM(src,i){if(src!=="up"){keepDraft();ctx.draftOk=false}listFor(src).splice(i,1);render()}/* =====================================================================
+function delM(src,i){if(src!=="up"){keepDraft();ctx.draftOk=false;ctx.draftSti=null}listFor(src).splice(i,1);render()}/* =====================================================================
    PATIENT: profile + view logging
    ===================================================================== */
 const viewed=new Set();
@@ -1239,6 +1239,7 @@ function cReview(V){
      <button class="btn ghost small" style="margin-top:8px" onclick="suggestNote()">Suggest a draft</button></div>
     <div><div class="field"><label>Reviewed by</label><select class="inp" id="docName" onchange="$('docOk').checked=false">${doctorOptions(r)}</select></div>
      <label class="small" style="display:flex;gap:9px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="docOk" style="width:20px;height:20px;flex:none;margin:0" ${ctx.draftOk?"checked":""}><span>This doctor has reviewed these results and agreed to their release</span></label></div></div>
+   ${stiCheckHtml(p,r)}
    <div class="row rv-actions" style="margin-top:18px"><button class="btn ghost" onclick="go('patient',{pid:'${p.id}',navParent:'patients'})">View patient record</button>
     <button class="btn ghost" style="color:var(--red);border-color:#f3c9c6" onclick="deleteReport('${p.id}','${r.id}')">Delete report</button>
     <button class="btn ghost right" onclick="saveReview(false)">Save changes</button>
@@ -1247,7 +1248,7 @@ function cReview(V){
   wireLetterDrop();
 }
 function curReport(){const p=db.patients.find(x=>x.id===ctx.pid);return {p,r:p.reports.find(x=>x.id===ctx.rid)}}
-function keepDraft(){const n=$("docNote"),d=$("docName"),k=$("docOk");if(n)ctx.draft=n.value;if(d)ctx.draftDoctor=d.value;if(k)ctx.draftOk=k.checked}
+function keepDraft(){const n=$("docNote"),d=$("docName"),k=$("docOk"),s=document.querySelector('input[name="stiOk"]:checked');ctx.draftSti=s?s.value:null;if(n)ctx.draft=n.value;if(d)ctx.draftDoctor=d.value;if(k)ctx.draftOk=k.checked}
 async function attachLetter(files){
   files=(Array.isArray(files)?files:[files]).filter(Boolean); if(!files.length)return;
   if(files.some(f=>fileKind(f.name)==="doc")) toast("Old .doc files can't be opened by patients. Save them as .docx (Word: File › Save As › Word Document) or PDF.");
@@ -1346,18 +1347,20 @@ async function saveReview(releaseIt){
     if(!note&&!r.letter) return toast("Please attach a letter or write a short message first.");
     if(/\[Add your advice/.test(note)) return toast("Please replace the [Add your advice…] placeholder first.");
     if(!r.markers.length) return toast("This report has no results.");
+    const stop=stiProblem(p,r); if(stop) return toast(stop);
   }
   await guard(async()=>{
     await saveResults(r.id,r.markers);
     const upd={note:note||null,doctor_name:doctor||null};
+    const sti=releaseIt&&hasSti(p,r)?document.querySelector('input[name="stiOk"]:checked').value:null; if(sti)upd.sti_check=sti;
     if(releaseIt&&r.status!=="released"){upd.status="released";upd.released_at=new Date().toISOString();upd.released_by=(await sb.auth.getUser()).data.user.id}
     must(await sb.from("reports").update(upd).eq("id",r.id),"Couldn't save report");
     if(releaseIt) sampleSync(await sb.from("lab_samples").update({status:"reported"}).eq("report_id",r.id));
-    audit(releaseIt?"released_report":"saved_review",{patient_id:p.id,report_id:r.id,details:{doctor:doctor||null,...(releaseIt?{review_confirmed:true}:{})}});
-    delete ctx.draftOk; delete ctx.draft; delete ctx.draftDoctor; const fresh=await reloadPatient(p.id);
+    audit(releaseIt?"released_report":"saved_review",{patient_id:p.id,report_id:r.id,details:{doctor:doctor||null,...(releaseIt?{review_confirmed:true}:{}),...(sti?{sti_check:sti}:{})}});
+    delete ctx.draftOk; delete ctx.draftSti; delete ctx.draft; delete ctx.draftDoctor; const fresh=await reloadPatient(p.id);
     if(releaseIt){
       modal(`<h3>Report released ✓</h3><p>${esc(p.name)} can now see this report${fresh.reports.find(x=>x.id===r.id)?.letters?.length?" and your letter"+(fresh.reports.find(x=>x.id===r.id).letters.length>1?"s":""):""} when they sign in to the portal.</p>
-       ${p.email?`<p class="small">We're emailing <b>${esc(p.email)}</b> now to say their results and any letter are ready to view in the portal (nothing is attached to the email)${p.user_id?"":", plus a link to set up their portal login"}. Tomorrow they'll get a short email asking for a Google review (no more than once a year).</p>`:`<p class="small" style="color:#a86a05">There's no email address on ${esc(p.name)}'s record, so no results email was sent. Please let them know their results are ready.</p>`}
+       ${p.email?`<p class="small">We're emailing <b>${esc(p.email)}</b> now to say their results and any letter are ready to view in the portal (nothing is attached to the email)${p.user_id?"":", plus a link to set up their portal login"}.${sti?" No Google review request will be sent for these tests.":" Tomorrow they'll get a short email asking for a Google review (no more than once a year)."}</p>`:`<p class="small" style="color:#a86a05">There's no email address on ${esc(p.name)}'s record, so no results email was sent. Please let them know their results are ready.</p>`}
        <div class="row" style="flex-wrap:wrap"><button class="btn ghost" onclick="closeModal();go('clinic-home')">Back to queue</button><button class="btn ghost" onclick="taskModal('${p.id}','repeat')">Set repeat test</button><button class="btn right" onclick="closeModal();go('patient',{pid:'${p.id}',navParent:'patients'})">Open patient record</button></div>`);
     } else {toast("Changes saved.");render()}
   },releaseIt?"Releasing…":"Saving…");
