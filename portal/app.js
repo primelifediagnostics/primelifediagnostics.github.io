@@ -194,7 +194,7 @@ async function afterSignIn(){
   }
 }
 function addSignOutToMsg(){$("msgBody").insertAdjacentHTML("beforeend",`<div style="margin-top:18px"><button class="btn block" onclick="logout()">Sign out</button></div>`)}
-async function logout(){closeSigning();closeBookings();if(NB){try{await nativeBeforeSignOut()}catch(e){}}else{try{await disableWebPush(true)}catch(e){}}try{await sb.auth.signOut()}catch(e){}role=null;me=null;db.patients=[];FILES={};ctx={};navI=null;for(const k in NAV)delete NAV[k];showLogin();setTab("in")}
+async function logout(){closeSigning();closeBookings();if(NB){try{await nativeBeforeSignOut()}catch(e){}}else{try{await disableWebPush(true)}catch(e){}}try{await sb.auth.signOut()}catch(e){}role=null;me=null;policies=null;policyFile=null;db.patients=[];FILES={};ctx={};navI=null;for(const k in NAV)delete NAV[k];showLogin();setTab("in")}
 
 /* ---------- automatic sign-out when idle ---------- */
 let idleT=null;
@@ -209,7 +209,7 @@ const CLINIC_SELECT=PATIENT_SELECT+", lab_samples(*), clinical_notes(*, clinical
 async function loadClinicData(){
   const rows=must(await sb.from("patients").select(CLINIC_SELECT).order("created_at",{ascending:false}),"Loading patients");
   FILES={};db.patients=rows.map(toPatient);
-  await loadTasks(); await loadPromos();
+  await loadTasks(); await loadPromos(); try{await loadPolicies()}catch(e){console.error("policies",e)}
   staffList=must(await sb.from("staff").select("*").eq("active",true).order("full_name"),"Loading staff");
 }
 // promo codes set up in Bookings > Promo codes, to show whether a patient's code is current
@@ -265,7 +265,7 @@ async function deleteDocument(docId){
 async function downloadFile(id){
   const f=FILES[id]; if(!f) return;
   try{
-    if(!f.buf){const {data,error}=await sb.storage.from(BUCKET).download(f.path);if(error)throw error;f.buf=await data.arrayBuffer()}
+    if(!f.buf){const {data,error}=await sb.storage.from(f.bucket||BUCKET).download(f.path);if(error)throw error;f.buf=await data.arrayBuffer()}
     const url=URL.createObjectURL(new Blob([f.buf])); const a=document.createElement("a"); a.href=url; a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),4000);
   }catch(e){toast("Couldn't download: "+e.message)}
 }
@@ -318,11 +318,11 @@ function render(){
   $("whoRole").textContent= role==="patient"?"Patient · "+me.no:({manager:"Manager",reception:"Reception",doctor:"Doctor",admin:"Manager"}[me.role]||"Manager");
   const nav = role==="patient"
    ? [["dashboard","Overview",ICON.home],["reports","My results",ICON.rep],["documents","Documents",ICON.doc],["profile","My details",ICON.user]]
-   : [["clinic-home","Review queue",ICON.inbox,awaiting().length],["upload","Upload lab report",ICON.up],["samples","Samples",ICON.tube],["patients","Patients",ICON.users],["follow","Follow-ups",ICON.check,dueTasks().length],["bookings","Bookings",ICON.cal]];
+   : [["clinic-home","Review queue",ICON.inbox,awaiting().length],["upload","Upload lab report",ICON.up],["samples","Samples",ICON.tube],["patients","Patients",ICON.users],["follow","Follow-ups",ICON.check,dueTasks().length],["bookings","Bookings",ICON.cal],["policies","Policies",ICON.doc,policiesDue()]];
   $("navItems").innerHTML = nav.map(n=>`<button class="nav ${page===n[0]||(ctx.navParent===n[0])?'on':''}" onclick="go('${n[0]}')">${n[2]}${n[1]}${n[3]?`<span class="count">${n[3]}</span>`:""}</button>`).join("");
   const V=$("view");
   if(showBookings(page==="bookings"&&role!=="patient")) return;
-  const views=role==="patient"?{dashboard:pDash,reports:pReports,report:pReport,documents:pDocs,profile:pProfile}:{"clinic-home":cHome,upload:cUpload,samples:cSamples,patients:cPatients,patient:cPatient,review:cReview,follow:cFollow};
+  const views=role==="patient"?{dashboard:pDash,reports:pReports,report:pReport,documents:pDocs,profile:pProfile}:{"clinic-home":cHome,upload:cUpload,samples:cSamples,patients:cPatients,patient:cPatient,review:cReview,follow:cFollow,policies:cPolicies};
   (views[page]||Object.values(views)[0])(V);
 }
 // closing by tapping outside, Cancel on a note, or Back: asks first if anything has been typed
@@ -542,7 +542,7 @@ async function openViewer(id){
     <div class="viewer-body" id="vbody"><p class="muted" style="text-align:center">Opening…</p></div></div></div>`;
   const B=document.getElementById("vbody"), k=fileKind(f.name);
   try{
-    if(!f.buf){const {data,error}=await sb.storage.from(BUCKET).download(f.path);if(error)throw error;f.buf=await data.arrayBuffer();audit("opened_document",{patient_id:f.patientId,details:{name:f.name}})}
+    if(!f.buf){const {data,error}=await sb.storage.from(f.bucket||BUCKET).download(f.path);if(error)throw error;f.buf=await data.arrayBuffer();audit("opened_document",{patient_id:f.patientId,details:{name:f.name}})}
     if(k==="pdf"){
       if(!window.pdfjsLib) throw new Error("PDF viewer didn't load");
       pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
