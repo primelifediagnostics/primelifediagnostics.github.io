@@ -369,6 +369,25 @@ body{touch-action:manipulation}
 @media (display-mode: standalone){
   #login{padding-top:calc(40px + env(safe-area-inset-top))}
 }
+/* ---------- Invoices ---------- */
+.inv-tbl .inv-r{text-align:right;white-space:nowrap}.inv-tbl .inv-no{overflow-wrap:anywhere}.inv-tbl .inv-act{text-align:right;white-space:nowrap}.inv-tbl .inv-act .btn{padding:8px 14px;margin-left:8px}
+.inv-tbl tr:last-child td{border-bottom:0}
+@media (min-width:701px){.inv-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:700px){#navItems:has(.nav:nth-child(9)) .nav .count{left:50%;font-size:10px;padding:0 5px;line-height:16px}}
+@media (max-width:700px){
+  .inv-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}.inv-stats .card{padding:14px 12px 14px 16px}.inv-stats .card:first-child{grid-column:1/-1}.inv-stats .v{font-size:22px}
+  .card .inv-tbl,.inv-tbl tbody{display:block}.inv-tbl tr:first-child{display:none}
+  .inv-tbl tr{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:14px 0;border-bottom:1px solid var(--line)}.inv-tbl tr:last-child{border-bottom:0}
+  .inv-tbl td{border:0;padding:0}.inv-tbl td:nth-child(1){order:1}.inv-tbl td:nth-child(4){order:2}.inv-tbl td:nth-child(3){order:3}.inv-tbl td:nth-child(2){order:4;text-align:right;color:var(--muted)}.inv-tbl td:nth-child(5){order:5;padding-top:6px}.inv-tbl td:nth-child(6){order:6;padding-top:6px}
+}
+@media (max-width:700px){#navItems:has(.nav:nth-child(9)){padding-left:2px;padding-right:2px}#navItems:has(.nav:nth-child(9)) .nav{padding:6px 0;font-size:10px;letter-spacing:-.2px}}
+@media (max-width:385px){#navItems:has(.nav:nth-child(9)) .nav{font-size:9px}}
+/* nine staff tabs: on computers and tablets they get their own row, so none are hidden off the edge */
+@media (min-width:701px){
+  .topbar:has(.nav:nth-child(9)) .topbar-in{height:auto;flex-wrap:wrap;padding-top:10px;padding-bottom:8px;gap:8px}
+  .topbar:has(.nav:nth-child(9)) #navItems{order:3;width:100%;flex-wrap:wrap;gap:2px}
+  #navItems:has(.nav:nth-child(9)) .nav{padding:8px 9px;font-size:13.5px}
+}
 /* ---------- Sample tracking ---------- */
 .st-sel{border:1px solid transparent;border-radius:20px;padding:6px 10px;font-weight:700;font-size:13px!important;cursor:pointer;max-width:100%}
 .st-sel.amber{background:var(--amber-soft);color:#a86a05}.st-sel.teal{background:var(--sky-soft);color:#0d6f9c}.st-sel.green{background:var(--green-soft);color:#187a4d}
@@ -530,9 +549,10 @@ body.signing{overflow:hidden}body.signing .toast{display:none}   /* staff messag
 <script src="config.js?v=23"></script>
 <script src="backup.js?v=1"></script>
 <script src="training.js?v=1"></script>
+<script src="invoices.js?v=1"></script>
 <script src="policies.js?v=3"></script>
 <script src="signoff.js?v=1"></script>
 <script src="consent.js?v=5"></script>
-<script src="app.js?v=58"></script>
+<script src="app.js?v=59"></script>
 </body>
 </html>

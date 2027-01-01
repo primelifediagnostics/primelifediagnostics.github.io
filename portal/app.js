@@ -194,7 +194,7 @@ async function afterSignIn(){
   }
 }
 function addSignOutToMsg(){$("msgBody").insertAdjacentHTML("beforeend",`<div style="margin-top:18px"><button class="btn block" onclick="logout()">Sign out</button></div>`)}
-async function logout(){closeSigning();closeBookings();if(NB){try{await nativeBeforeSignOut()}catch(e){}}else{try{await disableWebPush(true)}catch(e){}}try{await sb.auth.signOut({scope:"local"})}catch(e){}role=null;me=null;policies=null;policyFile=null;training=null;trainFile=null;signoffs=[];signFor=null;homeVisits=[];homeVisitsErr=false;db.patients=[];FILES={};ctx={};navI=null;for(const k in NAV)delete NAV[k];showLogin();setTab("in")}
+async function logout(){closeSigning();closeBookings();if(NB){try{await nativeBeforeSignOut()}catch(e){}}else{try{await disableWebPush(true)}catch(e){}}try{await sb.auth.signOut({scope:"local"})}catch(e){}role=null;me=null;policies=null;policyFile=null;training=null;trainFile=null;invoices=null;invShow="all";signoffs=[];signFor=null;homeVisits=[];homeVisitsErr=false;db.patients=[];FILES={};ctx={};navI=null;for(const k in NAV)delete NAV[k];showLogin();setTab("in")}
 
 /* ---------- automatic sign-out when idle ---------- */
 let idleT=null;
@@ -209,7 +209,7 @@ const CLINIC_SELECT=PATIENT_SELECT+", lab_samples(*), clinical_notes(*, clinical
 async function loadClinicData(){
   const rows=must(await sb.from("patients").select(CLINIC_SELECT).order("created_at",{ascending:false}),"Loading patients");
   FILES={};db.patients=rows.map(toPatient);
-  await loadTasks(); await loadPromos(); try{await loadPolicies()}catch(e){console.error("policies",e)} try{await loadTraining()}catch(e){console.error("training",e)} try{await loadBackup()}catch(e){console.error("backup",e)} await loadHomeVisits();
+  await loadTasks(); await loadPromos(); try{await loadPolicies()}catch(e){console.error("policies",e)} try{await loadTraining()}catch(e){console.error("training",e)} try{await loadInvoices()}catch(e){console.error("invoices",e)} try{await loadBackup()}catch(e){console.error("backup",e)} await loadHomeVisits();
   staffList=must(await sb.from("staff").select("*").eq("active",true).order("full_name"),"Loading staff");
 }
 // promo codes set up in Bookings > Promo codes, to show whether a patient's code is current
@@ -349,13 +349,13 @@ function render(){
   renderNav();
   const V=$("view");
   if(showBookings(page==="bookings"&&role!=="patient")) return;
-  const views=role==="patient"?{dashboard:pDash,reports:pReports,report:pReport,documents:pDocs,profile:pProfile}:{"clinic-home":cHome,upload:cUpload,samples:cSamples,patients:cPatients,patient:cPatient,review:cReview,follow:cFollow,policies:cPolicies,training:cTraining};
+  const views=role==="patient"?{dashboard:pDash,reports:pReports,report:pReport,documents:pDocs,profile:pProfile}:{"clinic-home":cHome,upload:cUpload,samples:cSamples,patients:cPatients,patient:cPatient,review:cReview,follow:cFollow,policies:cPolicies,training:cTraining,invoices:cInvoices};
   (views[page]||Object.values(views)[0])(V);
 }
 function renderNav(){
   const nav = role==="patient"
    ? [["dashboard","Overview",ICON.home],["reports","My results",ICON.rep],["documents","Documents",ICON.doc],["profile","My details",ICON.user]]
-   : [["clinic-home","Review queue",ICON.inbox,awaiting().length],["upload","Upload lab report",ICON.up],["samples","Samples",ICON.tube],["patients","Patients",ICON.users],["follow","Follow-ups",ICON.check,dueTasks().length],["bookings","Bookings",ICON.cal,homeVisits.length],["policies","Policies",ICON.doc,policiesDue()],["training","Training",ICON.rep,trainingDue()]];
+   : [["clinic-home","Review queue",ICON.inbox,awaiting().length],["upload","Upload lab report",ICON.up],["samples","Samples",ICON.tube],["patients","Patients",ICON.users],["follow","Follow-ups",ICON.check,dueTasks().length],["bookings","Bookings",ICON.cal,homeVisits.length],["policies","Policies",ICON.doc,policiesDue()],["training","Training",ICON.rep,trainingDue()],["invoices","Invoices",ICON.pound,invOwed().length]];
   $("navItems").innerHTML = nav.map(n=>`<button class="nav ${page===n[0]||(ctx.navParent===n[0])?'on':''}" onclick="go('${n[0]}')">${n[2]}${n[1]}${n[3]?`<span class="count">${n[3]}</span>`:""}</button>`).join("");
 }
 // closing by tapping outside, Cancel on a note, or Back: asks first if anything has been typed
@@ -666,6 +666,7 @@ function barHTML(m){
 function counts(ms){const c={green:0,amber:0,red:0,grey:0};ms.forEach(m=>c[statusOf(m).key]++);return c}
 
 const ICON={
+  pound:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7.5A4.5 4.5 0 0 0 9 10v5c0 2-1 4-3 5h12M6 13h8"/></svg>',
   check:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>',
   cal:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
   tube:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3h8M9 3v14a3 3 0 0 0 6 0V3M9 12h6"/></svg>',
