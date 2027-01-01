@@ -73,7 +73,7 @@
   @media (max-width:900px){.dy-week{grid-template-columns:1fr}.dy-week>div{border-left:0;border-top:1px solid var(--line)}.rp-g{grid-template-columns:1fr}}
   @media (max-width:700px){.dy-cell{min-height:54px;align-items:center;padding:5px 2px}.dy-cell .l{display:none}.dy-cell .n{flex-direction:column;align-items:center}.dy-month{padding:6px;gap:3px}.dy-month i{text-align:center;padding:0}.dy-wrap{background:#fff!important;border:1px solid var(--line)!important}}
   .pill{display:inline-block;font-size:12.5px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap}
-  .p-confirmed{background:#e7f6ef;color:var(--ok)} .p-requested{background:#fff4e5;color:var(--warn)}
+  .p-confirmed{background:#e7f6ef;color:var(--ok)} .p-requested{background:#fff4e5;color:var(--warn)} .p-inuvi{background:#ede9fe;color:#5b21b6}
   .p-completed{background:#eef2f6;color:#3d4f63} .p-cancelled{background:#fef3f2;color:var(--err)} .p-no_show{background:#f4ebff;color:#6941c6}
   .p-home{background:#edf7fd;color:var(--blue)} .p-clinic{background:#f2f4f7;color:#344054}
   .p-paid{background:#e7f6ef;color:var(--ok)} .p-awaiting_payment{background:#f2f4f7;color:#667085} .p-unpaid{background:#f2f4f7;color:#667085}
@@ -273,7 +273,10 @@ const age=dob=>{if(!dob)return"";const t=londonToday();let a=+t.slice(0,4)-+dob.
 const NO_TESTS=`<span class="muted">No tests added</span>`;
 const WIN={morning:"Morning",afternoon:"Afternoon",evening:"Evening"};
 const STATUSES=["confirmed","requested","completed","no_show","cancelled","awaiting_payment"];
-const SL={confirmed:"Confirmed",requested:"To arrange",completed:"Completed",no_show:"No-show",cancelled:"Cancelled",awaiting_payment:"Not paid (incomplete)"};
+const SL={confirmed:"Confirmed",requested:"To arrange",completed:"Completed",no_show:"No-show",cancelled:"Cancelled",awaiting_payment:"Not paid (incomplete)",inuvi:"Sent to Inuvi"};
+// Home visits passed to Inuvi: bookings.inuvi_sent_at is set, and the booking shows as "Sent to Inuvi" until it is completed or cancelled
+const stOf=b=>b.mode==="home"&&b.inuvi_sent_at&&["requested","confirmed"].includes(b.status)?"inuvi":b.status;
+const statusesFor=b=>b.mode==="home"?["requested","inuvi",...STATUSES.filter(s=>s!=="requested")]:STATUSES;
 /* ===================== booking alerts (phone notifications) =====================
    Uses the portal's free web-push notifications. iPhone: only works from the
    Home Screen app (Share → Add to Home Screen), iOS 16.4 or later. */
@@ -461,13 +464,13 @@ function shell(inner){
 function filtered(){
   const t=londonToday(), q=S.q.trim().toLowerCase();
   return S.list.filter(b=>{
-    const open=!b.appt_date && ["requested","awaiting_payment","confirmed"].includes(b.status);   // home collection still to arrange
+    const open=stOf(b)==="inuvi" || !b.appt_date && ["requested","awaiting_payment","confirmed"].includes(b.status);   // home collection still to arrange
     if(S.range==="today" && b.appt_date!==t && !open) return false;
     if(S.range==="upcoming" && !open && !(b.appt_date>=t)) return false;
     if(S.range==="week" && !open && !(b.appt_date>=t&&b.appt_date<=addDays(t,6))) return false;
     if(S.range==="past" && (open || !(b.appt_date<t))) return false;
     if(S.status==="active" && (b.status==="cancelled"||b.status==="awaiting_payment")) return false;
-    if(S.status!=="active" && S.status!=="all" && b.status!==S.status) return false;
+    if(S.status!=="active" && S.status!=="all" && stOf(b)!==S.status) return false;
     if(q && !(`${b.first_name} ${b.last_name} ${b.email} ${b.phone} ${b.ref} ${b.postcode||""}`.toLowerCase().includes(q))) return false;
     return true;
   }).sort((a,b)=>{const k=x=>x.appt_date?x.appt_date+(x.appt_time||"23:59"):"0000"+x.created_at;return S.range==="past"?k(b).localeCompare(k(a)):k(a).localeCompare(k(b))});
@@ -477,7 +480,7 @@ const views={
   bookings(){
     const t=londonToday(), act=S.list.filter(b=>b.status!=="cancelled");
     const todayN=act.filter(b=>b.appt_date===t).length, weekN=act.filter(b=>b.appt_date>=t&&b.appt_date<=addDays(t,6)).length;
-    const toConfirm=S.list.filter(b=>b.status==="requested").length;
+    const toConfirm=S.list.filter(b=>stOf(b)==="requested").length;
     const weekVal=act.filter(b=>b.appt_date>=t&&b.appt_date<=addDays(t,6)).reduce((a,b)=>a+Number(b.total),0);
     const rows=filtered(); let last=""; const body=[];
     rows.forEach(b=>{
@@ -488,7 +491,7 @@ const views={
         <td><b>${esc(b.first_name)} ${esc(b.last_name)}</b><div class="muted">${esc(b.ref)} · ${age(b.dob)}y${b.sex?" · "+(b.sex==="male"?"M":"F"):""}${b.referral_code?` · <b>Ref: ${esc(b.referral_code)}</b>`:""}${b.discount_code?` · Promo: ${esc(b.discount_code)}`:""}</div>${roPill(b)}${paLine(b)}</td>
         <td class="hide-m">${(b.services||[]).map(s=>esc(s.name)+(s.misc?` <span class="pill p-staff">misc</span>`:"")).join("<br>")||NO_TESTS}${b.source==="staff"?`<div class="muted">${b.booked_by?"Booked":"Changed"} by staff</div>`:""}</td>
         <td><span class="pill p-${b.mode}">${b.mode==="home"?"Home":"Clinic"}</span>${b.offer==="festive_free_home"?`<div style="color:#7a5a14;font-weight:700;font-size:12px">Free home visit</div>`:""}${b.mode==="home"?`<div class="muted">${esc(b.postcode||"")}</div>`:""}</td>
-        <td><span class="pill p-${b.status}">${SL[b.status]}</span></td>
+        <td><span class="pill p-${stOf(b)}">${SL[stOf(b)]}</span>${stOf(b)==="inuvi"?`<div class="muted">${inuviDay(b)}</div>`:""}</td>
         <td class="hide-m">${money(b.total)}<div><span class="pill p-${b.paid?"paid":"unpaid"}">${b.paid?(b.payment_method==="online"?"Paid online":"Paid"):(b.payment_method==="online"?"Online – not paid":b.mode==="home"?"Pay at visit":"Pay at clinic")}</span></div>${balance(b)?`<div style="color:var(--warn);font-weight:700;font-size:12.5px">${balanceText(b)}</div>`:""}</td>
         <td class="hide-m muted">${esc(b.phone)}</td></tr>`);
     });
@@ -498,7 +501,7 @@ const views={
     <div class="tools">
       <div class="seg" role="group" aria-label="View">${[["list","List"],["day","Day"],["week","Week"],["month","Month"]].map(([k,l])=>`<button data-dy="layout" data-v="${k}" aria-pressed="${S.layout===k}">${l}</button>`).join("")}</div>
       ${S.layout!=="list"?"":`<div class="seg" role="group">${[["today","Today"],["week","7 days"],["upcoming","Upcoming"],["past","Past"],["all","All"]].map(([k,l])=>`<button data-range="${k}" aria-pressed="${S.range===k}">${l}</button>`).join("")}</div>`}
-      <select class="s" id="status" aria-label="Status" ${S.layout!=="list"?"hidden":""}><option value="active" ${S.status==="active"?"selected":""}>Active bookings</option><option value="all" ${S.status==="all"?"selected":""}>Everything</option>${STATUSES.map(s=>`<option value="${s}" ${S.status===s?"selected":""}>${SL[s]}</option>`).join("")}</select>
+      <select class="s" id="status" aria-label="Status" ${S.layout!=="list"?"hidden":""}><option value="active" ${S.status==="active"?"selected":""}>Active bookings</option><option value="all" ${S.status==="all"?"selected":""}>Everything</option>${["inuvi",...STATUSES].map(s=>`<option value="${s}" ${S.status===s?"selected":""}>${SL[s]}</option>`).join("")}</select>
       <input class="s" id="q" type="search" placeholder="Search name, email, phone, ref…" value="${esc(S.q)}">
       <span class="right"></span><button class="btn sec sm" data-act="refresh">↻ Refresh</button><button class="btn sec sm" data-act="csv">Export CSV</button><button class="btn sec sm" onclick="print()">Print</button>
     </div>
@@ -689,6 +692,7 @@ function patientBtns(b){
   return `<div class="row-actions" style="margin-bottom:12px"><a class="btn" style="text-decoration:none" href="${url}&note=${b.mode==="home"?"home":"clinic"}">+ Add clinical note</a><a class="btn sec" style="text-decoration:none" href="${url}">Go to patient page</a></div>`;
 }
 
+const inuviDay=b=>"Sent "+new Date(b.inuvi_sent_at).toLocaleDateString("en-GB",{day:"numeric",month:"short",timeZone:"Europe/London"});
 function drawer(b){
   if(!b) return "";
   const addr=[b.address_line1,b.address_line2,b.town,b.postcode].filter(Boolean).map(esc).join(", ");
@@ -699,7 +703,7 @@ function drawer(b){
     ${paBox(b)}
     <div class="row-actions" style="flex-wrap:wrap">${b.status==="cancelled"?"":`<button class="btn" data-edit-bk="${esc(b.id)}">✎ Edit booking</button><button class="btn sec" data-dy="invoice">${invDue(b)>0?"Invoice":"Receipt"}</button>`}</div>
     <dl class="kv">
-      <dt>When</dt><dd>${b.appt_date?niceDate(b.appt_date)+(b.appt_time?" at "+ampm(b.appt_time.slice(0,5)):""):(b.offer==="festive_free_home"?"To be arranged – we call the patient":"To be arranged by the home collection service")}</dd>
+      <dt>When</dt><dd>${b.appt_date?niceDate(b.appt_date)+(b.appt_time?" at "+ampm(b.appt_time.slice(0,5)):""):stOf(b)==="inuvi"?"To be arranged by Inuvi":(b.offer==="festive_free_home"?"To be arranged – we call the patient":"To be arranged by the home collection service")}</dd>
       <dt>Type</dt><dd>${b.mode==="home"?(b.offer==="festive_free_home"?"Home visit – <b style=\"color:#b91c1c\">FREE home visit offer (South Yorkshire)</b>":"Home collection"):"In clinic"}</dd>
       <dt>Payment</dt><dd>${b.paid?`<span class="pill p-paid">Paid</span> ${b.payment_method==="online"?(b.source==="staff"&&!b.square_order_id?"online":"online by card (Square)"):"at clinic"}${b.paid_at?` <span class="muted">${new Date(b.paid_at).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})}</span>`:""}`
         :b.payment_method==="online"&&b.source==="staff"?`<span class="pill p-unpaid">Not paid</span> paying by payment link${b.square_order_id?` <button class="btn sec sm" data-check-sq="${esc(b.id)}">Check Square payment</button>`:" (not opened yet)"} <button class="btn sec sm" data-copy-pay="${esc(payLink(b))}">Copy payment link</button>`
@@ -717,16 +721,17 @@ function drawer(b){
       ${Number(b.reschedule_count)?`<dt>Changed online</dt><dd>Patient moved this appointment ${b.reschedule_count} time${b.reschedule_count>1?"s":""} (limit 3)</dd>`:""}
       ${b.status==="cancelled"&&b.cancelled_at?`<dt>Cancelled</dt><dd>${b.cancelled_by==="patient"?"<b>By the patient</b> (email link)":"By staff"} · ${new Date(b.cancelled_at).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})}${b.cancel_reason?`<br>Reason: ${esc(b.cancel_reason)}`:""}</dd>`:""}
     </dl>
+    ${stOf(b)==="inuvi"?`<p style="background:#ede9fe;color:#4c1d95;border-radius:10px;padding:12px 14px"><b>Sent to Inuvi.</b> ${inuviDay(b)}. Waiting for them to do the visit and send the results. When the results arrive, press <b>Results received</b>.</p>`:""}
     <form class="form" id="bk" onsubmit="return false">
-      <label>Status<select name="status">${STATUSES.map(s=>`<option value="${s}" ${b.status===s?"selected":""}>${SL[s]}</option>`).join("")}</select></label>
+      <label>Status<select name="status">${statusesFor(b).map(s=>`<option value="${s}" ${stOf(b)===s?"selected":""}>${SL[s]}</option>`).join("")}</select></label>
       <label>Payment<select name="paid"><option value="false" ${!b.paid?"selected":""}>Not paid yet</option><option value="true" ${b.paid?"selected":""}>Paid</option></select></label>
       ${b.mode==="home"?`<label>Date (optional – once arranged)<input type="date" name="appt_date" value="${b.appt_date||""}"></label>
       <label>Time (optional)<input type="time" name="appt_time" value="${b.appt_time?b.appt_time.slice(0,5):""}"></label>`:""}
       <label class="full" id="why-l" ${b.status==="cancelled"&&b.cancelled_by!=="patient"?"":"hidden"}>Reason for cancelling<select name="why"><option value="">Choose a reason</option>${[...new Set([...WHY,...(b.cancelled_by!=="patient"&&b.cancel_reason?[b.cancel_reason]:[])])].map(w=>`<option ${b.cancelled_by!=="patient"&&b.cancel_reason===w?"selected":""}>${esc(w)}</option>`).join("")}</select></label>
       <label class="full">Staff notes (not shown to patient)<textarea name="staff_notes">${esc(b.staff_notes||"")}</textarea></label>
     </form>
-    <p class="muted">${b.offer==="festive_free_home"&&b.mode==="home"?(b.status==="requested"?"Free home visits: fill in the date (and time if you know it), then press Mark as arranged and email patient. They get a confirmation email. To change an arranged visit and email the patient, use Edit booking above.":"To change the visit and email the patient, use Edit booking above. Changes saved here aren't emailed.")+" Cancelling emails the patient (refunds are done in Square).":b.mode==="home"?"Home collections: the collection service arranges the date with the patient. You can record it here for reference – no email is sent. Cancelling emails the patient (refunds are done in Square).":"To change the place, date, time, tests or patient details, use Edit booking above. Cancelling emails the patient (refund online payments in Square)."}</p>
-    <div class="row-actions"><button class="btn" data-save-bk="${esc(b.id)}">Save status & notes</button>${b.status==="requested"?`<button class="btn sec" data-confirm-bk="${esc(b.id)}">${b.offer==="festive_free_home"&&b.mode==="home"?"Mark as arranged and email patient":"Mark as arranged"}</button>`:""}<button class="btn sec" data-act="close">Close</button></div>
+    <p class="muted">${stOf(b)==="inuvi"?"If Inuvi tells you the visit date, you can save it above for reference – no email is sent. To undo, change the status back to To arrange and save. Cancelling emails the patient (refunds are done in Square).":b.offer==="festive_free_home"&&b.mode==="home"?(b.status==="requested"?"Free home visits: fill in the date (and time if you know it), then press Mark as arranged and email patient. They get a confirmation email. To change an arranged visit and email the patient, use Edit booking above.":"To change the visit and email the patient, use Edit booking above. Changes saved here aren't emailed.")+" Cancelling emails the patient (refunds are done in Square).":b.mode==="home"?"Home collections: the collection service arranges the date with the patient. You can record it here for reference – no email is sent. Cancelling emails the patient (refunds are done in Square).":"To change the place, date, time, tests or patient details, use Edit booking above. Cancelling emails the patient (refund online payments in Square)."}</p>
+    <div class="row-actions"><button class="btn" data-save-bk="${esc(b.id)}">Save status & notes</button>${stOf(b)==="inuvi"?`<button class="btn sec" data-inuvi-done="${esc(b.id)}">Results received</button>`:b.mode==="home"&&b.status==="requested"?`<button class="btn sec" data-inuvi="${esc(b.id)}">Sent to Inuvi</button>`:""}${stOf(b)==="requested"?`<button class="btn sec" data-confirm-bk="${esc(b.id)}">${b.offer==="festive_free_home"&&b.mode==="home"?"Mark as arranged and email patient":"Mark as arranged"}</button>`:""}<button class="btn sec" data-act="close">Close</button></div>
   </div></div>`;
 }
 
@@ -757,12 +762,13 @@ function diaryView(){
       +times.map(x=>`<div class="dy-day"><b>${x?ampm(x):"No time"}</b><div>${cl.filter(b=>(b.appt_time||"").slice(0,5)===x).map(b=>dyBtn(b)).join("")}${free.includes(x)?`<button class="dy-free" data-dy="new" data-v="${x}">Free, book this time</button>`:""}</div></div>`).join("");
   } else if(L==="week") inner=`<div class="dy-week">${days.map(d=>{const f=dyFree(d).length,shut=dyShut(d);return `<div class="${d===t?"dy-now":""}"><button class="dy-dh" data-dy="go" data-v="${d}">${dyFmt(d,{weekday:"short",day:"numeric",month:"short"})}</button>${dyList(d).map(b=>dyBtn(b,true)).join("")}<span class="muted">${shut?esc(shut):d<t?"":f+" free"}</span></div>`}).join("")}</div>`;
   else inner=`<div class="dy-month">${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(x=>`<i>${x}</i>`).join("")}${"<u></u>".repeat((dyWd(first)+6)%7)}${days.map(d=>{const l=dyList(d),shut=dyShut(d),dn=l.filter(b=>b.status==="completed").length,all=dn&&l.every(b=>["completed","no_show"].includes(b.status));return `<button class="dy-cell ${shut?"shut":""} ${d===t?"now":""}" data-dy="go" data-v="${d}" aria-label="${dyFmt(d,{weekday:"long",day:"numeric",month:"long"})}, ${l.length} booked${dn?`, ${dn} completed`:""}${shut?", "+esc(shut):""}"><span class="n"><b>${+d.slice(8)}</b>${l.length?`<em${all?` class="done"`:""}>${l.length}</em>`:""}</span>${l.slice(0,3).map(b=>`<span class="l ${b.mode} ${b.status}">${b.appt_time?b.appt_time.slice(0,5)+" ":""}${esc(b.first_name)}</span>`).join("")}${l.length>3?`<span class="muted l" style="background:none">${l.length-3} more</span>`:""}</button>`}).join("")}</div>`;
-  const wait=S.list.filter(b=>!b.appt_date&&["requested","confirmed"].includes(b.status));
+  const wait=S.list.filter(b=>stOf(b)!=="inuvi"&&!b.appt_date&&["requested","confirmed"].includes(b.status)), inuvi=S.list.filter(b=>stOf(b)==="inuvi").sort((a,b)=>a.inuvi_sent_at<b.inuvi_sent_at?-1:1);
   return `<div class="dy-head"><h2>${title}<div class="muted" style="font-weight:400">${all.length-home} in clinic, ${home} home visit${home===1?"":"s"}${days[days.length-1]>=t?`, ${days.reduce((n,d)=>n+dyFree(d).length,0)} free times`:""}</div></h2>
     <button class="btn sec sm" data-dy="step" data-v="-1">Previous</button><button class="btn sec sm" data-dy="today">Today</button><button class="btn sec sm" data-dy="step" data-v="1">Next</button><label class="muted">Go to <input class="s" style="min-width:0" type="date" id="dy-goto" value="${S.day}"></label></div>
     ${days[0]<addDays(t,-120)?`<p class="muted">Bookings older than 120 days aren't loaded here.</p>`:""}${!S.hours.length?`<p class="pa-line">Opening hours couldn't be loaded, so free times aren't shown. Refresh the page.</p>`:""}
     <div class="panel dy-wrap">${inner}</div>
-    ${wait.length?`<div class="card" style="margin-top:16px"><h3>Home visits to arrange</h3>${wait.map(b=>`<div style="margin-top:6px">${dyBtn(b)}</div>`).join("")}</div>`:""}`;
+    ${wait.length?`<div class="card" style="margin-top:16px"><h3>Home visits to arrange</h3>${wait.map(b=>`<div style="margin-top:6px">${dyBtn(b)}</div>`).join("")}</div>`:""}
+    ${inuvi.length?`<div class="card" style="margin-top:16px"><h3>Sent to Inuvi, waiting for results (${inuvi.length})</h3>${inuvi.map(b=>`<div style="margin-top:6px">${dyBtn(b)}<span class="muted">${inuviDay(b)}${b.appt_date?` · visit ${niceDate(b.appt_date)}`:""}</span></div>`).join("")}</div>`:""}`;
 }
 document.addEventListener("click",async e=>{
   const x=e.target.closest("[data-dy]"); if(!x) return; const v=x.dataset.v, k=x.dataset.dy;
@@ -1147,7 +1153,7 @@ document.addEventListener("click", async e=>{
     try{ if(act==="alerts-on") await alertsOn(); else if(act==="alerts-off") await alertsOff(); else await alertsTest(); }
     catch(err){ toast(err.message||"Something went wrong",true); }
     document.querySelector('[aria-label="Booking alerts"]')?.closest(".modal").remove(); render(); return; }
-  const t=e.target.closest("[data-edit-bk],[data-settle],[data-check-sq],[data-tab],[data-range],[data-act],[data-open],[data-save-svc],[data-save-bk],[data-confirm-bk],[data-del-blocked],[data-toggle-promo],[data-del-promo],[data-ref-open],[data-ref-toggle],[data-ref-edit],[data-ref-del],[data-ref-setup],[data-fee-open],[data-fee-pay],[data-fee-undo]"); if(!t) return;
+  const t=e.target.closest("[data-edit-bk],[data-settle],[data-check-sq],[data-tab],[data-range],[data-act],[data-open],[data-save-svc],[data-save-bk],[data-confirm-bk],[data-inuvi],[data-inuvi-done],[data-del-blocked],[data-toggle-promo],[data-del-promo],[data-ref-open],[data-ref-toggle],[data-ref-edit],[data-ref-del],[data-ref-setup],[data-fee-open],[data-fee-pay],[data-fee-undo]"); if(!t) return;
   const d=t.dataset;
   if(d.act==="close-bg" && e.target!==t) return;
   if(d.tab){ S.open=null; if(d.tab!==S.tab) window.bookingsTabs.push(S.tab); await load(d.tab); return; }
@@ -1170,12 +1176,15 @@ document.addEventListener("click", async e=>{
   if(d.editBk){ openNewBooking(S.list.find(x=>x.id===d.editBk)); return; }
   if(d.settle){ const b=S.list.find(x=>x.id===d.settle); if(!confirm(balance(b)>0?`Record that the patient has paid the remaining ${money(balance(b))}?`:`Record that ${money(-balance(b))} has been refunded?`)) return;
     try{ await api.updateBooking(b.id,{amount_paid:Number(b.total)}); S.list=await api.bookings(); render(); toast("Payment updated"); }catch(err){ toast(err.message,true); } return; }
-  if(d.saveBk||d.confirmBk){
-    const id=d.saveBk||d.confirmBk, f=new FormData($("#bk"));
+  if(d.saveBk||d.confirmBk||d.inuvi||d.inuviDone){
+    const id=d.saveBk||d.confirmBk||d.inuvi||d.inuviDone, f=new FormData($("#bk"));
     const patch={status:f.get("status"),paid:f.get("paid")==="true",staff_notes:f.get("staff_notes")};
     const cur=S.list.find(x=>x.id===id);
     if(cur.mode==="home"){ patch.appt_date=f.get("appt_date")||null; patch.appt_time=f.get("appt_time")||null; }
-    if(d.confirmBk) patch.status="confirmed";
+    if(d.confirmBk) patch.status="confirmed"; if(d.inuvi) patch.status="inuvi"; if(d.inuviDone) patch.status="completed";
+    const toInuvi=patch.status==="inuvi";
+    if(toInuvi){ patch.status="requested"; patch.inuvi_sent_at=cur.inuvi_sent_at||new Date().toISOString(); }
+    else if(cur.inuvi_sent_at&&["requested","confirmed"].includes(patch.status)) patch.inuvi_sent_at=null;   // no longer with Inuvi; kept on finished bookings as a record
     // free home visits: the database emails the patient when a visit goes from "to arrange" to confirmed with a date (booking_queue_email)
     const freeVisit=cur.mode==="home"&&cur.offer==="festive_free_home"&&cur.status==="requested"&&patch.status==="confirmed";
     if(freeVisit&&!patch.appt_date){ toast("Add the visit date first, so it can go in the patient's email.",true); return; }
@@ -1183,8 +1192,9 @@ document.addEventListener("click", async e=>{
     const cancelling=patch.status==="cancelled"&&cur.status!=="cancelled";
     if(patch.status==="cancelled"&&cur.cancelled_by!=="patient"){ if(cancelling&&!f.get("why")){ toast("Choose a reason for cancelling.",true); return; } if(f.get("why")) patch.cancel_reason=f.get("why"); }
     try{ t.disabled=true; await api.updateBooking(id,patch); let extra="";
+      if(!DEMO&&toInuvi&&stOf(cur)!=="inuvi") try{ const u=(await sb.auth.getUser()).data.user?.id; await sb.from("audit_log").insert({action:"home_visit_sent_to_inuvi",user_id:u,patient_id:cur.patient_id||null,details:{ref:cur.ref}}); }catch(_){}
       if(cancelling&&cur.paid&&!DEMO){ const {error}=await sb.from("staff_tasks").insert({patient_id:cur.patient_id||null,title:`Check refund for cancelled booking ${cur.ref}`,due_on:londonToday()}); extra=error?" – remember to check the refund":" – refund task added to Follow-ups"; }
-      S.list=await api.bookings(); S.open=null; render(); toast((cancelling?"Booking cancelled":mailed?`Visit arranged – confirmation emailed to ${cur.email}`:"Booking saved")+extra); }
+      S.list=await api.bookings(); S.open=null; render(); toast((cancelling?"Booking cancelled":toInuvi?"Saved as sent to Inuvi":d.inuviDone?"Results received – booking completed":mailed?`Visit arranged – confirmation emailed to ${cur.email}`:"Booking saved")+extra); }
     catch(err){ t.disabled=false; toast(err.message,true); }
     return;
   }

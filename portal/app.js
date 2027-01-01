@@ -833,11 +833,11 @@ function cHome(V){
   <div class="card" style="margin-top:16px"><h3>Recently released</h3>${recent.length?`<table class="stack-tbl"><tr><th>Patient</th><th>Test</th><th>Released</th><th>Reviewed by</th></tr>
   ${recent.slice(0,6).map(({p,r})=>`<tr class="click" onclick="go('patient',{pid:'${p.id}',navParent:'patients'})"><td><b>${esc(p.name)}</b></td><td data-l="Test">${esc(r.title)}</td><td data-l="Released">${dt(r.received)}</td><td data-l="Reviewed by">${esc(r.doctor)}</td></tr>`).join("")}</table>`:'<p class="muted">Nothing released yet.</p>'}</div>${backupCard(false)}`;}
 /* HOME VISITS TO ARRANGE: an alert at the top of the front page, and a count on the Bookings tab, for every home
-   booking still marked "To arrange". It goes once the visit is marked as arranged (or cancelled) in Bookings.
+   booking still marked "To arrange". It goes once the visit is marked as arranged, sent to Inuvi or cancelled in Bookings.
    Checked at sign-in, each time the front page opens, and every minute while signed in. */
 let homeVisits=[], homeVisitsErr=false;
 async function loadHomeVisits(){
-  const {data,error}=await sb.from("bookings").select("id,ref,created_at,first_name,last_name,phone,town,postcode,offer,paid,payment_method,appt_date,appt_time,services").eq("mode","home").eq("status","requested").order("created_at").limit(200);
+  const {data,error}=await sb.from("bookings").select("id,ref,created_at,first_name,last_name,phone,town,postcode,offer,paid,payment_method,appt_date,appt_time,services").eq("mode","home").eq("status","requested").is("inuvi_sent_at",null).order("created_at").limit(200);
   if(role!=="clinic") return;
   homeVisitsErr=!!error; if(error) console.error("home visits",error); else homeVisits=data;
 }
@@ -857,9 +857,9 @@ function homeVisitCard(){
   ${homeVisits.map(b=>`<div class="hv-row"><div><b>${esc(b.first_name)} ${esc(b.last_name)}</b> <span class="chip red">${hvWaiting(b)}</span>
     <div class="small">${esc([b.town,b.postcode].filter(Boolean).join(", "))}${b.phone?` · <a href="tel:${esc(b.phone.replace(/\s/g,""))}">${esc(b.phone)}</a>`:""}</div>
     <div class="small muted">${esc(bookedTests(b)||"No tests chosen")} · ${b.paid?"Paid":b.payment_method==="online"?"Not paid yet":"Pay at visit"}</div>
-    <div class="small"><b>${b.appt_date?`Date saved (${dt(b.appt_date)}), but not marked as arranged`:b.offer==="festive_free_home"?"Free home visit: call the patient to agree a date":"Home collection: the collection service agrees the date with the patient"}</b></div></div>
+    <div class="small"><b>${b.appt_date?`Date saved (${dt(b.appt_date)}), but not marked as arranged`:b.offer==="festive_free_home"?"Free home visit: call the patient to agree a date":"Home collection: pass to Inuvi, then mark as sent to Inuvi"}</b></div></div>
     <button class="btn" onclick="openHomeVisit('${b.id}')">Open booking</button></div>`).join("")}
-  <p class="small muted" style="margin:12px 0 0">Each one stays here until it is marked as arranged in Bookings.</p></div>`;
+  <p class="small muted" style="margin:12px 0 0">Each one stays here until it is marked as arranged or sent to Inuvi in Bookings.</p></div>`;
 }
 function openHomeVisit(id){
   go("bookings"); let n=0;
