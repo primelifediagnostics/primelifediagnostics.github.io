@@ -1581,7 +1581,8 @@ const views = {
         <button type="button" class="opt" data-pay="clinic" aria-pressed="${d.pay==="clinic"}"><b style="font-size:15px">Pay at the clinic</b><small>Pay on the day of your appointment</small></button></div></div>`
       :`<p class="sub full" style="grid-column:1/-1;margin:0">You'll pay at your appointment.</p>`}
       <div class="f full" style="margin-top:6px"><label class="check"><input type="checkbox" id="consent" name="consent" ${d.consent?"checked":""}>
-        <span>I'm 18 or over and I agree to the <a href="${CONFIG.TERMS_URL}" target="_blank" rel="noopener">terms and conditions</a>. <span id="consent-ro">${consentText()}</span></span></label></div>
+        <span>I'm 18 or over and I agree to the <a href="${CONFIG.TERMS_URL}" target="_blank" rel="noopener">terms and conditions</a>. <span id="consent-ro">${consentText()}</span></span></label>
+        <p class="sub" style="margin:10px 0 0">We keep your details and results on your patient record, as explained in our <a href="/privacy-policy.html" target="_blank" rel="noopener" style="text-decoration:underline">privacy policy</a>.</p></div>
       <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off" value=""></label></div>
     </form>${actions({next:"Review booking"})}`;
   },
