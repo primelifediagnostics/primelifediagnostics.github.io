@@ -373,6 +373,13 @@ body{touch-action:manipulation}
 .st-sel{border:1px solid transparent;border-radius:20px;padding:6px 10px;font-weight:700;font-size:13px!important;cursor:pointer;max-width:100%}
 .st-sel.amber{background:var(--amber-soft);color:#a86a05}.st-sel.teal{background:var(--sky-soft);color:#0d6f9c}.st-sel.green{background:var(--green-soft);color:#187a4d}
 @media (max-width:700px){.st-sel{font-size:16px!important;margin:6px 0}}
+/* ---------- Home visits to arrange (front page alert) ---------- */
+.hv-alert{background:var(--red-soft);border:1px solid #f3c9c6;border-left:5px solid var(--red);border-radius:var(--radius);padding:18px 22px;margin-bottom:18px}
+.hv-head{display:flex;align-items:center;gap:10px;color:var(--red)}
+.hv-head h3{margin:0;font-size:18px;color:#a82a2a}
+.hv-row{display:flex;align-items:center;justify-content:space-between;gap:16px;background:#fff;border-radius:12px;padding:14px 16px;margin-top:12px}
+.hv-row>div{min-width:0;overflow-wrap:anywhere}.hv-row .btn{flex:none}
+@media (max-width:700px){.hv-alert{padding:16px 14px}.hv-row{flex-direction:column;align-items:stretch}}
 /* ---------- Bookings inside the portal ---------- */
 body.bk-on{overflow:hidden}
 body.bk-on #app{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column}

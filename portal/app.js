@@ -194,7 +194,7 @@ async function afterSignIn(){
   }
 }
 function addSignOutToMsg(){$("msgBody").insertAdjacentHTML("beforeend",`<div style="margin-top:18px"><button class="btn block" onclick="logout()">Sign out</button></div>`)}
-async function logout(){closeSigning();closeBookings();if(NB){try{await nativeBeforeSignOut()}catch(e){}}else{try{await disableWebPush(true)}catch(e){}}try{await sb.auth.signOut({scope:"local"})}catch(e){}role=null;me=null;policies=null;policyFile=null;training=null;trainFile=null;signoffs=[];signFor=null;db.patients=[];FILES={};ctx={};navI=null;for(const k in NAV)delete NAV[k];showLogin();setTab("in")}
+async function logout(){closeSigning();closeBookings();if(NB){try{await nativeBeforeSignOut()}catch(e){}}else{try{await disableWebPush(true)}catch(e){}}try{await sb.auth.signOut({scope:"local"})}catch(e){}role=null;me=null;policies=null;policyFile=null;training=null;trainFile=null;signoffs=[];signFor=null;homeVisits=[];homeVisitsErr=false;db.patients=[];FILES={};ctx={};navI=null;for(const k in NAV)delete NAV[k];showLogin();setTab("in")}
 
 /* ---------- automatic sign-out when idle ---------- */
 let idleT=null;
@@ -209,7 +209,7 @@ const CLINIC_SELECT=PATIENT_SELECT+", lab_samples(*), clinical_notes(*, clinical
 async function loadClinicData(){
   const rows=must(await sb.from("patients").select(CLINIC_SELECT).order("created_at",{ascending:false}),"Loading patients");
   FILES={};db.patients=rows.map(toPatient);
-  await loadTasks(); await loadPromos(); try{await loadPolicies()}catch(e){console.error("policies",e)} try{await loadTraining()}catch(e){console.error("training",e)} try{await loadBackup()}catch(e){console.error("backup",e)}
+  await loadTasks(); await loadPromos(); try{await loadPolicies()}catch(e){console.error("policies",e)} try{await loadTraining()}catch(e){console.error("training",e)} try{await loadBackup()}catch(e){console.error("backup",e)} await loadHomeVisits();
   staffList=must(await sb.from("staff").select("*").eq("active",true).order("full_name"),"Loading staff");
 }
 // promo codes set up in Bookings > Promo codes, to show whether a patient's code is current
@@ -316,6 +316,7 @@ function go(p,c={}){
   if(navI===null){navI=h&&h.pld?h.i:0;history.replaceState(navState(navI),"",location.pathname)}   // first page after signing in
   else if(navLock||same) history.replaceState(navState(navI),"",location.pathname);                  // a redirect, or the same page again
   else history.pushState(navState(++navI),"",location.pathname);
+  if(p==="clinic-home"&&role==="clinic") refreshHomeVisits();
   if(p==="bookings"&&!same&&!navLock){const w=$("bkFrame")?.contentWindow;if(w&&w.bookingsTabs)w.bookingsTabs.length=0}
   navRender(0);
 }
@@ -345,14 +346,17 @@ function render(){
   $("whoName").textContent=me.name;
   $("whoAv").textContent=initials(me.name);
   $("whoRole").textContent= role==="patient"?"Patient · "+me.no:({manager:"Manager",reception:"Reception",doctor:"Doctor",admin:"Manager"}[me.role]||"Manager");
-  const nav = role==="patient"
-   ? [["dashboard","Overview",ICON.home],["reports","My results",ICON.rep],["documents","Documents",ICON.doc],["profile","My details",ICON.user]]
-   : [["clinic-home","Review queue",ICON.inbox,awaiting().length],["upload","Upload lab report",ICON.up],["samples","Samples",ICON.tube],["patients","Patients",ICON.users],["follow","Follow-ups",ICON.check,dueTasks().length],["bookings","Bookings",ICON.cal],["policies","Policies",ICON.doc,policiesDue()],["training","Training",ICON.rep,trainingDue()]];
-  $("navItems").innerHTML = nav.map(n=>`<button class="nav ${page===n[0]||(ctx.navParent===n[0])?'on':''}" onclick="go('${n[0]}')">${n[2]}${n[1]}${n[3]?`<span class="count">${n[3]}</span>`:""}</button>`).join("");
+  renderNav();
   const V=$("view");
   if(showBookings(page==="bookings"&&role!=="patient")) return;
   const views=role==="patient"?{dashboard:pDash,reports:pReports,report:pReport,documents:pDocs,profile:pProfile}:{"clinic-home":cHome,upload:cUpload,samples:cSamples,patients:cPatients,patient:cPatient,review:cReview,follow:cFollow,policies:cPolicies,training:cTraining};
   (views[page]||Object.values(views)[0])(V);
+}
+function renderNav(){
+  const nav = role==="patient"
+   ? [["dashboard","Overview",ICON.home],["reports","My results",ICON.rep],["documents","Documents",ICON.doc],["profile","My details",ICON.user]]
+   : [["clinic-home","Review queue",ICON.inbox,awaiting().length],["upload","Upload lab report",ICON.up],["samples","Samples",ICON.tube],["patients","Patients",ICON.users],["follow","Follow-ups",ICON.check,dueTasks().length],["bookings","Bookings",ICON.cal,homeVisits.length],["policies","Policies",ICON.doc,policiesDue()],["training","Training",ICON.rep,trainingDue()]];
+  $("navItems").innerHTML = nav.map(n=>`<button class="nav ${page===n[0]||(ctx.navParent===n[0])?'on':''}" onclick="go('${n[0]}')">${n[2]}${n[1]}${n[3]?`<span class="count">${n[3]}</span>`:""}</button>`).join("");
 }
 // closing by tapping outside, Cancel on a note, or Back: asks first if anything has been typed
 function askCloseModal(){
@@ -816,6 +820,7 @@ function cHome(V){
   const q=awaiting(), recent=[];db.patients.forEach(p=>p.reports.filter(r=>r.status==="released").forEach(r=>recent.push({p,r})));recent.sort((a,b)=>b.r.received.localeCompare(a.r.received));
   V.innerHTML=`<div class="top"><div><h1>Review queue</h1><p class="sub">Reports read from Inuvi PDFs that a doctor needs to check before the patient can see them.</p></div>
     <button class="btn" onclick="go('upload')">${ICON.up} Upload lab report</button></div>
+  <div id="homeVisitBox">${homeVisitCard()}</div>
   ${backupCard(true)}
   <div class="grid g3 stats-row">
     <div class="card stat amber"><span class="k">Awaiting doctor review</span><span class="v">${q.length}</span></div>
@@ -827,6 +832,40 @@ function cHome(V){
    ${q.map(({p,r})=>`<tr class="click" onclick="go('review',{pid:'${p.id}',rid:'${r.id}',navParent:'clinic-home'})"><td><b>${esc(p.name)}</b><div class="small muted">${p.no} · DOB ${p.dob}</div></td><td>${esc(r.title)}<div class="small muted">Specimen ${esc(r.ref)}</div>${roChip(isResultsOnly(p,r))}</td><td>${dt(r.received)}</td><td>${flagChips(counts(r.markers))}</td><td style="white-space:nowrap"><button class="btn navy">Review</button> <button class="btn ghost" style="color:var(--red);border-color:#f3c9c6" onclick="event.stopPropagation();deleteReport('${p.id}','${r.id}')">Delete</button></td></tr>`).join("")}</table>`:'<p class="muted">Nothing waiting. All caught up.</p>'}</div>
   <div class="card" style="margin-top:16px"><h3>Recently released</h3>${recent.length?`<table class="stack-tbl"><tr><th>Patient</th><th>Test</th><th>Released</th><th>Reviewed by</th></tr>
   ${recent.slice(0,6).map(({p,r})=>`<tr class="click" onclick="go('patient',{pid:'${p.id}',navParent:'patients'})"><td><b>${esc(p.name)}</b></td><td data-l="Test">${esc(r.title)}</td><td data-l="Released">${dt(r.received)}</td><td data-l="Reviewed by">${esc(r.doctor)}</td></tr>`).join("")}</table>`:'<p class="muted">Nothing released yet.</p>'}</div>${backupCard(false)}`;}
+/* HOME VISITS TO ARRANGE: an alert at the top of the front page, and a count on the Bookings tab, for every home
+   booking still marked "To arrange". It goes once the visit is marked as arranged (or cancelled) in Bookings.
+   Checked at sign-in, each time the front page opens, and every minute while signed in. */
+let homeVisits=[], homeVisitsErr=false;
+async function loadHomeVisits(){
+  const {data,error}=await sb.from("bookings").select("id,ref,created_at,first_name,last_name,phone,town,postcode,offer,paid,payment_method,appt_date,appt_time,services").eq("mode","home").eq("status","requested").order("created_at").limit(200);
+  if(role!=="clinic") return;
+  homeVisitsErr=!!error; if(error) console.error("home visits",error); else homeVisits=data;
+}
+async function refreshHomeVisits(){
+  try{await loadHomeVisits()}catch(e){homeVisitsErr=true;console.error("home visits",e)}
+  if(role!=="clinic"||!me) return;
+  renderNav(); const b=$("homeVisitBox"); if(b) b.innerHTML=homeVisitCard();   // only the alert changes, so nothing being typed is lost
+}
+setInterval(()=>{if(role==="clinic"&&!document.hidden) refreshHomeVisits()},60000);
+document.addEventListener("visibilitychange",()=>{if(role==="clinic"&&!document.hidden) refreshHomeVisits()});
+function hvWaiting(b){const day=d=>new Date(d).toLocaleDateString("en-CA",{timeZone:"Europe/London"}), n=Math.round((Date.parse(day(Date.now()))-Date.parse(day(b.created_at)))/864e5);
+  return n<1?"Booked today":n===1?"Booked yesterday":`Waiting ${n} days`}
+function homeVisitCard(){
+  const n=homeVisits.length, err=homeVisitsErr?`<div class="hv-alert" role="alert"><b>Home visits couldn't be checked.</b> Please look in Bookings, or refresh the page.</div>`:"";
+  if(!n) return err;
+  return `${err}<div class="hv-alert" role="alert"><div class="hv-head">${ICON.home}<h3>${n===1?"1 home visit needs arranging":n+" home visits need arranging"}</h3></div>
+  ${homeVisits.map(b=>`<div class="hv-row"><div><b>${esc(b.first_name)} ${esc(b.last_name)}</b> <span class="chip red">${hvWaiting(b)}</span>
+    <div class="small">${esc([b.town,b.postcode].filter(Boolean).join(", "))}${b.phone?` · <a href="tel:${esc(b.phone.replace(/\s/g,""))}">${esc(b.phone)}</a>`:""}</div>
+    <div class="small muted">${esc(bookedTests(b)||"No tests chosen")} · ${b.paid?"Paid":b.payment_method==="online"?"Not paid yet":"Pay at visit"}</div>
+    <div class="small"><b>${b.appt_date?`Date saved (${dt(b.appt_date)}), but not marked as arranged`:b.offer==="festive_free_home"?"Free home visit: call the patient to agree a date":"Home collection: the collection service agrees the date with the patient"}</b></div></div>
+    <button class="btn" onclick="openHomeVisit('${b.id}')">Open booking</button></div>`).join("")}
+  <p class="small muted" style="margin:12px 0 0">Each one stays here until it is marked as arranged in Bookings.</p></div>`;
+}
+function openHomeVisit(id){
+  go("bookings"); let n=0;
+  const t=setInterval(()=>{const f=$("bkFrame"), w=f&&f.contentWindow; if(!f||page!=="bookings"||++n>80){clearInterval(t);if(n>80)toast("Bookings is taking a while to load. Please try again.");return}
+    if(w.bookingsReady){clearInterval(t);w.openBooking(id)}},250);
+}
 const REGISTER_URL="https://www.primelifediagnostics.co.uk/register.html";
 function regLinkModal(){
   const msg=`Hello, please fill in your details for Prime Life Diagnostics using this secure form – it only takes a minute:\n${REGISTER_URL}\n\nAny questions, call us on ${CLINIC_PHONE}.`;

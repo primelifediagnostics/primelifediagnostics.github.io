@@ -1305,6 +1305,12 @@ function nbRefMsg(){ const n=$("#nb-ref-msg"), v=nbF("referral_code").value.trim
   n.textContent=r?`Referral code belongs to ${r.belongs_to}.`:"That isn't a live referral code. It will still be saved with the booking."; }
 function nbCodeHint(){ nbRefMsg(); const n=$("#nb-code-hint"), a=nbF("discount_code").value, b=nbF("referral_code").value; if(!n) return; n.hidden=!(a||b);
   n.textContent=`${a&&b?"Promo and referral codes":a?"Promo code":"Referral code"} filled in from the patient's record. Clear ${a&&b?"them":"it"} if not needed for this booking.`; }
+// called by the portal's "home visits to arrange" alert
+window.openBooking=async id=>{
+  if(document.querySelector("#nbf")){ toast("Finish or close the booking that's already open first.",true); return; }
+  await load("bookings"); if(!S.list.some(b=>b.id===id)){ toast("That booking couldn't be found.",true); return; }
+  S.open=id; render();
+};
 window.newBookingFor=async who=>{
   if(document.querySelector("#nbf")){ toast("Finish or close the booking that's already open first.",true); return; }
   if(S.tab!=="bookings") await load("bookings");
