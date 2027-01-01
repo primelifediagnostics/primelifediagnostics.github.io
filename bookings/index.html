@@ -1194,7 +1194,7 @@ document.addEventListener("click", async e=>{
     try{ t.disabled=true; await api.updateBooking(id,patch); let extra="";
       if(!DEMO&&toInuvi&&stOf(cur)!=="inuvi") try{ const u=(await sb.auth.getUser()).data.user?.id; await sb.from("audit_log").insert({action:"home_visit_sent_to_inuvi",user_id:u,patient_id:cur.patient_id||null,details:{ref:cur.ref}}); }catch(_){}
       if(cancelling&&cur.paid&&!DEMO){ const {error}=await sb.from("staff_tasks").insert({patient_id:cur.patient_id||null,title:`Check refund for cancelled booking ${cur.ref}`,due_on:londonToday()}); extra=error?" – remember to check the refund":" – refund task added to Follow-ups"; }
-      S.list=await api.bookings(); S.open=null; render(); toast((cancelling?"Booking cancelled":toInuvi?"Saved as sent to Inuvi":d.inuviDone?"Results received – booking completed":mailed?`Visit arranged – confirmation emailed to ${cur.email}`:"Booking saved")+extra); }
+      S.list=await api.bookings(); S.open=null; render(); if(IN_PORTAL) parent.refreshHomeVisits?.(); toast((cancelling?"Booking cancelled":toInuvi?"Saved as sent to Inuvi":d.inuviDone?"Results received – booking completed":mailed?`Visit arranged – confirmation emailed to ${cur.email}`:"Booking saved")+extra); }
     catch(err){ t.disabled=false; toast(err.message,true); }
     return;
   }
