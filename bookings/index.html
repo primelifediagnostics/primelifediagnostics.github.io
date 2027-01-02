@@ -56,6 +56,7 @@
   tr.cancelled td{color:#98a2b3;text-decoration:line-through}
   td.time{font-weight:700;white-space:nowrap;color:var(--navy)}
   .muted{color:var(--muted);font-size:13.5px}
+  .pill.p-hf{background:#eef0f4;color:#4b5563;white-space:normal;width:fit-content;max-width:100%}.pill.p-hf.done{background:#dcfce7;color:#166534}
   .pa-line{color:#b91c1c;font-weight:700;font-size:13px;overflow-wrap:anywhere}
   .pa-box{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0}.pa-box.on{border-color:#f3c9c6;background:#fdf3f2}
   .pa-row{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:8px}.pa-row input{flex:1;min-width:0;border:1px solid var(--line);border-radius:9px;padding:9px 10px;font:inherit;font-size:16px}
@@ -368,6 +369,13 @@ async function loadAlerts(){ if(DEMO) return;
   PA_ERR=!!error; if(error){ console.error(error); return; }
   PA={}; data.forEach(a=>(PA[a.patient_id]??=[]).push(a)); }
 const paLine=b=>PA[b.patient_id]?.length?`<div class="pa-line">${esc(PA[b.patient_id].map(a=>a.body).join(" · "))}</div>`:"";
+// has the patient filled in the online health form? Status only: the answers are never loaded on this page.
+let HF={}, HF_ERR=false;
+async function loadForms(){ if(DEMO) return;
+  const {data,error}=await sb.from("health_forms").select("patient_id,submitted_at,declined_at").order("created_at",{ascending:false}).limit(5000);
+  HF_ERR=!!error; HF={}; if(error){ console.error(error); return; }
+  data.forEach(f=>{ const v=f.submitted_at?"done":f.declined_at?"declined":"not done"; if(!HF[f.patient_id]||v==="done") HF[f.patient_id]=v; }); }
+const hfPill=b=>{ const v=HF[b.patient_id]; return !v||b.status==="cancelled"||(v!=="done"&&!["requested","confirmed"].includes(b.status))?"":`<span class="pill p-hf${v==="done"?" done":""}">Health form ${v}</span>`; };
 const PA_QUICK=["Difficult to bleed","Use a butterfly needle","Needle phobia","Has fainted during a blood test","Takes a blood thinner","Latex allergy","Lie down for blood test","Avoid left arm","Avoid right arm"];
 function paBox(b){ if(DEMO||!b.patient_id) return ""; const l=PA[b.patient_id]||[];
   return `<div class="pa-box ${l.length?"on":""}" id="pa-box" data-pid="${esc(b.patient_id)}"><b>Staff alerts</b> <span class="muted">(the patient can't see these)</span>
@@ -390,7 +398,7 @@ document.addEventListener("click",async e=>{   // changes only the alert box, so
 const api={
   async bookings(){ if(DEMO) return demo.get();
     const {data,error}=await sb.from("bookings").select("*").or(`appt_date.gte.${addDays(londonToday(),-120)},appt_date.is.null`).order("created_at",{ascending:false}).limit(2000);
-    if(error) throw error; await loadAlerts(); return data; },
+    if(error) throw error; await Promise.all([loadAlerts(),loadForms()]); return data; },
   async checkSquare(id){ if(DEMO) return {paid:false};
     const r=await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/square`,{method:"POST",headers:{"Content-Type":"application/json",apikey:CONFIG.SUPABASE_ANON_KEY},body:JSON.stringify({action:"confirm",booking_id:id})});
     const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(d.error||"Couldn't reach Square"); return d; },
@@ -488,14 +496,14 @@ const views={
       if(grp!==last){last=grp;body.push(`<tr class="day"><td colspan="7">${b.appt_date?niceDate(b.appt_date)+(b.appt_date===t?" · Today":""):"Home collections – date arranged by the collection service"}</td></tr>`)}
       body.push(`<tr class="b ${b.status==="cancelled"?"cancelled":""}" data-open="${esc(b.id)}" tabindex="0">
         <td class="time">${b.appt_time?ampm(b.appt_time.slice(0,5)):`<span class="pill p-home">Home</span>`}</td>
-        <td><b>${esc(b.first_name)} ${esc(b.last_name)}</b><div class="muted">${esc(b.ref)} · ${age(b.dob)}y${b.sex?" · "+(b.sex==="male"?"M":"F"):""}${b.referral_code?` · <b>Ref: ${esc(b.referral_code)}</b>`:""}${b.discount_code?` · Promo: ${esc(b.discount_code)}`:""}</div>${roPill(b)}${paLine(b)}</td>
+        <td><b>${esc(b.first_name)} ${esc(b.last_name)}</b><div class="muted">${esc(b.ref)} · ${age(b.dob)}y${b.sex?" · "+(b.sex==="male"?"M":"F"):""}${b.referral_code?` · <b>Ref: ${esc(b.referral_code)}</b>`:""}${b.discount_code?` · Promo: ${esc(b.discount_code)}`:""}</div>${roPill(b)}${hfPill(b)}${paLine(b)}</td>
         <td class="hide-m">${(b.services||[]).map(s=>esc(s.name)+(s.misc?` <span class="pill p-staff">misc</span>`:"")).join("<br>")||NO_TESTS}${b.source==="staff"?`<div class="muted">${b.booked_by?"Booked":"Changed"} by staff</div>`:""}</td>
         <td><span class="pill p-${b.mode}">${b.mode==="home"?"Home":"Clinic"}</span>${b.offer==="festive_free_home"?`<div style="color:#7a5a14;font-weight:700;font-size:12px">Free home visit</div>`:""}${b.mode==="home"?`<div class="muted">${esc(b.postcode||"")}</div>`:""}</td>
         <td><span class="pill p-${stOf(b)}">${SL[stOf(b)]}</span>${stOf(b)==="inuvi"?`<div class="muted">${inuviDay(b)}</div>`:""}</td>
         <td class="hide-m">${money(b.total)}<div><span class="pill p-${b.paid?"paid":"unpaid"}">${b.paid?(b.payment_method==="online"?"Paid online":"Paid"):(b.payment_method==="online"?"Online – not paid":b.mode==="home"?"Pay at visit":"Pay at clinic")}</span></div>${balance(b)?`<div style="color:var(--warn);font-weight:700;font-size:12.5px">${balanceText(b)}</div>`:""}</td>
         <td class="hide-m muted">${esc(b.phone)}</td></tr>`);
     });
-    return `<h1>Bookings</h1>${PA_ERR?`<div class="pa-box on"><span class="pa-line">Staff alerts couldn't be loaded, so they aren't shown below. Refresh the page before taking blood.</span></div>`:""}
+    return `<h1>Bookings</h1>${PA_ERR?`<div class="pa-box on"><span class="pa-line">Staff alerts couldn't be loaded, so they aren't shown below. Refresh the page before taking blood.</span></div>`:""}${HF_ERR?`<p class="muted">Health form labels couldn't be loaded. Refresh the page to see them.</p>`:""}
     <div class="stats"><div class="stat"><span>Today</span><b>${todayN}</b></div><div class="stat"><span>Next 7 days</span><b>${weekN}</b></div>
       <div class="stat ${toConfirm?"warn":""}"><span>Home collections to arrange</span><b>${toConfirm}</b></div><div class="stat"><span>Value next 7 days</span><b>${money(weekVal)}</b></div></div>
     <div class="tools">
@@ -751,7 +759,7 @@ const dyTests=b=>(b.services||[]).map(x=>x.name).join(", ")||"No tests added";
 // "Results only": the patient doesn't want a doctor's written report
 const roPill=b=>b.results_only?`<span class="pill p-ro">Results only – no report</span>`:"";
 const RO_BLOCK=/\bhiv|hepatitis|\bhep\.? ?[abc]\b|syphilis|pre-?\s?(marital|marriage)|\bpsa\b|prostate|ca-?\s?125|ovarian (cancer )?marker/i;
-const dyBtn=(b,time)=>`<button class="dy-b ${b.mode} ${b.status}" data-open="${esc(b.id)}"><b>${time&&b.appt_time?ampm(b.appt_time.slice(0,5))+" ":""}${esc(b.first_name)} ${esc(b.last_name)}</b><span>${b.mode==="home"?(b.offer==="festive_free_home"?"Free home visit":"Home visit")+(b.postcode?" · "+esc(b.postcode):"")+" · ":""}${esc(dyTests(b))}${["completed","no_show"].includes(b.status)?` · ${SL[b.status]}`:""}</span>${b.discount_code||b.referral_code?`<span class="muted">${[b.discount_code&&"Promo "+b.discount_code,b.referral_code&&"Ref "+b.referral_code].filter(Boolean).map(esc).join(" · ")}</span>`:""}${b.results_only?`<span>${roPill(b)}</span>`:""}${paLine(b)}</button>`;
+const dyBtn=(b,time)=>`<button class="dy-b ${b.mode} ${b.status}" data-open="${esc(b.id)}"><b>${time&&b.appt_time?ampm(b.appt_time.slice(0,5))+" ":""}${esc(b.first_name)} ${esc(b.last_name)}</b><span>${b.mode==="home"?(b.offer==="festive_free_home"?"Free home visit":"Home visit")+(b.postcode?" · "+esc(b.postcode):"")+" · ":""}${esc(dyTests(b))}${["completed","no_show"].includes(b.status)?` · ${SL[b.status]}`:""}</span>${b.discount_code||b.referral_code?`<span class="muted">${[b.discount_code&&"Promo "+b.discount_code,b.referral_code&&"Ref "+b.referral_code].filter(Boolean).map(esc).join(" · ")}</span>`:""}${b.results_only?`<span>${roPill(b)}</span>`:""}${hfPill(b)?`<span>${hfPill(b)}</span>`:""}${paLine(b)}</button>`;
 function diaryView(){
   const t=londonToday(), L=S.layout, mon=dyMon(S.day), first=S.day.slice(0,8)+"01";
   const days=L==="day"?[S.day]:L==="week"?[0,1,2,3,4,5,6].map(i=>addDays(mon,i)):Array.from({length:+monthRange(S.day.slice(0,7))[1].slice(8)},(_,i)=>addDays(first,i));
