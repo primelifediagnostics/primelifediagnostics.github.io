@@ -15,8 +15,8 @@ h1,h2,h3{color:var(--navy);line-height:1.2;margin:0}a{color:var(--blue)}p{margin
 .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
 :focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.hero{background:linear-gradient(135deg,#102a43,#1769aa);color:#fff;padding:30px 0 34px}.hero h1{color:#fff;font-size:clamp(30px,7vw,42px);margin:18px 0 12px}.hero p{max-width:56ch;margin:0}
-.logo{background:#fff;border-radius:8px;padding:8px 12px;height:88px;display:block}
+.top{text-align:center}.top img{display:block;margin:0 auto;padding:14px 0;height:auto;max-width:80%}.top .ln{height:3px;background:#1495ce}
+.top h1{background:#e6f3fb;color:var(--navy);padding:18px;font-size:24px;line-height:1.25}
 .intro{padding-top:26px}.intro h2{font-size:24px;margin-bottom:10px}.intro p{margin:0 0 10px}.later{border:0;background:none;color:var(--blue);font:700 16px Arial,sans-serif;text-decoration:underline;padding:10px 0;min-height:44px;cursor:pointer}.prog{padding:22px 0 0;color:var(--mute);font-size:15px}.prog i{display:block;height:6px;border-radius:3px;background:#e2e8f0;margin-top:8px}.prog b{display:block;height:6px;border-radius:3px;background:var(--blue)}.sec{padding:22px 0 8px}.nav{display:flex;gap:10px;margin:6px 0 44px}.nav .btn:last-child{flex:1}.inp{width:100%;border:1px solid var(--line);border-radius:8px;padding:12px;font:16px Arial,sans-serif;color:#172033;background:#fff}.u{margin-bottom:10px}.u label{padding:10px 8px}.meas{display:flex;gap:14px}.meas span{display:flex;align-items:center;gap:8px}.meas .inp{width:96px}.det{border-left:3px solid var(--line);padding-left:14px}.same{color:var(--mute);margin:8px 0 0}.same:empty{display:none}.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.sec h2{font-size:22px;margin-bottom:16px}
 .kv{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 14px;margin:0 0 14px}.kv dt{color:var(--mute)}.kv dd{margin:0;color:#172033;overflow-wrap:anywhere;white-space:pre-wrap}
 fieldset{border:0;padding:0;margin:0 0 22px}legend,.lbl{display:block;font-weight:700;color:var(--navy);padding:0;margin-bottom:8px}.opt{font-weight:400;color:var(--mute);font-size:14px}
@@ -29,7 +29,7 @@ textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:12px;
 
 .btn[disabled]{opacity:.6;cursor:default}body{display:flow-root}
 </style></head><body>
-<div id="top" class="hero" hidden><div class="w"><img class="logo" src="/portal/logo.png" alt="Prime Life Diagnostics"></div></div>
+<div id="top" class="top" hidden><img src="/images/prime-life-diagnostics-logo-wide.webp" width="179" height="48" alt="Prime Life Diagnostics"><div class="ln"></div><h1 id="topH">Help us get to know you</h1></div>
 <p id="loading" class="w" style="padding:40px 18px">Loading…</p>
 <noscript><p class="w">This form needs JavaScript. You can also call us on 01302 203565.</p></noscript>
 <div id="ask" hidden>
@@ -116,7 +116,8 @@ const rpc=async(n,b)=>{const r=await fetch(API+n,{method:'POST',headers:{apikey:
 const inPage=window.parent!==window,tell=m=>{if(inPage)parent.postMessage({pldForm:m},location.origin)};
 const toTop=q=>{const e=document.querySelector(q);if(inPage)tell({scroll:e.getBoundingClientRect().top+scrollY});else e.scrollIntoView()};
 if(inPage)new ResizeObserver(()=>tell({height:Math.ceil(document.body.getBoundingClientRect().height)})).observe(document.body);
-const only=id=>{for(const x of['ask','latr','thanks','msg','loading'])$(x).hidden=x!==id};
+const only=id=>{for(const x of['ask','latr','thanks','msg','loading'])$(x).hidden=x!==id;$('topH').hidden=id!=='ask'&&id!=='loading'};   // messages have their own heading
+
 const say=(h,t)=>{$('mh').textContent=h;$('mt').textContent=t;only('msg')};
 const finish=(id,f)=>{only(id);toTop('#'+id);$(f).focus({preventScroll:true})};
 function leave(no){$('lt').textContent=no?"Your booking is confirmed, and there's nothing else you need to do. We won't email you about the form.":"Your booking is confirmed. We'll email you a link to the form in about an hour, in case you'd like to fill it in then.";finish('latr','lh')}
@@ -138,7 +139,7 @@ $('tyNext').textContent=h?"You'll be contacted to arrange your visit, if you hav
 if(F0.results_only){$('why1').textContent="To us, you're more than a set of blood results. Getting to know you, your health and what matters to you helps our doctor understand your results in context.";$('tailor').textContent='the better our doctor can understand your results in context.'}}
 async function start(){const q=new URLSearchParams(location.hash.slice(1)),t=q.get('t'),b=q.get('b');
 if(!inPage)history.replaceState(null,'',location.pathname+location.hash);
-$('introH').textContent=inPage?'One last thing: help us get to know you':'Help us get to know you';$('skips').hidden=!inPage;$('form').hidden=inPage;   // in the page, the questions open when they tap the button
+$('introH').textContent='One last thing: help us get to know you';$('introH').hidden=!inPage;$('skips').hidden=!inPage;$('form').hidden=inPage;   // in the page, the questions open when they tap the button
 $('top').hidden=inPage;
 try{F0=await rpc('health_form_open',t?{p_token:t}:/^[0-9a-f-]{36}$/.test(b||'')?{p_booking:b}:{})}catch(e){if(inPage)return tell({hide:1});return say("Sorry, the form isn't loading",'Please check your connection and try the link again, or call us on 01302 203565.')}
 if(F0.state!=='open'){if(inPage)return tell({hide:1});
