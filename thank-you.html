@@ -208,6 +208,13 @@
       </div>
     </section>
 
+    <!-- Optional health form. It is its own page in a frame so the tracking on this page can't see what patients type. -->
+    <section id="health-form-box" class="mx-auto max-w-4xl px-5 pt-8 sm:pt-12" hidden>
+      <div class="card" style="padding:0;overflow:hidden">
+        <iframe id="health-form" title="Optional health form" referrerpolicy="no-referrer" style="display:block;width:100%;height:600px;border:0"></iframe>
+      </div>
+    </section>
+
     <section class="mx-auto max-w-4xl px-5 py-8 sm:py-12">
       <div class="card">
         <h2>What happens next</h2>
@@ -410,6 +417,26 @@
       if (typeof window.pldWhenTracking === 'function') {
         window.pldWhenTracking(fire);
       }
+    })();
+
+    /* Optional health form: only opens in the browser tab that made the booking (appointment.html saves the booking id) */
+    (function () {
+      var id = '';
+      try { id = sessionStorage.getItem('pld_health_form') || ''; } catch (e) { return; }
+      if (!/^[0-9a-f-]{36}$/.test(id)) { return; }
+      var box = document.getElementById('health-form-box'), frame = document.getElementById('health-form');
+      window.addEventListener('message', function (e) {
+        var m = e.data && e.data.pldForm;
+        if (e.source !== frame.contentWindow || e.origin !== location.origin || !m) { return; }
+        if (m.height) { frame.style.height = m.height + 'px'; }
+        if (m.hide) { box.hidden = true; }
+        if (typeof m.scroll === 'number') {
+          var nav = document.querySelector('.main-nav');
+          window.scrollTo({ top: frame.getBoundingClientRect().top + window.scrollY + m.scroll - (nav ? nav.offsetHeight : 0) - 12 });
+        }
+      });
+      box.hidden = false;
+      frame.src = '/health-form.html#b=' + id;
     })();
   </script>
 

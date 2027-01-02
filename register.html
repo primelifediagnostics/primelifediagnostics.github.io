@@ -269,12 +269,12 @@
             <p class="ferr" data-for="dob" role="alert"></p>
           </div>
           <div class="field">
-            <label class="lbl" id="sex-l">Sex</label>
+            <label class="lbl" id="sex-l">Sex registered at birth</label>
             <div class="seg" role="radiogroup" aria-labelledby="sex-l">
               <label><input type="radio" name="sex" value="F"> Female</label>
               <label><input type="radio" name="sex" value="M"> Male</label>
             </div>
-            <p class="hint">Sex at birth – the lab uses this to give the right reference ranges for your results.</p>
+            <p class="hint">We ask everyone this because the lab uses it to choose the right reference ranges for your results.</p>
             <p class="ferr" data-for="sex"></p>
           </div>
 
@@ -645,8 +645,9 @@
         if (!v('town')) errs.push(['town', 'Please enter your town or city.']);
         if (!/^[A-Z]{1,2}[0-9][A-Z0-9]?\s*[0-9][A-Z]{2}$/i.test(v('postcode'))) errs.push(['postcode', 'Please enter a valid UK postcode.']);
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('email'))) errs.push(['email', 'Please enter a valid email address.']);
-        var digits = v('phone').replace(/\D/g, '');
-        if (digits.length < 10 || digits.length > 15) errs.push(['phone', 'Please enter a valid phone number.']);
+        // UK numbers in any usual style (spaces, +44, 0044); other countries need + and their code
+        var tel = v('phone').replace(/[\s().-]/g, '').replace(/^00/, '+').replace(/^44(?=\d{9,10}$)/, '+44').replace(/^\+440?/, '0');
+        if (!/^07\d{9}$/.test(tel) && !/^0[1-35689]\d{8,9}$/.test(tel) && !/^\+[1-9]\d{7,14}$/.test(tel)) errs.push(['phone', 'Please check your phone number. UK mobiles have 11 digits, such as 07700 900123.']);
         var tests = readTests();
         if (tests.bad) errs.push(['tests', tests.bad[1]]);
         if (!$('consent_terms').checked) errs.push(['consent_terms', 'Please tick the box to confirm you\'re 18+ and accept the terms.']);

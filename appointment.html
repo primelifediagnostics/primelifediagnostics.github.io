@@ -1359,7 +1359,7 @@ const api = {
 /* ------------------------------------------------------------------ */
 const STEPS = [["mode","Where"],["tests","Tests"],["when","Date & time"],["details","Your details"],["review","Confirm"]];
 const S = { step:0, cfg:null, taken:{}, mode:null, tests:new Set(), cat:"All", q:"", date:null, time:null, win:null,
-  month:null, d:{first_name:"",last_name:"",dob_d:"",dob_m:"",dob_y:"",sex:"",email:"",phone:"",address_line1:"",address_line2:"",town:"",postcode:"",notes:"",code:"",referral_code:"",pay:"clinic",consent:false,results_only:false,website:""},
+  month:null, d:{first_name:"",last_name:"",dob_d:"",dob_m:"",dob_y:"",sex:"",email:"",phone:"",address_line1:"",address_line2:"",town:"",postcode:"",notes:"",code:"",referral_code:"",pay:"clinic",consent:false,results_only:false,pronouns:"",gender_note:"",website:""},
   busy:false, error:"", result:null, promo:null, ref:null, pending:null, payProblem:null };
 
 const $ = s => document.querySelector(s);
@@ -1552,7 +1552,13 @@ const views = {
         <select id="dob_m" name="dob_m" aria-label="Month" autocomplete="bday-month"><option value="">Month</option>${months.map((n,i)=>`<option value="${pad(i+1)}" ${d.dob_m===pad(i+1)?"selected":""}>${n}</option>`).join("")}</select>
         <input id="dob_y" name="dob_y" inputmode="numeric" maxlength="4" placeholder="YYYY" value="${esc(d.dob_y)}" aria-label="Year" autocomplete="bday-year"></div>
         <span class="hint">You must be 18 or over.</span></div>
-      <div class="f"><label for="sex">Sex at birth <em>(for reference ranges)</em></label><select id="sex" name="sex"><option value="">Please choose</option><option value="female" ${d.sex==="female"?"selected":""}>Female</option><option value="male" ${d.sex==="male"?"selected":""}>Male</option></select></div>
+      <div class="f full"><label for="sex">Sex registered at birth</label><select id="sex" name="sex"><option value="">Please choose</option><option value="female" ${d.sex==="female"?"selected":""}>Female</option><option value="male" ${d.sex==="male"?"selected":""}>Male</option></select>
+        <span class="hint">We ask everyone this because the lab uses it to choose the right reference ranges for your results.</span>
+        <span class="hint" style="display:block;margin-top:8px">If you're trans, non-binary or transitioning, you can let us know below if you'd like to, and tell us your pronouns. It's entirely your choice and won't affect your booking. It helps us address you correctly, and can help our doctor interpret your results.</span>
+        <details id="gender_box" style="margin-top:10px" ${d.pronouns||d.gender_note?"open":""}><summary style="cursor:pointer;font-weight:700;text-decoration:underline;color:var(--blue,#1769aa)">Add a note or your pronouns (optional)</summary>
+          <div style="margin-top:12px"><label for="pronouns">Your pronouns <em>(optional)</em></label><input id="pronouns" name="pronouns" list="pronoun_list" maxlength="60" autocomplete="off" placeholder="e.g. she/her, he/him, they/them" value="${esc(d.pronouns)}"><datalist id="pronoun_list"><option value="She/her"><option value="He/him"><option value="They/them"></datalist></div>
+          <div style="margin-top:12px"><label for="gender_note">Anything you'd like us to know about your sex or gender <em>(optional)</em></label><textarea id="gender_note" name="gender_note" maxlength="500">${esc(d.gender_note)}</textarea>
+            <span class="hint">For example, how you describe your gender, the name you'd like us to use, or any hormones you take. Only our clinic team will see your note and pronouns.</span></div></details></div>
       ${f("email","Email",'type="email" autocomplete="email" required',"","Your confirmation is sent here. Each patient needs their own email address.")}
       ${f("phone","Mobile number",'type="tel" autocomplete="tel" required')}
       <h3 class="section-t">${isHome()?"Address for your home visit":"Your address"}</h3>
@@ -1649,6 +1655,8 @@ function readForm(){
   S.d.consent = !!$("#consent")?.checked;
   if($("#results_only")) S.d.results_only = $("#results_only").checked;
 }
+// UK numbers in any usual style (spaces, +44, 0044); other countries need + and their code
+const phoneOk=v=>{ let t=v.replace(/[\s().-]/g,"").replace(/^00/,"+").replace(/^44(?=\d{9,10}$)/,"+44").replace(/^\+440?/,"0"); return /^07\d{9}$/.test(t)||/^0[1-35689]\d{8,9}$/.test(t)||/^\+[1-9]\d{7,14}$/.test(t); };
 function validateDetails(){
   const d=S.d, bad=[];
   const mark=(id,ok)=>{ const el=document.getElementById(id); if(el) el.setAttribute("aria-invalid", ok?"false":"true"); if(!ok) bad.push(id); };
@@ -1658,10 +1666,11 @@ function validateDetails(){
   const dt=new Date(Date.UTC(yy,mm-1,dd)), dobOk = yy>1900 && dt.getUTCDate()===dd && dt.getUTCMonth()===mm-1;
   mark("dob_d", dobOk); mark("dob_m", dobOk); mark("dob_y", dobOk);
   mark("email", /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email.trim()));
-  mark("phone", d.phone.replace(/\D/g,"").length>=10);
+  mark("sex", !!d.sex);
+  const telOk=phoneOk(d.phone); mark("phone", telOk);
   mark("address_line1", d.address_line1.trim().length>0); mark("town", d.town.trim().length>0);
   mark("postcode", /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i.test(d.postcode.trim()));
-  if(bad.length){ document.getElementById(bad[0])?.focus(); return "Please check the highlighted fields."; }
+  if(bad.length){ document.getElementById(bad[0])?.focus(); return bad.length===1&&!telOk ? "Please check your mobile number. UK mobiles have 11 digits, such as 07700 900123." : "Please check the highlighted fields."; }
   if(S.mode==="festive" && !southYorkshire(d.postcode)){ mark("postcode",false); document.getElementById("postcode")?.focus();
     return "The free home visit is only for South Yorkshire postcodes. Please go back to step 1 and choose Home collection or In clinic, or call us on 01302 203565."; }
   const age18 = new Date(Date.UTC(yy+18,mm-1,dd)) <= parse(today());
@@ -1717,6 +1726,9 @@ document.addEventListener("input", e=>{
 document.addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target.id==="code"){ e.preventDefault(); document.querySelector('[data-act="promo"]')?.click(); } });
 document.addEventListener("submit", e=>{ if(!e.target.closest("#pldb")) return; e.preventDefault(); next(); });
 
+// lets thank-you.html show the optional health form for this booking, in this browser tab only
+function offerForm(id){ try{ sessionStorage.setItem("pld_health_form", id||""); }catch(e){} }
+
 async function next(){
   S.error="";
   if(S.step===2 && S.mode==="clinic" && !slotsFor(S.date).includes(S.time)){ S.error="That time is no longer available – please choose another."; render(); return; }
@@ -1733,12 +1745,12 @@ async function next(){
   const payload={ mode:apiMode(), festive_home:S.mode==="festive", appt_date:S.mode==="clinic"?S.date:null, appt_time:S.mode==="clinic"?S.time:null, service_ids:[...S.tests],
     first_name:d.first_name.trim(), last_name:d.last_name.trim(), dob:`${d.dob_y}-${d.dob_m}-${d.dob_d.padStart(2,"0")}`, sex:d.sex,
     email:d.email.trim(), phone:d.phone.trim(), address_line1:d.address_line1, address_line2:d.address_line2, town:d.town, postcode:d.postcode,
-    notes:d.notes, discount_code:S.promo?S.promo.code:"", referral_code:d.referral_code.trim(), payment_method:payOnline()?"online":"clinic", consent_terms:d.consent, results_only:resultsOnly(), website:d.website };
+    notes:d.notes, discount_code:S.promo?S.promo.code:"", referral_code:d.referral_code.trim(), payment_method:payOnline()?"online":"clinic", consent_terms:d.consent, results_only:resultsOnly(), pronouns:d.pronouns.trim(), gender_note:d.gender_note.trim(), website:d.website };
   try{
     const r = await api.book(payload);
     try{ window.gtag && gtag("event","booking_submitted",{value:r.total,currency:"GBP",mode:S.mode}); }catch(_){}
     if(r.payment_method==="online"){ S.pending={...r, mode:apiMode()}; S.busy=false; await startPayment(S.pending); return; }
-    if(!DEMO){ location.href = `${CONFIG.THANK_YOU_URL}?ref=${encodeURIComponent(r.ref)}&value=${r.total}${S.mode==="festive"?"&type=home":""}`; return; }
+    if(!DEMO){ offerForm(r.id); location.href = `${CONFIG.THANK_YOU_URL}?ref=${encodeURIComponent(r.ref)}&value=${r.total}${S.mode==="festive"?"&type=home":""}`; return; }
     S.result={...r, mode:apiMode()}; S.busy=false; render(); toBooking();
   }catch(err){
     S.busy=false; S.error=err.message;
@@ -1762,7 +1774,7 @@ async function checkPayment(id){
     let r=null; try{ r=await api.confirm(id); }catch(e){}
     if(r && r.paid){
       S.view=null; S.result={...r, paid:true};
-      if(!DEMO){ location.href = `${CONFIG.THANK_YOU_URL}?ref=${encodeURIComponent(r.ref)}&value=${r.total}&paid=1${r.mode==="home"?"&type=home":""}`; return; }
+      if(!DEMO){ offerForm(id); location.href = `${CONFIG.THANK_YOU_URL}?ref=${encodeURIComponent(r.ref)}&value=${r.total}&paid=1${r.mode==="home"?"&type=home":""}`; return; }
       render(); return;
     }
     if(r) S.pending={...(S.pending||{}), ...r, id};

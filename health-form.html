@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Your health form | Prime Life Diagnostics</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<link rel="icon" href="/favicon.ico">
+<!-- Optional health form after booking. Shown inside thank-you.html (in a frame) and opened from the reminder email.
+     It has its own page on purpose: NO analytics or advert tracking may be added here, because patients type health information. -->
+<style>
+:root{color-scheme:light;--navy:#102a43;--blue:#1769aa;--soft:#eef6fc;--ink:#25364a;--mute:#56677d;--line:#cbd5e1;--red:#b42318}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.6 Arial,Helvetica,sans-serif;overflow-x:clip}
+h1,h2,h3{color:var(--navy);line-height:1.2;margin:0}a{color:var(--blue)}p{margin:0 0 12px}
+.w{max-width:720px;margin:auto;padding:0 18px}.hint{color:var(--mute);font-size:14px;margin:4px 0 0}[hidden]{display:none!important}
+.btn{display:inline-block;border:0;background:var(--blue);color:#fff;font:700 16px Arial,sans-serif;padding:15px 24px;border-radius:6px;cursor:pointer;text-decoration:none;min-height:48px}
+.btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
+:focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:linear-gradient(135deg,#102a43,#1769aa);color:#fff;padding:30px 0 34px}.hero h1{color:#fff;font-size:clamp(30px,7vw,42px);margin:18px 0 12px}.hero p{max-width:56ch;margin:0}
+.logo{background:#fff;border-radius:8px;padding:8px 12px;height:88px;display:block}
+.intro{padding-top:26px}.intro h2{font-size:24px;margin-bottom:10px}.intro p{margin:0 0 10px}.later{border:0;background:none;color:var(--blue);font:700 16px Arial,sans-serif;text-decoration:underline;padding:10px 0;min-height:44px;cursor:pointer}.prog{padding:22px 0 0;color:var(--mute);font-size:15px}.prog i{display:block;height:6px;border-radius:3px;background:#e2e8f0;margin-top:8px}.prog b{display:block;height:6px;border-radius:3px;background:var(--blue)}.sec{padding:22px 0 8px}.nav{display:flex;gap:10px;margin:6px 0 44px}.nav .btn:last-child{flex:1}.inp{width:100%;border:1px solid var(--line);border-radius:8px;padding:12px;font:16px Arial,sans-serif;color:#172033;background:#fff}.u{margin-bottom:10px}.u label{padding:10px 8px}.meas{display:flex;gap:14px}.meas span{display:flex;align-items:center;gap:8px}.meas .inp{width:96px}.det{border-left:3px solid var(--line);padding-left:14px}.same{color:var(--mute);margin:8px 0 0}.same:empty{display:none}.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.sec h2{font-size:22px;margin-bottom:16px}
+.kv{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 14px;margin:0 0 14px}.kv dt{color:var(--mute)}.kv dd{margin:0;color:#172033;overflow-wrap:anywhere;white-space:pre-wrap}
+fieldset{border:0;padding:0;margin:0 0 22px}legend,.lbl{display:block;font-weight:700;color:var(--navy);padding:0;margin-bottom:8px}.opt{font-weight:400;color:var(--mute);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips label{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:10px 13px;min-height:46px;cursor:pointer;color:var(--navy)}
+.chips label:has(input:checked){border-color:var(--blue);background:var(--soft);font-weight:700}.chips input,.tick input{width:20px;height:20px;accent-color:var(--blue);flex:none;margin:0}
+.chips.two label{flex:1;justify-content:center}
+textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:12px;font:16px/1.5 Arial,sans-serif;color:#172033;background:#fff;resize:vertical}.more{margin-top:12px}.f{margin-bottom:22px}
+.tick{display:flex;gap:12px;align-items:flex-start;cursor:pointer;margin-bottom:10px}.err{color:var(--red);font-weight:700;font-size:15px;margin:8px 0 0}.err:empty{display:none}
+.safe{background:var(--soft);border-radius:8px;padding:14px 16px;margin:24px 0}.done{padding:44px 18px}.done h1{font-size:34px;margin-bottom:14px}.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+
+.btn[disabled]{opacity:.6;cursor:default}body{display:flow-root}
+</style></head><body>
+<div id="top" class="hero" hidden><div class="w"><img class="logo" src="/portal/logo.png" alt="Prime Life Diagnostics"></div></div>
+<p id="loading" class="w" style="padding:40px 18px">Loading…</p>
+<noscript><p class="w">This form needs JavaScript. You can also call us on 01302 203565.</p></noscript>
+<div id="ask" hidden>
+<div class="w intro"><h1 id="introH" style="font-size:26px;margin-bottom:10px"></h1><p><b>This form is optional, and your booking goes ahead either way.</b></p><p id="why1">To us, you're more than a set of blood results. Getting to know you, your health and what matters to you helps our doctor understand your results in context and write a report that's personal to you.</p><p>The form takes about 5 minutes to fill in.</p><div id="skips" style="display:flex;flex-wrap:wrap;gap:0 24px"><button type="button" class="later" id="later">I'll do this later</button><button type="button" class="later" id="nope">No thanks</button></div></div>
+<form class="w" id="form" novalidate>
+<div class="prog"><span id="pt"></span><i><b id="pb"></b></i></div>
+<section class="sec" data-s="1"><h2 tabindex="-1">About you</h2><p class="hint" style="margin:-8px 0 14px">Filled in from your booking.</p>
+<dl class="kv"><dt>Name</dt><dd id="whoN"></dd><dt>Blood test</dt><dd id="whoT"></dd></dl>
+<p class="hint" style="margin-bottom:20px">Something wrong? Call <a href="tel:01302203565">01302 203565</a>.</p>
+
+
+<fieldset><legend>Emergency contact <span class="opt">(optional)</span></legend><div class="g2"><div><label class="opt" for="emN">Their name</label><input class="inp" id="emN" maxlength="100" autocomplete="off"></div><div><label class="opt" for="emP">Their phone number</label><input class="inp" id="emP" type="tel" inputmode="tel" maxlength="25" autocomplete="off"></div></div><p class="hint">We'd only contact them in an emergency, or if we urgently need to reach you and can't.</p><p class="err" id="e-em" role="alert"></p></fieldset>
+<fieldset><legend>If a result needs urgent follow-up and we can't reach you, may we contact your GP? <span class="opt">(optional)</span></legend><p style="margin:0 0 10px">We understand that you may not be registered with a GP, or may prefer to keep this test private. We do recommend having a GP for your ongoing care.</p><div class="chips two"><label><input type="radio" name="gpok" id="gpok-0" value="Yes">Yes</label><label><input type="radio" name="gpok" id="gpok-1" value="No">No</label></div><div id="gpokD"></div><p class="hint">We'd only contact them if you agree, or in rare cases where the law allows it to protect someone from serious harm.</p></fieldset>
+<div class="safe" id="sure" role="alert" tabindex="-1" style="margin:0 0 20px" hidden><b>Are you sure you don't want to add an emergency contact?</b> It helps us reach you if a result is urgent. You can add one above, or continue without.</div></section>
+<section class="sec" data-s="2" hidden><h2 tabindex="-1">Your health</h2><fieldset><legend>Do you have any health conditions? <span class="opt">(optional)</span></legend><div class="chips" id="conds"></div><div class="more"><label class="lbl" for="condMore">Anything else, or more detail <span class="opt">(optional)</span></label><textarea id="condMore" rows="2" maxlength="2000"></textarea></div><p class="err" id="e-cond" role="alert"></p></fieldset>
+<fieldset><legend>Do you take any medicines, hormones, vitamins or supplements? <span class="opt">(optional)</span></legend><div class="chips two"><label><input type="radio" name="med" id="med-y" value="Yes">Yes</label><label><input type="radio" name="med" id="med-n" value="No">No</label></div><div class="more" id="medBox" hidden><label class="lbl" for="medTxt">Which ones, how much, and for how long, if you know</label><textarea id="medTxt" rows="3" maxlength="2000"></textarea><p class="hint">Include contraception, HRT, testosterone and other hormones, injections, and anything bought without a prescription. Some can affect your results, including biotin, which is often in hair and nail supplements. Please don't stop a prescribed medicine because of this form.</p></div><p class="err" id="e-med" role="alert"></p></fieldset>
+<fieldset><legend>Do you have any allergies? <span class="opt">(optional)</span></legend><div class="chips two"><label><input type="radio" name="all" id="all-y" value="Yes">Yes</label><label><input type="radio" name="all" id="all-n" value="No">No</label></div><div class="more" id="allBox" hidden><label class="lbl" for="allTxt">What are you allergic to?</label><textarea id="allTxt" rows="2" maxlength="1000"></textarea><p class="hint"><span id="allHint"></span></p></div><p class="err" id="e-all" role="alert"></p></fieldset>
+<div id="femQ"><fieldset id="pregQ"><legend>Are you pregnant, or have you been in the last 3 months?</legend><div class="chips"><label><input type="radio" name="preg" id="preg-0" value="Yes">Yes</label><label><input type="radio" name="preg" id="preg-1" value="No">No</label><label><input type="radio" name="preg" id="preg-3" value="Not sure">Not sure</label><label><input type="radio" name="preg" id="preg-2" value="Prefer not to say">Prefer not to say</label></div><p class="hint">Pregnancy can change how some results are read.</p><p class="err" id="e-preg" role="alert"></p></fieldset>
+<fieldset id="menoQ"><legend>Have you been through the menopause? <span class="opt">(optional)</span></legend><div class="chips"><label><input type="radio" name="meno" id="meno-0" value="No">No</label><label><input type="radio" name="meno" id="meno-1" value="Going through it now">Going through it now</label><label><input type="radio" name="meno" id="meno-2" value="Yes">Yes</label><label><input type="radio" name="meno" id="meno-3" value="Not sure">Not sure</label></div><p class="hint">This can affect hormone and some other results.</p></fieldset></div></section>
+<section class="sec" data-s="3" hidden><h2 tabindex="-1">Lifestyle and family</h2><p class="hint" style="margin:-8px 0 18px">These help our doctor put your results in context. They're all optional, so skip anything you'd rather not answer.</p>
+<fieldset><legend>Do you smoke or vape?</legend><div class="chips"><label><input type="radio" name="smoke" id="smoke-0" value="Never">Never</label><label><input type="radio" name="smoke" id="smoke-1" value="Used to">Used to</label><label><input type="radio" name="smoke" id="smoke-2" value="Smoke">Smoke</label><label><input type="radio" name="smoke" id="smoke-3" value="Vape">Vape</label></div></fieldset>
+<fieldset><legend>How much alcohol do you drink in a usual week?</legend><div class="chips"><label><input type="radio" name="alc" id="alc-0" value="None">None</label><label><input type="radio" name="alc" id="alc-1" value="14 units or less">14 units or less</label><label><input type="radio" name="alc" id="alc-2" value="More than 14 units">More than 14 units</label><label><input type="radio" name="alc" id="alc-3" value="Not sure">Not sure</label></div><p class="hint">14 units is about 6 pints of average-strength beer or 10 small glasses of lower-strength wine.</p></fieldset>
+<fieldset><legend>How would you describe your diet?</legend><div class="chips"><label><input type="radio" name="diet" id="diet-0" value="No restrictions">No restrictions</label><label><input type="radio" name="diet" id="diet-1" value="Vegetarian">Vegetarian</label><label><input type="radio" name="diet" id="diet-2" value="Vegan">Vegan</label><label><input type="radio" name="diet" id="diet-3" value="Other">Other</label></div><div id="dietD"></div><p class="hint">This can affect results such as vitamin B12 and iron.</p></fieldset>
+<fieldset><legend>Height</legend><div class="chips two u"><label><input type="radio" name="hu" id="hu-m" value="m" checked>Centimetres</label><label><input type="radio" name="hu" id="hu-i" value="i">Feet and inches</label></div>
+<div class="meas" id="hm"><span><input class="inp" id="h-cm" inputmode="decimal" maxlength="5" aria-label="Height in centimetres" autocomplete="off"><b>cm</b></span></div>
+<div class="meas" id="hi" hidden><span><input class="inp" id="h-ft" inputmode="numeric" maxlength="1" aria-label="Height, feet" autocomplete="off"><b>ft</b></span><span><input class="inp" id="h-in" inputmode="decimal" maxlength="4" aria-label="Height, inches" autocomplete="off"><b>in</b></span></div><p class="same" id="h-same" aria-live="polite"></p><p class="err" id="e-h" role="alert"></p></fieldset>
+<fieldset><legend>Weight</legend><div class="chips two u"><label><input type="radio" name="wu" id="wu-m" value="m" checked>Kilograms</label><label><input type="radio" name="wu" id="wu-i" value="i">Stones and pounds</label></div>
+<div class="meas" id="wm"><span><input class="inp" id="w-kg" inputmode="decimal" maxlength="5" aria-label="Weight in kilograms" autocomplete="off"><b>kg</b></span></div>
+<div class="meas" id="wi" hidden><span><input class="inp" id="w-st" inputmode="numeric" maxlength="2" aria-label="Weight, stones" autocomplete="off"><b>st</b></span><span><input class="inp" id="w-lb" inputmode="decimal" maxlength="4" aria-label="Weight, pounds" autocomplete="off"><b>lb</b></span></div><p class="same" id="w-same" aria-live="polite"></p><p class="err" id="e-w" role="alert"></p></fieldset>
+<fieldset><legend>Have your parents, brothers, sisters or children had any of these?</legend><div class="chips" id="fams"></div><div id="famD"></div></fieldset></section>
+<section class="sec" data-s="4" hidden><h2 tabindex="-1">Your blood test</h2><p class="safe" style="margin:-4px 0 22px">The more you tell us about your worries and what you hope to find out, <span id="tailor">the more closely our doctor can tailor your report to you.</span></p><fieldset><legend>What are your reasons? <span class="opt">(choose any that apply)</span></legend><div class="chips" id="whys"></div><div id="whyD"></div></fieldset>
+<div class="f"><label class="lbl" for="worry">Is there anything you're worried about? <span class="opt">(optional)</span></label><textarea id="worry" rows="3" maxlength="2000" placeholder="For example, a condition or a result you're concerned about"></textarea></div>
+<div class="f"><label class="lbl" for="goal">What are you hoping to get from your blood test? <span class="opt">(optional)</span></label><textarea id="goal" rows="3" maxlength="2000"></textarea></div>
+<fieldset><legend>Would any of this help us make your visit easier? <span class="opt">(optional)</span></legend><div class="chips" id="eases"></div><div id="easeD"></div><p class="hint" id="easeHint"></p></fieldset>
+<div class="safe"><b>We read this form when we look at your results, not before.</b> If you have a symptom that worries you, please don't wait for your test: speak to your GP or call NHS 111. In an emergency, such as chest pain or trouble breathing, call 999.</div>
+<p class="hint">We keep your answers on your patient record and use them for your care, as explained in our <a href="/privacy-policy.html" target="_blank" rel="noopener">privacy policy</a>.</p>
+</section>
+<p class="err" id="e-send" role="alert"></p>
+<div class="nav"><button type="button" class="btn ghost" id="back">Back</button><button class="btn" id="send">Next</button></div>
+</form>
+</div>
+<div id="latr" class="w done" hidden><h1 tabindex="-1" id="lh">No problem</h1><p id="lt"></p><div class="acts"><button type="button" class="btn ghost" id="l-back">Back to the form</button></div></div>
+<div id="thanks" class="w done" hidden><h1 tabindex="-1" id="ty">Thank you</h1><p>Your answers have been added to your patient record.</p><p id="tyNext"></p><p>If anything changes before your test, call us on <a href="tel:01302203565">01302 203565</a>.</p></div>
+<div id="msg" class="w done" hidden><h1 id="mh"></h1><p id="mt"></p><p><a href="/">Go to our website</a></p></div>
+<script>{
+const $=i=>document.getElementById(i),C=['None','Diabetes','High blood pressure','High cholesterol','Heart disease','Thyroid disorder','Kidney disease','Liver disease','Anaemia','Iron deficiency (low iron)','Bleeding or clotting disorder','Other'],W=['General check-up','I have symptoms','Monitoring an existing condition','Family history','Checking a medicine or treatment','Fitness or sport','Other'];
+const mk=(box,l,p)=>$(box).innerHTML=l.map((t,i)=>`<label><input type="checkbox" id="${p}-${i}" value="${t}">${t}</label>`).join('');
+const F=['None that I know of','Heart disease or stroke before 60','High cholesterol','Diabetes','Thyroid disorder','Bowel, breast, ovarian or prostate cancer','Not sure'],A=['Nervous about needles','Fainted before','Hard to find a vein','Access or communication needs'];
+mk('fams',F,'fam');mk('eases',A,'ease');mk('conds',C,'cond');mk('whys',W,'why');
+// optional detail boxes: one per choice, shown only while that choice is ticked
+const D={gpok:['Which GP surgery, and which town?',0],why:[0,'What symptoms do you have, and for how long?','Which condition are you monitoring?','What runs in your family, and who had it?','Which medicine or treatment are you checking?','What sport or training do you do?','What is your reason?'],diet:[0,'Anything to add about your diet?','Anything to add about your diet?','How would you describe your diet?'],fam:[0,'Who had it, and at what age?','Who had it?','Who had it, and which type if you know?','Who had it?','Which type, who had it, and at what age?',0],ease:['What would help you?','When did it happen?','Which arm or place usually works best?','What do you need?']};
+for(const k in D){$(k+'D').innerHTML=D[k].map((q,i)=>q?`<div class="more det" id="${k}-b-${i}" hidden><label class="lbl" for="${k}-d-${i}"><span class="dn"></span>${q} <span class="opt">(optional)</span></label><textarea id="${k}-d-${i}" rows="2" maxlength="1000"></textarea></div>`:'').join('');
+if(k==='fam')D[k].forEach((q,i)=>{if(q)$(`${k}-b-${i}`).querySelector('.dn').textContent=$(`${k}-${i}`).value+'. '})}
+const boxes=()=>{for(const k in D)D[k].forEach((q,i)=>{if(q)$(`${k}-b-${i}`).hidden=!$(`${k}-${i}`).checked})};
+$('form').addEventListener('change',()=>setTimeout(boxes));
+const det=k=>D[k].map((q,i)=>{const e=$(`${k}-${i}`);if(!e.checked)return'';const t=q?$(`${k}-d-${i}`).value.trim():'';return e.value+(t?': '+t:'')}).filter(Boolean).join('\n');
+const picks=b=>[...$(b).querySelectorAll(':checked')].map(e=>e.value),val=i=>$(i).value.trim(),rad=n=>document.querySelector(`[name=${n}]:checked`)?.value;
+// each measure: big unit holds n small units; k = metric per small unit; allowed range in metric
+const U={h:{m:'h-cm',a:'h-ft',b:'h-in',n:12,k:2.54,lo:100,hi:230,mu:'cm',au:'ft',bu:'in',bad:'Please check your height. It should be between 100 cm and 230 cm (3 ft 4 in to 7 ft 6 in).'},w:{m:'w-kg',a:'w-st',b:'w-lb',n:14,k:.45359237,lo:30,hi:300,mu:'kg',au:'st',bu:'lb',bad:'Please check your weight. It should be between 30 kg and 300 kg (4 st 11 lb to 47 st 3 lb).'}};
+const num=i=>{const t=$(i).value.trim().replace(',','.');return t===''?null:/^\d+(\.\d+)?$/.test(t)?+t:NaN};
+const imp=(u,x)=>{const t=Math.round(x/u.k);return[Math.floor(t/u.n),t%u.n]},one=x=>String(Math.round(x*10)/10);
+function meas(q){const u=U[q],isM=$(q+'u-m').checked;let x,e='';
+if(isM){x=num(u.m);if(x===null)return{}}else{const a=num(u.a),b=num(u.b);if(a===null&&b===null)return{};if(a===null)return{e:`Please add the ${q==='h'?'feet':'stones'}.`};if(b>=u.n)return{e:`${q==='h'?'Inches':'Pounds'} must be less than ${u.n}.`};x=(a*u.n+(b||0))*u.k}
+if(!(x>=u.lo-.5&&x<=u.hi+.5))return{e:u.bad};const[a,b]=imp(u,x),M=`${one(x)} ${u.mu}`,I=isM?`${a} ${u.au} ${b} ${u.bu}`:`${num(u.a)} ${u.au} ${num(u.b)||0} ${u.bu}`;return{x,t:`${M} (${I})`,o:isM?I:M}}
+function same(q){const r=meas(q);$(q+'-same').textContent=r.o?'Same as '+r.o:''}
+function unit(q,conv){const u=U[q],toM=$(q+'u-m').checked;if(conv){$(q+'u-'+(toM?'i':'m')).checked=true;const r=meas(q);$(q+'u-'+(toM?'m':'i')).checked=true;if(r.x){if(toM){const k=$(u.a).value+'|'+$(u.b).value;$(u.m).value=u.s&&u.s[0]===k?u.s[1]:one(r.x)}else{const p=imp(u,r.x);[$(u.a).value,$(u.b).value]=p;u.s=[p.join('|'),$(u.m).value]}}else if(toM)$(u.m).value='';else $(u.a).value=$(u.b).value=''}
+$(q+'m').hidden=!toM;$(q+'i').hidden=toM;$('e-'+q).textContent='';same(q)}
+for(const q of['h','w']){$(q+'u-m').onchange=$(q+'u-i').onchange=()=>unit(q,1);for(const i of[U[q].m,U[q].a,U[q].b])$(i).oninput=()=>{$('e-'+q).textContent='';same(q)}}
+let F0={};   // what the server says about this form
+$('conds').onchange=e=>{const n=$('cond-0');if(e.target===n&&n.checked)$('conds').querySelectorAll('input').forEach(x=>{if(x!==n)x.checked=false});else if(e.target.checked)n.checked=false;$('e-cond').textContent=''};
+for(const n of['med','all'])document.querySelectorAll(`[name=${n}]`).forEach(r=>r.onchange=()=>{$(n+'Box').hidden=rad(n)!=='Yes';$('e-'+n).textContent=''});
+$('medTxt').oninput=()=>$('e-med').textContent='';$('allTxt').oninput=()=>$('e-all').textContent='';$('condMore').oninput=()=>$('e-cond').textContent='';document.querySelectorAll('[name=preg]').forEach(x=>x.onchange=()=>$('e-preg').textContent='');for(const i of['emN','emP'])$(i).oninput=()=>{$('e-em').textContent='';unask()};
+// UK numbers in any usual style (spaces, +44, 0044) become 0...; other countries need + and their code. null = not valid
+function phone(v){let t=v.replace(/[\s().-]/g,'');if(!t)return'';t=t.replace(/^00/,'+').replace(/^44(?=\d{9,10}$)/,'+44').replace(/^\+440?/,'0');if(/^07\d{9}$/.test(t))return t.slice(0,5)+' '+t.slice(5);if(/^0[1-35689]\d{8,9}$/.test(t))return t;return/^\+[1-9]\d{7,14}$/.test(t)?t:null}
+let asked=false;const unask=()=>{if(!$('sure').hidden){$('sure').hidden=true;$('send').textContent='Next'}};
+const T=['About you','Your health','Lifestyle and family','Your blood test'];let st=1;
+function step(n,mv){st=n;$('sure').hidden=true;document.querySelectorAll('[data-s]').forEach(x=>x.hidden=+x.dataset.s!==n);$('pt').textContent=`Step ${n} of 4: ${T[n-1]}`;$('pb').style.width=n*25+'%';$('back').hidden=n===1;$('send').textContent=n<4?'Next':'Send my answers';if(mv){const h=document.querySelector(`[data-s="${n}"] h2`);h.focus({preventScroll:true});toTop('.prog')}}
+$('back').onclick=()=>step(st-1,1);
+document.querySelector('#fams').addEventListener('change',e=>{const n=$('fam-0');if(e.target===n&&n.checked)$('fams').querySelectorAll('input').forEach(x=>{if(x!==n)x.checked=false});else if(e.target.checked)n.checked=false});
+// ---------- talking to the clinic's system ----------
+const API='https://yhrvnohrslilawzgqehn.supabase.co/rest/v1/rpc/',KEY='sb_publishable_PWbMFdfCpF4OzZatPeETbA_fm9nY8zJ';
+const rpc=async(n,b)=>{const r=await fetch(API+n,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(b),referrerPolicy:'no-referrer'});const j=await r.json().catch(()=>null);if(!r.ok)throw Error(j?.message||'');return j};
+// ---------- shown inside the thank you page (embedded) or on its own from the email ----------
+const inPage=window.parent!==window,tell=m=>{if(inPage)parent.postMessage({pldForm:m},location.origin)};
+const toTop=q=>{const e=document.querySelector(q);if(inPage)tell({scroll:e.getBoundingClientRect().top+scrollY});else e.scrollIntoView()};
+if(inPage)new ResizeObserver(()=>tell({height:Math.ceil(document.body.getBoundingClientRect().height)})).observe(document.body);
+const only=id=>{for(const x of['ask','latr','thanks','msg','loading'])$(x).hidden=x!==id};
+const say=(h,t)=>{$('mh').textContent=h;$('mt').textContent=t;only('msg')};
+const finish=(id,f)=>{only(id);toTop('#'+id);$(f).focus({preventScroll:true})};
+function leave(no){$('lt').textContent=no?"Your booking is confirmed, and there's nothing else you need to do. We won't email you about the form.":"Your booking is confirmed. We'll email you a link to the form in about an hour, in case you'd like to fill it in then.";finish('latr','lh')}
+$('later').onclick=()=>leave(false);
+$('nope').onclick=async()=>{$('nope').disabled=true;try{await rpc('health_form_decline',{p_token:F0.token});leave(true)}catch(e){leave(false)}$('nope').disabled=false};
+$('l-back').onclick=()=>{only('ask');toTop('#ask')};
+let busy=false;
+async function send(a){if(busy)return;busy=true;const b=$('send');b.disabled=true;b.textContent='Sending…';$('e-send').textContent='';
+try{const r=await rpc('health_form_submit',{p_token:F0.token,p:a});if(!r?.ok)throw Error('');$('form').reset();finish('thanks','ty')}
+catch(e){$('e-send').textContent=(e.message&&!/fetch|network|load failed/i.test(e.message)?e.message:"Sorry, your answers didn't send. Please check your connection and try again.")+(/01302/.test(e.message||'')?'':' If it keeps happening, call us on 01302 203565.')}
+b.disabled=false;b.textContent='Send my answers';busy=false}
+function setUp(){const h=F0.home,own=F0.clinic_visit,nurse=own?"The person taking your blood may not have seen this form":"The nurse will not see this form";
+$('whoN').textContent=F0.first_name;$('whoT').textContent=(F0.tests||[]).join(', ')||'Your blood test';
+$('pregQ').hidden=!F0.ask_pregnant;$('menoQ').hidden=!F0.ask_menopause;
+$('allHint').textContent=h?`Please also tell ${own?'the person taking your blood':'the nurse'} on the day, especially about latex or plasters. ${nurse}.`:'Especially latex or plasters. Please also tell us at your appointment.';
+$('easeHint').textContent=h?`${nurse}, so please also tell them when your visit is arranged.`:'Our staff will see this on your record at your appointment.';
+$('tyNext').textContent=h?(own?"We'll contact you to arrange your visit, if we haven't already.":"The nurse will contact you to arrange your visit, if they haven't already."):'We look forward to seeing you at the clinic.';
+if(F0.results_only){$('why1').textContent="To us, you're more than a set of blood results. Getting to know you, your health and what matters to you helps our doctor understand your results in context.";$('tailor').textContent='the better our doctor can understand your results in context.'}}
+async function start(){const q=new URLSearchParams(location.hash.slice(1)),t=q.get('t'),b=q.get('b');
+if(!inPage)history.replaceState(null,'',location.pathname+location.hash);
+$('introH').textContent=inPage?'One last thing: help us get to know you':'Help us get to know you';$('skips').hidden=!inPage;$('top').hidden=inPage;
+try{F0=await rpc('health_form_open',t?{p_token:t}:/^[0-9a-f-]{36}$/.test(b||'')?{p_booking:b}:{})}catch(e){if(inPage)return tell({hide:1});return say("Sorry, the form isn't loading",'Please check your connection and try the link again, or call us on 01302 203565.')}
+if(F0.state!=='open'){if(inPage)return tell({hide:1});
+return F0.state==='done'?say('Thank you, we already have your answers',"You only need to fill this in once. If anything has changed, call us on 01302 203565."):F0.state==='closed'?say('This form is closed','If there is anything you would like us to know, please call us on 01302 203565.'):say("This link isn't working",'Please open the link from your email again, or call us on 01302 203565.')}
+setUp();step(1);only('ask');tell({show:1})}
+$('form').onsubmit=e=>{e.preventDefault();const c=picks('conds'),bad=[],ck=(ok,i,t,f)=>{$('e-'+i).textContent=ok?'':t;if(!ok)bad.push(f)};
+if(st===1){const n=val('emN'),v=val('emP'),ok=phone(v);ck(ok!==null,'em','Please check the phone number. UK numbers have 10 or 11 digits, such as 07700 900123 or +44 7700 900123.','emP');if(ok!==null)ck(!n===!v,'em',n?'Please add their phone number, or clear the name.':'Please add their name, or clear the number.',n?'emP':'emN');if(!bad.length&&!n&&!v&&!asked){asked=true;$('sure').hidden=false;$('send').textContent='Continue without one';$('sure').focus({preventScroll:true});$('sure').scrollIntoView({block:'center'});return}}
+if(st===2){if(F0.ask_pregnant)ck(rad('preg'),'preg','Please choose an answer.','preg-0');}
+if(st===3)for(const q of['h','w']){const m=meas(q);ck(!m.e,q,m.e||'',$(q+'u-m').checked?U[q].m:m.e&&/must be/.test(m.e)?U[q].b:U[q].a)}
+
+if(bad.length){$(bad[0]).focus();$(bad[0]).scrollIntoView({block:'center'});return}
+if(st<4)return step(st+1,1);
+const yn=(q,no)=>({Yes:val(q+'Txt')||'Yes, but not said which: ask the patient',No:no})[rad(q)];
+const a={emergency_name:val('emN'),emergency_phone:phone(val('emP')),gp_contact:rad('gpok'),gp_surgery:rad('gpok')==='Yes'?val('gpok-d-0')||'Not given: ask the patient':'',
+conditions:[c.join(', '),val('condMore')].filter(Boolean).join('\n'),medicines:yn('med','None'),allergies:yn('all','None known'),pregnant:F0.ask_pregnant?rad('preg'):'',menopause:F0.ask_menopause?rad('meno'):'',
+smoking:rad('smoke'),alcohol:rad('alc'),diet:det('diet'),height:meas('h').t,weight:meas('w').t,family:det('fam'),reasons:det('why'),worried:val('worry'),hoping:val('goal'),visit_needs:det('ease')};
+for(const k in a)if(!a[k])delete a[k];
+send(a)};
+start();
+}</script>
+</body></html>

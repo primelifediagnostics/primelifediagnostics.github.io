@@ -717,6 +717,8 @@ function drawer(b){
       <dt>Date of birth</dt><dd>${b.dob?b.dob.split("-").reverse().join("/"):""} (${age(b.dob)}) ${b.sex?"· "+(b.sex==="male"?"Male":"Female"):""}</dd>
       <dt>Email</dt><dd><a href="mailto:${esc(b.email)}">${esc(b.email)}</a></dd>
       <dt>Phone</dt><dd><a href="tel:${esc(String(b.phone).replace(/\s/g,""))}">${esc(b.phone)}</a></dd>
+      ${b.pronouns?`<dt>Pronouns</dt><dd>${esc(b.pronouns)}</dd>`:""}
+      ${b.gender_note?`<dt>Note about sex or gender</dt><dd>${esc(b.gender_note)}<br><span class="muted">Private. Don't share this outside the clinic without the patient's consent.</span></dd>`:""}
       ${b.patient_notes?`<dt>Patient note</dt><dd>${esc(b.patient_notes)}</dd>`:""}
       ${Number(b.reschedule_count)?`<dt>Changed online</dt><dd>Patient moved this appointment ${b.reschedule_count} time${b.reschedule_count>1?"s":""} (limit 3)</dd>`:""}
       ${b.status==="cancelled"&&b.cancelled_at?`<dt>Cancelled</dt><dd>${b.cancelled_by==="patient"?"<b>By the patient</b> (email link)":"By staff"} · ${new Date(b.cancelled_at).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})}${b.cancel_reason?`<br>Reason: ${esc(b.cancel_reason)}`:""}</dd>`:""}
