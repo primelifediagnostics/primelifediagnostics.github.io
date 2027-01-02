@@ -128,12 +128,12 @@ async function send(a){if(busy)return;busy=true;const b=$('send');b.disabled=tru
 try{const r=await rpc('health_form_submit',{p_token:F0.token,p:a});if(!r?.ok)throw Error('');$('form').reset();finish('thanks','ty')}
 catch(e){$('e-send').textContent=(e.message&&!/fetch|network|load failed/i.test(e.message)?e.message:"Sorry, your answers didn't send. Please check your connection and try again.")+(/01302/.test(e.message||'')?'':' If it keeps happening, call us on 01302 203565.')}
 b.disabled=false;b.textContent='Send my answers';busy=false}
-function setUp(){const h=F0.home,own=F0.clinic_visit,nurse=own?"The person taking your blood may not have seen this form":"The nurse will not see this form";
+function setUp(){const h=F0.home;   // some home visits are done by the clinic, some by the lab's nurses: don't say who
 $('whoN').textContent=F0.first_name;$('whoT').textContent=(F0.tests||[]).join(', ')||'Your blood test';
 $('pregQ').hidden=!F0.ask_pregnant;$('menoQ').hidden=!F0.ask_menopause;
-$('allHint').textContent=h?`Please also tell ${own?'the person taking your blood':'the nurse'} on the day, especially about latex or plasters. ${nurse}.`:'Especially latex or plasters. Please also tell us at your appointment.';
-$('easeHint').textContent=h?`${nurse}, so please also tell them when your visit is arranged.`:'Our staff will see this on your record at your appointment.';
-$('tyNext').textContent=h?(own?"We'll contact you to arrange your visit, if we haven't already.":"The nurse will contact you to arrange your visit, if they haven't already."):'We look forward to seeing you at the clinic.';
+$('allHint').textContent=h?'Please also tell the person taking your blood on the day, especially about latex or plasters. They may not have seen this form.':'Especially latex or plasters. Please also tell us at your appointment.';
+$('easeHint').textContent=h?'Please also tell the person taking your blood, as they may not have seen this form.':'Our staff will see this on your record at your appointment.';
+$('tyNext').textContent=h?"You'll be contacted to arrange your visit, if you haven't been already.":'We look forward to seeing you at the clinic.';
 if(F0.results_only){$('why1').textContent="To us, you're more than a set of blood results. Getting to know you, your health and what matters to you helps our doctor understand your results in context.";$('tailor').textContent='the better our doctor can understand your results in context.'}}
 async function start(){const q=new URLSearchParams(location.hash.slice(1)),t=q.get('t'),b=q.get('b');
 if(!inPage)history.replaceState(null,'',location.pathname+location.hash);
