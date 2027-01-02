@@ -33,7 +33,7 @@ textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:12px;
 <p id="loading" class="w" style="padding:40px 18px">Loading…</p>
 <noscript><p class="w">This form needs JavaScript. You can also call us on 01302 203565.</p></noscript>
 <div id="ask" hidden>
-<div class="w intro"><h1 id="introH" style="font-size:26px;margin-bottom:10px"></h1><p><b>This form is optional, and your booking goes ahead either way.</b></p><p id="why1">To us, you're more than a set of blood results. Getting to know you, your health and what matters to you helps our doctor understand your results in context and write a report that's personal to you.</p><p>The form takes about 5 minutes to fill in.</p><div id="skips" style="display:flex;flex-wrap:wrap;gap:0 24px"><button type="button" class="later" id="later">I'll do this later</button><button type="button" class="later" id="nope">No thanks</button></div></div>
+<div class="w intro"><h1 id="introH" style="font-size:26px;margin-bottom:10px"></h1><p><b>This form is optional, and your booking goes ahead either way.</b></p><p id="why1">To us, you're more than a set of blood results. Getting to know you, your health and what matters to you helps our doctor understand your results in context and write a report that's personal to you.</p><p>The form takes about 5 minutes to fill in.</p><div id="skips"><button type="button" class="btn" id="go" style="width:100%;margin-top:4px">Fill in the form</button><div style="display:flex;flex-wrap:wrap;gap:0 24px;justify-content:center;margin-top:4px"><button type="button" class="later" id="later">I'll do this later</button><button type="button" class="later" id="nope">No thanks</button></div></div></div>
 <form class="w" id="form" novalidate>
 <div class="prog"><span id="pt"></span><i><b id="pb"></b></i></div>
 <section class="sec" data-s="1"><h2 tabindex="-1">About you</h2><p class="hint" style="margin:-8px 0 14px">Filled in from your booking.</p>
@@ -121,6 +121,7 @@ const say=(h,t)=>{$('mh').textContent=h;$('mt').textContent=t;only('msg')};
 const finish=(id,f)=>{only(id);toTop('#'+id);$(f).focus({preventScroll:true})};
 function leave(no){$('lt').textContent=no?"Your booking is confirmed, and there's nothing else you need to do. We won't email you about the form.":"Your booking is confirmed. We'll email you a link to the form in about an hour, in case you'd like to fill it in then.";finish('latr','lh')}
 $('later').onclick=()=>leave(false);
+$('go').onclick=()=>{$('go').hidden=true;$('form').hidden=false;const h=document.querySelector('[data-s="1"] h2');h.focus({preventScroll:true});toTop('.prog')};
 $('nope').onclick=async()=>{$('nope').disabled=true;try{await rpc('health_form_decline',{p_token:F0.token});leave(true)}catch(e){leave(false)}$('nope').disabled=false};
 $('l-back').onclick=()=>{only('ask');toTop('#ask')};
 let busy=false;
@@ -137,7 +138,8 @@ $('tyNext').textContent=h?"You'll be contacted to arrange your visit, if you hav
 if(F0.results_only){$('why1').textContent="To us, you're more than a set of blood results. Getting to know you, your health and what matters to you helps our doctor understand your results in context.";$('tailor').textContent='the better our doctor can understand your results in context.'}}
 async function start(){const q=new URLSearchParams(location.hash.slice(1)),t=q.get('t'),b=q.get('b');
 if(!inPage)history.replaceState(null,'',location.pathname+location.hash);
-$('introH').textContent=inPage?'One last thing: help us get to know you':'Help us get to know you';$('skips').hidden=!inPage;$('top').hidden=inPage;
+$('introH').textContent=inPage?'One last thing: help us get to know you':'Help us get to know you';$('skips').hidden=!inPage;$('form').hidden=inPage;   // in the page, the questions open when they tap the button
+$('top').hidden=inPage;
 try{F0=await rpc('health_form_open',t?{p_token:t}:/^[0-9a-f-]{36}$/.test(b||'')?{p_booking:b}:{})}catch(e){if(inPage)return tell({hide:1});return say("Sorry, the form isn't loading",'Please check your connection and try the link again, or call us on 01302 203565.')}
 if(F0.state!=='open'){if(inPage)return tell({hide:1});
 return F0.state==='done'?say('Thank you, we already have your answers',"You only need to fill this in once. If anything has changed, call us on 01302 203565."):F0.state==='closed'?say('This form is closed','If there is anything you would like us to know, please call us on 01302 203565.'):say("This link isn't working",'Please open the link from your email again, or call us on 01302 203565.')}

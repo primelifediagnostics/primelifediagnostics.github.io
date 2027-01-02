@@ -55,6 +55,13 @@
       .promo-banner { font-size: 12px; padding: 8px 8px; }
       .main-nav { top: 35px; }
     }
+    /* While the optional health form is on offer, the top of the page shrinks so the form is on the first screen */
+    .has-form .hero > div { padding-top: 16px; padding-bottom: 16px; display: grid; grid-template-columns: auto minmax(0,1fr); gap: 0 12px; align-items: center; }
+    .has-form .hero .tick { width: 36px; height: 36px; font-size: 18px; margin: 0; }
+    .has-form .hero h1 { font-size: 19px; line-height: 1.3; }
+    .has-form .hero .eyebrow, .has-form #thanks-lead, .has-form .hero .mt-7 { display: none; }
+    .has-form #health-form-box { padding-top: 16px; }
+    .has-form #health-form-box .card { border: 2px solid #1769aa; }
     .hero { background: linear-gradient(135deg, #102a43 0%, #1769aa 100%); color: white; }
     .eyebrow { color: #dbeafe; font-size: .82rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
     .tick {
@@ -429,13 +436,14 @@
         var m = e.data && e.data.pldForm;
         if (e.source !== frame.contentWindow || e.origin !== location.origin || !m) { return; }
         if (m.height) { frame.style.height = m.height + 'px'; }
-        if (m.hide) { box.hidden = true; }
+        if (m.hide) { box.hidden = true; document.querySelector('main').classList.remove('has-form'); }
         if (typeof m.scroll === 'number') {
           var nav = document.querySelector('.main-nav');
           window.scrollTo({ top: frame.getBoundingClientRect().top + window.scrollY + m.scroll - (nav ? nav.offsetHeight : 0) - 12 });
         }
       });
       box.hidden = false;
+      document.querySelector('main').classList.add('has-form');
       frame.src = '/health-form.html#b=' + id;
     })();
   </script>
